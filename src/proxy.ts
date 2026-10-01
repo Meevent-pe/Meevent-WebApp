@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { SESSION_COOKIE_NAME } from "@/features/auth/constants/auth-cookies";
 import { getAuthenticatedHome } from "@/features/auth/lib/auth-navigation";
+import { accountApi } from "@/features/auth/server/account-api.server";
+import { BackendApiError } from "@/shared/services/backend-client.server";
 import {
     isSessionExpired,
     readSessionClaims,
@@ -38,16 +40,34 @@ function clearInvalidSession(
     return response;
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
     const session = readSession(request);
 
     if (GUEST_ROUTES.has(pathname)) {
+        // Un JWT revocado puede seguir teniendo claims y expiración válidos.
+        // Verificarlo evita el bucle dashboard -> login -> dashboard.
+        if (session) {
+            try {
+                await accountApi.loginMethods(request.cookies.get(SESSION_COOKIE_NAME)!.value);
+            } catch (error) {
+                const response = NextResponse.next();
+                if (error instanceof BackendApiError && error.status === 401)
+                    response.cookies.delete(SESSION_COOKIE_NAME);
+                return response;
+            }
+        }
         const response = session
             ? NextResponse.redirect(new URL(getAuthenticatedHome(session.role), request.url))
             : NextResponse.next();
 
         return clearInvalidSession(response, request, session);
+    }
+
+    if (pathname === "/account/settings" && !session) {
+        const loginUrl = new URL("/login", request.url);
+        loginUrl.searchParams.set("next", pathname);
+        return clearInvalidSession(NextResponse.redirect(loginUrl), request, session);
     }
 
     if (pathname === ORGANIZER_ONBOARDING_ROUTE) {
@@ -84,5 +104,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/login", "/register", "/forgot-password", "/organizer/:path*"],
+    matcher: ["/login", "/register", "/forgot-password", "/account/settings", "/organizer/:path*"],
 };

@@ -30,6 +30,8 @@ export function toLoginRequestDto(input: LoginInput): LoginRequestDto {
 export function toRegisterRequestDto(input: RegisterInput): RegisterRequestDto {
     return {
         full_name: input.fullName,
+        accepted_legal: input.acceptedLegal,
+        legal_version: input.legalVersion,
         city_id: input.cityId,
         email: input.email,
         password: input.password,

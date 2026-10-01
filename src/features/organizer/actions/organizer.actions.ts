@@ -1,9 +1,14 @@
 "use server";
 
-import { deleteSession, getSession } from "@/features/auth/session.server";
+import { getSession } from "@/features/auth/session.server";
+import { createSession } from "@/features/auth/server/session.server";
+import { revalidatePath } from "next/cache";
 import { mapOrganizerError } from "@/features/organizer/mappers/organizer-error.mapper";
 import { toOnboardOrganizerRequestDto } from "@/features/organizer/mappers/organizer-request.mapper";
-import { organizerOnboardingSchema } from "@/features/organizer/schemas/organizer.schemas";
+import {
+    organizerOnboardingSchema,
+    organizerProfileSchema,
+} from "@/features/organizer/schemas/organizer.schemas";
 import { organizerApi } from "@/features/organizer/server/organizer-api.server";
 import { mapZodValidationError } from "@/shared/lib/map-zod-validation-error";
 import type { ActionResult } from "@/shared/types/action-result.types";
@@ -30,17 +35,41 @@ export async function onboardOrganizerAction(input: unknown): Promise<ActionResu
     }
 
     try {
-        await organizerApi.onboard(toOnboardOrganizerRequestDto(parsed.data), session.accessToken);
-
-        // El backend cambia el rol persistido, pero el JWT actual conserva ATTENDEE.
-        // Se elimina la sesión para obtener un JWT ORGANIZER en el siguiente login.
-        await deleteSession();
+        const response = await organizerApi.onboard(
+            toOnboardOrganizerRequestDto(parsed.data),
+            session.accessToken
+        );
+        await createSession(response.accessToken);
 
         return {
             success: true,
             message: "Tu perfil de organizador fue creado correctamente.",
+            redirectTo: "/organizer/dashboard",
         };
     } catch (error) {
         return mapOrganizerError(error, "No se pudo crear el perfil de organizador.");
+    }
+}
+
+export async function updateOrganizerProfileAction(input: unknown): Promise<ActionResult> {
+    const parsed = organizerProfileSchema.safeParse(input);
+    if (!parsed.success) return mapZodValidationError(parsed.error);
+    const session = await getSession();
+    if (!session || session.role !== "ORGANIZER")
+        return { success: false, message: "Inicia sesión como organizador." };
+    try {
+        const profile = await organizerApi.update(
+            { ...parsed.data, ruc: parsed.data.ruc || undefined },
+            session.accessToken
+        );
+        revalidatePath("/organizer", "layout");
+        return {
+            success: true,
+            message: profile.profileComplete
+                ? "Perfil completo. Ya puedes crear eventos."
+                : "Perfil actualizado; aún faltan datos.",
+        };
+    } catch (error) {
+        return mapOrganizerError(error, "No se pudo actualizar el perfil.");
     }
 }

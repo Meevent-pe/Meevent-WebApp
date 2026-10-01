@@ -3,13 +3,27 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EventCreateForm } from "@/features/events/components/event-create-form";
+import { requireOrganizerProfile } from "@/features/organizer/server/current-profile.server";
 
 export const metadata: Metadata = {
     title: "Crear evento | Meevent",
     robots: { index: false, follow: false },
 };
 
-export default function CreateEventPage() {
+export default async function CreateEventPage() {
+    const profile = await requireOrganizerProfile();
+    if (!profile.profileComplete)
+        return (
+            <div className="space-y-4">
+                <h1 className="text-2xl font-semibold">
+                    Completa tu perfil antes de crear eventos
+                </h1>
+                <p>Datos pendientes: {profile.missingFields.join(", ")}</p>
+                <Link className="underline" href="/organizer/profile">
+                    Completar datos
+                </Link>
+            </div>
+        );
     return (
         <div className="mx-auto max-w-4xl space-y-6">
             <header>

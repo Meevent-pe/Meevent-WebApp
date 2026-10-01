@@ -5,12 +5,14 @@ export interface LoginRequestDto {
 
 export interface RegisterRequestDto {
     full_name: string;
-    city_id: number;
+    city_id?: number;
     email: string;
     password: string;
     birth_date?: string;
     country_code?: string;
     phone_number?: string;
+    accepted_legal: boolean;
+    legal_version: string;
 }
 
 export interface ForgotPasswordRequestDto {

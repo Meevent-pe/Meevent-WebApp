@@ -6,6 +6,7 @@ import { getSession } from "@/features/auth/session.server";
 import { OrganizerDashboardNav } from "@/features/organizer/components/organizer-dashboard-nav";
 import { OrganizerLogoutButton } from "@/features/organizer/components/organizer-logout-button";
 import { MeeventLogo } from "@/shared/components/ui/MeeventLogo";
+import { requireOrganizerProfile } from "@/features/organizer/server/current-profile.server";
 
 export default async function OrganizerPanelLayout({ children }: { children: ReactNode }) {
     const session = await getSession();
@@ -22,6 +23,7 @@ export default async function OrganizerPanelLayout({ children }: { children: Rea
         redirect("/");
     }
 
+    const profile = await requireOrganizerProfile();
     return (
         <div className="min-h-screen bg-neutral-50 md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
             <aside className="sticky top-0 hidden h-screen flex-col border-r border-neutral-200 bg-white p-5 md:flex">
@@ -69,6 +71,15 @@ export default async function OrganizerPanelLayout({ children }: { children: Rea
                 </header>
 
                 <main className="mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 md:px-8 md:py-8 md:pb-8">
+                    {!profile.profileComplete && (
+                        <p className="mb-6 rounded border border-amber-300 bg-amber-50 p-4 text-sm">
+                            Puedes explorar el dashboard. Para crear eventos,{" "}
+                            <Link className="underline" href="/organizer/profile">
+                                completa tu perfil
+                            </Link>
+                            . Datos pendientes: {profile.missingFields.join(", ")}.
+                        </p>
+                    )}
                     {children}
                 </main>
 

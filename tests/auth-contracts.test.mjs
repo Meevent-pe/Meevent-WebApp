@@ -1,0 +1,182 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+    registerSchema,
+    googleRegisterSchema,
+    passwordSchema,
+} from "../src/features/auth/schemas/auth.schemas.ts";
+import {
+    organizerOnboardingSchema,
+    organizerProfileSchema,
+} from "../src/features/organizer/schemas/organizer.schemas.ts";
+import { organizerProfileDtoSchema } from "../src/features/organizer/schemas/organizer-api.schemas.ts";
+import {
+    toRegisterRequestDto,
+    toGoogleLoginRequestDto,
+} from "../src/features/auth/mappers/auth-request.mapper.ts";
+import { toOnboardOrganizerRequestDto } from "../src/features/organizer/mappers/organizer-request.mapper.ts";
+import { readSessionClaims, isSessionExpired } from "../src/features/auth/lib/session-claims.ts";
+
+const registration = {
+    fullName: "Usuario Prueba",
+    email: "Prueba@example.com",
+    password: "Password1@",
+    confirmPassword: "Password1@",
+    birthDate: "",
+    phoneNumber: "",
+    acceptedLegal: true,
+    legalVersion: "mvp-1",
+    accountType: "ATTENDEE",
+    acceptedOrganizerLegal: false,
+    organizerLegalVersion: "mvp-1",
+};
+const profile = {
+    legalName: "Usuario Prueba",
+    displayName: "Eventos Prueba",
+    dni: "12345678",
+    birthDate: "1990-01-01",
+    contactPhone: "+51912345678",
+    ruc: "",
+    bio: "",
+};
+const claims = {
+    sub: "prueba@example.com",
+    role: "ORGANIZER",
+    auth_provider: "GOOGLE",
+    auth_methods: ["PASSWORD", "GOOGLE"],
+    token_type: "access",
+    auth_version: 1,
+    exp: Math.floor(Date.now() / 1000) + 3600,
+};
+const token = (payload) =>
+    `${Buffer.from(JSON.stringify({ alg: "HS256" })).toString("base64url")}.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.signature`;
+
+test("simple signup omits invented city, phone and birth date; carries versioned consent", () => {
+    const dto = toRegisterRequestDto(registerSchema.parse(registration));
+    assert.deepEqual(JSON.parse(JSON.stringify(dto)), {
+        full_name: "Usuario Prueba",
+        email: "prueba@example.com",
+        password: "Password1@",
+        accepted_legal: true,
+        legal_version: "mvp-1",
+    });
+});
+test("signup requires general acceptance and current version input", () => {
+    assert.equal(
+        registerSchema.safeParse({ ...registration, acceptedLegal: false }).success,
+        false
+    );
+    assert.equal(registerSchema.safeParse({ ...registration, legalVersion: "" }).success, false);
+});
+test("organizer signup requires separate conditions, not initial profile data", () => {
+    assert.equal(
+        registerSchema.safeParse({ ...registration, accountType: "ORGANIZER" }).success,
+        false
+    );
+    assert.equal(
+        registerSchema.safeParse({
+            ...registration,
+            accountType: "ORGANIZER",
+            acceptedOrganizerLegal: true,
+        }).success,
+        true
+    );
+});
+test("password confirmation must match", () =>
+    assert.equal(
+        registerSchema.safeParse({ ...registration, confirmPassword: "Other1@pass" }).success,
+        false
+    ));
+test("password limit is UTF-8 bytes, not characters", () => {
+    assert.equal(passwordSchema.safeParse("Aa1@" + "é".repeat(34)).success, true);
+    assert.equal(passwordSchema.safeParse("Aa1@" + "é".repeat(35)).success, false);
+});
+test("Google signup requires credential and explicit consent", () => {
+    assert.equal(
+        googleRegisterSchema.safeParse({ ...registration, credential: "google-proof" }).success,
+        true
+    );
+    assert.equal(
+        googleRegisterSchema.safeParse({
+            ...registration,
+            credential: "google-proof",
+            acceptedLegal: false,
+        }).success,
+        false
+    );
+    assert.deepEqual(toGoogleLoginRequestDto({ credential: "google-proof" }), {
+        id_token: "google-proof",
+    });
+});
+test("attendee upgrade uses organizer legal contract without identity fields", () => {
+    assert.deepEqual(
+        toOnboardOrganizerRequestDto(
+            organizerOnboardingSchema.parse({
+                acceptedOrganizerLegal: true,
+                organizerLegalVersion: "mvp-1",
+            })
+        ),
+        { accepted_organizer_legal: true, organizer_legal_version: "mvp-1" }
+    );
+    assert.equal(
+        organizerOnboardingSchema.safeParse({
+            acceptedOrganizerLegal: false,
+            organizerLegalVersion: "mvp-1",
+        }).success,
+        false
+    );
+});
+test("profile completion accepts E.164, 8-digit DNI and optional RUC", () =>
+    assert.equal(organizerProfileSchema.safeParse(profile).success, true));
+test("profile completion rejects incomplete identity fields", () => {
+    for (const field of ["legalName", "displayName", "dni", "birthDate", "contactPhone"])
+        assert.equal(
+            organizerProfileSchema.safeParse({ ...profile, [field]: "" }).success,
+            false,
+            field
+        );
+});
+test("profile rejects minors, impossible dates and local-only phone numbers", () => {
+    for (const birthDate of ["2020-01-01", "1990-02-30", "2100-01-01"])
+        assert.equal(organizerProfileSchema.safeParse({ ...profile, birthDate }).success, false);
+    assert.equal(
+        organizerProfileSchema.safeParse({ ...profile, contactPhone: "912345678" }).success,
+        false
+    );
+});
+test("RUC matches backend length without imposing extra prefix rules", () => {
+    assert.equal(
+        organizerProfileSchema.safeParse({ ...profile, ruc: "99123456789" }).success,
+        true
+    );
+    assert.equal(organizerProfileSchema.safeParse({ ...profile, ruc: "123" }).success, false);
+});
+test("incomplete organizer response parses nullable fields and readiness", () => {
+    const dto = {
+        id: 1,
+        legalName: null,
+        displayName: null,
+        ruc: null,
+        contactPhone: null,
+        bio: null,
+        logoUrl: null,
+        verified: false,
+        createdAt: "2026-10-01T00:00:00Z",
+        dni: null,
+        birthDate: null,
+        profileComplete: false,
+        missingFields: ["dni", "birthDate"],
+    };
+    assert.deepEqual(organizerProfileDtoSchema.parse(dto), dto);
+});
+test("session methods are independent from historical provider", () => {
+    const session = readSessionClaims(token(claims));
+    assert.equal(session.authProvider, "GOOGLE");
+    assert.deepEqual(session.enabledMethods, ["PASSWORD", "GOOGLE"]);
+    assert.equal(isSessionExpired(session), false);
+});
+test("refresh token and old malformed claims cannot create frontend sessions", () => {
+    assert.throws(() => readSessionClaims(token({ ...claims, token_type: "refresh" })));
+    assert.throws(() => readSessionClaims(token({ ...claims, auth_methods: undefined })));
+    assert.equal(isSessionExpired({ ...readSessionClaims(token(claims)), expiresAt: 1 }), true);
+});

@@ -106,6 +106,12 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
             </div>
 
             <GoogleAuthButton redirectTo={redirectTo} />
+            <p className="text-center text-sm">
+                Google solo inicia sesión en cuentas ya registradas o vinculadas.
+            </p>
+            <Link href="/resend-verification" className="block text-center text-sm underline">
+                Solicitar correo de verificación
+            </Link>
 
             <p className="text-center text-sm text-neutral-600">
                 ¿Aún no tienes una cuenta?{" "}

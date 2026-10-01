@@ -31,7 +31,7 @@ export function mapOrganizerError(error: unknown, fallbackMessage: string): Acti
 
     const message =
         error.payload.code === "ACCESS_DENIED"
-            ? "Tu sesión no tiene permisos para completar este onboarding."
+            ? "Tu sesión no tiene permisos para realizar esta operación."
             : error.payload.message;
 
     return {

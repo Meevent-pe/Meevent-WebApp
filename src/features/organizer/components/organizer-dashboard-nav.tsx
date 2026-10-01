@@ -1,12 +1,13 @@
 "use client";
 
-import { CalendarDays, LayoutDashboard, UserRound } from "lucide-react";
+import { CalendarDays, LayoutDashboard, UserRound, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "@/shared/lib/utils";
 
 const NAVIGATION_ITEMS = [
+    { href: "/account/settings", label: "Acceso", icon: Settings },
     {
         href: "/organizer/dashboard",
         label: "Dashboard",
@@ -30,7 +31,7 @@ export function OrganizerDashboardNav({ mobile = false }: { mobile?: boolean }) 
     return (
         <nav
             aria-label="Navegación del organizador"
-            className={cn(mobile ? "grid grid-cols-3 gap-1" : "space-y-1")}
+            className={cn(mobile ? "grid grid-cols-4 gap-1" : "space-y-1")}
         >
             {NAVIGATION_ITEMS.map(({ href, label, icon: Icon }) => {
                 const active = pathname === href || pathname.startsWith(`${href}/`);

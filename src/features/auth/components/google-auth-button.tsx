@@ -3,12 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { googleLoginAction } from "@/features/auth/actions/auth.actions";
+import { googleLoginAction, googleRegisterAction } from "@/features/auth/actions/auth.actions";
 import { useGoogleOAuthReady } from "@/features/auth/components/google-oauth-provider";
 import { publicEnv } from "@/features/auth/config/public-env";
 import { FormAlert } from "@/shared/components/forms/form-alert";
 
-export function GoogleAuthButton({ redirectTo }: { redirectTo?: string }) {
+export interface GoogleRegistrationOptions {
+    accountType: "ATTENDEE" | "ORGANIZER";
+    acceptedLegal: boolean;
+    acceptedOrganizerLegal: boolean;
+    legalVersion: string;
+    organizerLegalVersion: string;
+}
+
+export function GoogleAuthButton({
+    redirectTo,
+    registration,
+    onCredential,
+}: {
+    redirectTo?: string;
+    registration?: GoogleRegistrationOptions;
+    onCredential?: (credential: string) => void;
+}) {
     const router = useRouter();
     const isGoogleReady = useGoogleOAuthReady();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -34,7 +50,13 @@ export function GoogleAuthButton({ redirectTo }: { redirectTo?: string }) {
                 setError(null);
 
                 try {
-                    const result = await googleLoginAction({ credential });
+                    if (onCredential) {
+                        onCredential(credential);
+                        return;
+                    }
+                    const result = registration
+                        ? await googleRegisterAction({ credential, ...registration })
+                        : await googleLoginAction({ credential });
                     if (!result.success) {
                         setError(result.message);
                         return;
@@ -57,7 +79,7 @@ export function GoogleAuthButton({ redirectTo }: { redirectTo?: string }) {
             locale: "es",
             width: Math.max(container.offsetWidth, 280),
         });
-    }, [googleClientId, isGoogleReady, redirectTo, router]);
+    }, [googleClientId, isGoogleReady, redirectTo, router, registration, onCredential]);
 
     return (
         <div className="space-y-3">

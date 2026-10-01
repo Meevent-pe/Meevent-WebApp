@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 
 import {
     authMessageResponseSchema,
@@ -23,11 +24,17 @@ export const authApi = {
         return authResponseDtoSchema.parse(response) satisfies AuthResponseDto;
     },
 
-    async register(payload: RegisterRequestDto) {
-        const response = await backendRequest<unknown>("/auth/register", {
-            method: "POST",
-            body: payload,
-        });
+    async register(
+        payload: RegisterRequestDto,
+        organizer?: { accepted_organizer_legal: boolean; organizer_legal_version: string }
+    ) {
+        const response = await backendRequest<unknown>(
+            organizer ? "/auth/organizer/register" : "/auth/register",
+            {
+                method: "POST",
+                body: organizer ? { account: payload, ...organizer } : payload,
+            }
+        );
         return authMessageResponseSchema.parse(response);
     },
 
@@ -56,10 +63,49 @@ export const authApi = {
     },
 
     async googleLogin(payload: GoogleLoginRequestDto) {
-        const response = await backendRequest<unknown>("/auth/google", {
+        const response = await backendRequest<unknown>("/auth/google/login", {
             method: "POST",
             body: payload,
         });
         return authResponseDtoSchema.parse(response) satisfies AuthResponseDto;
+    },
+
+    async legalVersions() {
+        return z
+            .object({
+                legal_version: z.string().min(1),
+                organizer_legal_version: z.string().min(1),
+            })
+            .parse(await backendRequest<unknown>("/public/legal/versions"));
+    },
+
+    async googleRegister(
+        payload: GoogleLoginRequestDto & { accepted_legal: boolean; legal_version: string },
+        organizer?: { accepted_organizer_legal: boolean; organizer_legal_version: string }
+    ) {
+        return authResponseDtoSchema.parse(
+            await backendRequest<unknown>(
+                organizer ? "/auth/organizer/google/register" : "/auth/google/register",
+                {
+                    method: "POST",
+                    body: organizer ? { account: payload, ...organizer } : payload,
+                }
+            )
+        );
+    },
+
+    async resendVerification(email: string) {
+        return authMessageResponseSchema.parse(
+            await backendRequest<unknown>("/auth/resend-verification", {
+                method: "POST",
+                body: { email },
+            })
+        );
+    },
+    async logout(token: string, all = false) {
+        await backendRequest(all ? "/auth/logout-all" : "/auth/logout", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+        });
     },
 };

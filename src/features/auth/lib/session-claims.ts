@@ -9,6 +9,9 @@ const jwtClaimsSchema = z.object({
     role: userRoleSchema,
     auth_provider: authProviderSchema,
     exp: z.number().int().positive(),
+    token_type: z.literal("access"),
+    auth_version: z.number().int().nonnegative(),
+    auth_methods: z.array(z.enum(["PASSWORD", "GOOGLE"])),
 });
 
 export type UserRole = z.infer<typeof userRoleSchema>;
@@ -19,6 +22,7 @@ export interface SessionClaims {
     role: UserRole;
     authProvider: AuthProvider;
     expiresAt: number;
+    enabledMethods: ("PASSWORD" | "GOOGLE")[];
 }
 
 export function readSessionClaims(accessToken: string): SessionClaims {
@@ -29,6 +33,7 @@ export function readSessionClaims(accessToken: string): SessionClaims {
         role: claims.role,
         authProvider: claims.auth_provider,
         expiresAt: claims.exp,
+        enabledMethods: claims.auth_methods,
     };
 }
 

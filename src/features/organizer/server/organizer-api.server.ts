@@ -1,10 +1,14 @@
 import "server-only";
+import { z } from "zod";
 
 import {
     organizerProfileDtoSchema,
     type OrganizerProfileDto,
 } from "@/features/organizer/schemas/organizer-api.schemas";
-import type { OnboardOrganizerRequestDto } from "@/features/organizer/types/organizer-api.types";
+import type {
+    OnboardOrganizerRequestDto,
+    UpdateOrganizerProfileDto,
+} from "@/features/organizer/types/organizer-api.types";
 import { backendRequest } from "@/shared/services/backend-client.server";
 
 export const organizerApi = {
@@ -27,6 +31,17 @@ export const organizerApi = {
             body: payload,
         });
 
-        return organizerProfileDtoSchema.parse(response) satisfies OrganizerProfileDto;
+        return z
+            .object({ profile: organizerProfileDtoSchema, accessToken: z.string().min(1) })
+            .parse(response);
+    },
+    async update(payload: UpdateOrganizerProfileDto, accessToken: string) {
+        return organizerProfileDtoSchema.parse(
+            await backendRequest<unknown>("/organizer/me", {
+                method: "PATCH",
+                headers: { Authorization: `Bearer ${accessToken}` },
+                body: payload,
+            })
+        );
     },
 };

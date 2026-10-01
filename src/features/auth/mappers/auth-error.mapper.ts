@@ -13,6 +13,12 @@ const API_TO_FORM_FIELD: Record<string, string> = {
     phone_number: "phoneNumber",
     phoneNumber: "phoneNumber",
     newPassword: "password",
+    new_password: "newPassword",
+    current_password: "currentPassword",
+    accepted_legal: "acceptedLegal",
+    legal_version: "legalVersion",
+    accepted_organizer_legal: "acceptedOrganizerLegal",
+    organizer_legal_version: "organizerLegalVersion",
 };
 
 export function mapAuthError(error: unknown, fallbackMessage: string): ActionResult {
@@ -24,13 +30,14 @@ export function mapAuthError(error: unknown, fallbackMessage: string): ActionRes
     }
 
     const message =
-        error.payload.code === "UNAUTHORIZED"
+        error.status === 401
             ? "Las credenciales no son válidas o la cuenta aún no está verificada."
             : error.payload.message;
 
     const fieldErrors = error.payload.fieldErrors?.reduce<Record<string, string>>(
         (result, fieldError) => {
-            const field = API_TO_FORM_FIELD[fieldError.field] ?? fieldError.field;
+            const rawField = fieldError.field.replace(/^account\./, "");
+            const field = API_TO_FORM_FIELD[rawField] ?? rawField;
             result[field] = fieldError.message;
             return result;
         },

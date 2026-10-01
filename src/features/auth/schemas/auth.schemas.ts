@@ -8,6 +8,7 @@ const emailSchema = z
 export const passwordSchema = z
     .string()
     .min(8, "La contraseña debe tener al menos 8 caracteres")
+    .refine((value) => new TextEncoder().encode(value).length <= 72, "Máximo 72 bytes UTF-8")
     .regex(/[a-z]/, "Incluye al menos una letra minúscula")
     .regex(/[A-Z]/, "Incluye al menos una letra mayúscula")
     .regex(/[0-9]/, "Incluye al menos un número")
@@ -57,15 +58,24 @@ export const registerSchema = z
             .min(3, "El nombre debe tener al menos 3 caracteres")
             .max(150, "El nombre no puede superar los 150 caracteres"),
         birthDate: optionalPastDateSchema,
-        cityId: z.number().int().positive("Selecciona un departamento"),
+        cityId: z.number().int().positive("Selecciona una ciudad").optional(),
         email: emailSchema,
         phoneNumber: optionalPeruvianPhoneSchema,
         password: passwordSchema,
         confirmPassword: z.string().min(1, "Confirma tu contraseña"),
+        acceptedLegal: z.boolean().refine(Boolean, "Acepta términos y privacidad"),
+        legalVersion: z.string().min(1, "No se pudo cargar la versión legal"),
+        accountType: z.enum(["ATTENDEE", "ORGANIZER"]),
+        acceptedOrganizerLegal: z.boolean(),
+        organizerLegalVersion: z.string().min(1),
     })
     .refine((values) => values.password === values.confirmPassword, {
         message: "Las contraseñas no coinciden",
         path: ["confirmPassword"],
+    })
+    .refine((values) => values.accountType !== "ORGANIZER" || values.acceptedOrganizerLegal, {
+        message: "Acepta las condiciones de organizador",
+        path: ["acceptedOrganizerLegal"],
     });
 
 export const forgotPasswordSchema = z.object({
@@ -90,6 +100,19 @@ export const verifyEmailSchema = z.object({
 export const googleLoginSchema = z.object({
     credential: z.string().min(1, "Google no devolvió una credencial válida"),
 });
+
+export const googleRegisterSchema = googleLoginSchema
+    .extend({
+        acceptedLegal: z.boolean().refine(Boolean, "Acepta términos y privacidad"),
+        legalVersion: z.string().min(1),
+        accountType: z.enum(["ATTENDEE", "ORGANIZER"]),
+        acceptedOrganizerLegal: z.boolean(),
+        organizerLegalVersion: z.string().min(1),
+    })
+    .refine((values) => values.accountType !== "ORGANIZER" || values.acceptedOrganizerLegal, {
+        message: "Acepta las condiciones de organizador",
+        path: ["acceptedOrganizerLegal"],
+    });
 
 export type LoginFormValues = z.input<typeof loginSchema>;
 export type RegisterFormValues = z.input<typeof registerSchema>;
