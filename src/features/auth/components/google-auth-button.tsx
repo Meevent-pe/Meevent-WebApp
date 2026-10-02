@@ -1,12 +1,23 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import { googleLoginAction, googleRegisterAction } from "@/features/auth/actions/auth.actions";
 import { useGoogleOAuthReady } from "@/features/auth/components/google-oauth-provider";
 import { publicEnv } from "@/features/auth/config/public-env";
-import { FormAlert } from "@/shared/components/forms/form-alert";
+
+interface GoogleAuthButtonProps {
+    mode?: "login" | "register";
+    redirectTo?: string;
+    designed?: boolean;
+    disabled?: boolean;
+    registration?: GoogleRegistrationOptions;
+    onCredential?: (credential: string) => void;
+    onSuccess?: (redirectTo?: string) => void;
+}
 
 export interface GoogleRegistrationOptions {
     accountType: "ATTENDEE" | "ORGANIZER";
@@ -17,20 +28,17 @@ export interface GoogleRegistrationOptions {
 }
 
 export function GoogleAuthButton({
+    mode = "login",
     redirectTo,
+    designed = false,
+    disabled = false,
     registration,
     onCredential,
-    disabled = false,
-}: {
-    redirectTo?: string;
-    registration?: GoogleRegistrationOptions;
-    onCredential?: (credential: string) => void;
-    disabled?: boolean;
-}) {
+    onSuccess,
+}: GoogleAuthButtonProps) {
     const router = useRouter();
     const isGoogleReady = useGoogleOAuthReady();
     const containerRef = useRef<HTMLDivElement>(null);
-    const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const busyRef = useRef(false);
 
@@ -40,7 +48,7 @@ export function GoogleAuthButton({
         const container = containerRef.current;
         const google = window.google;
 
-        if (!isGoogleReady || !google || !container || !googleClientId) {
+        if (disabled || !isGoogleReady || !google || !container || !googleClientId) {
             return;
         }
 
@@ -52,7 +60,6 @@ export function GoogleAuthButton({
                 if (disabled || busyRef.current) return;
                 busyRef.current = true;
                 setIsLoading(true);
-                setError(null);
 
                 try {
                     if (onCredential) {
@@ -63,14 +70,20 @@ export function GoogleAuthButton({
                         ? await googleRegisterAction({ credential, ...registration })
                         : await googleLoginAction({ credential });
                     if (!result.success) {
-                        setError(result.message);
+                        toast.error(result.message);
+                        return;
+                    }
+
+                    toast.success(result.message);
+                    if (onSuccess) {
+                        onSuccess(result.redirectTo);
                         return;
                     }
 
                     router.replace(redirectTo ?? result.redirectTo ?? "/");
                     router.refresh();
                 } catch {
-                    setError("No se pudo completar el acceso con Google.");
+                    toast.error("No se pudo completar el acceso con Google.");
                 } finally {
                     busyRef.current = false;
                     setIsLoading(false);
@@ -80,7 +93,7 @@ export function GoogleAuthButton({
 
         let lastWidth = 0;
         const renderButton = () => {
-            const width = Math.min(400, Math.max(container.offsetWidth, 200));
+            const width = Math.min(Math.max(container.offsetWidth, 200), 400);
             if (width === lastWidth) return;
             lastWidth = width;
             container.replaceChildren();
@@ -90,7 +103,6 @@ export function GoogleAuthButton({
                 text: "continue_with",
                 locale: "es",
                 width,
-                shape: "pill",
             });
         };
         renderButton();
@@ -100,16 +112,58 @@ export function GoogleAuthButton({
             observer.disconnect();
             container.replaceChildren();
         };
-    }, [googleClientId, isGoogleReady, redirectTo, router, registration, onCredential, disabled]);
+    }, [
+        registration,
+        onCredential,
+        disabled,
+        googleClientId,
+        isGoogleReady,
+        mode,
+        onSuccess,
+        redirectTo,
+        router,
+    ]);
+
+    const separator = designed ? (
+        <div className="flex items-center gap-3 text-xs font-medium text-[#8a8a8a]">
+            <span className="h-px flex-1 bg-[#ececec]" />
+            <span>o continúa con</span>
+            <span className="h-px flex-1 bg-[#ececec]" />
+        </div>
+    ) : null;
+
+    if (disabled) {
+        return (
+            <div className="space-y-3">
+                {separator}
+                <div
+                    className="mx-auto flex h-10 w-full max-w-[400px] cursor-not-allowed items-center justify-center gap-2.5 rounded-md border border-[#dadce0] bg-white px-3 text-sm font-medium text-[#3c4043] opacity-45 shadow-xs"
+                    aria-disabled="true"
+                >
+                    <Image src="/auth/google.svg" alt="" width={18} height={18} />
+                    {mode === "register" ? "Registrarse con Google" : "Continuar con Google"}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-3">
+            {separator}
             <div
                 ref={containerRef}
-                className="flex min-h-11 w-full justify-center overflow-hidden"
+                className="mx-auto flex min-h-10 w-full max-w-[400px] items-center justify-center overflow-hidden"
                 aria-busy={isLoading}
+                aria-disabled={disabled}
                 inert={disabled || isLoading}
-            />
+            >
+                {!isGoogleReady ? (
+                    <div className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#dadce0] bg-white px-3 text-sm font-medium text-[#3c4043] shadow-xs">
+                        <Image src="/auth/google.svg" alt="" width={18} height={18} />
+                        {mode === "register" ? "Registrarse con Google" : "Continuar con Google"}
+                    </div>
+                ) : null}
+            </div>
 
             {isLoading ? (
                 <p className="text-center text-sm text-neutral-500">
@@ -118,13 +172,10 @@ export function GoogleAuthButton({
             ) : null}
 
             {!googleClientId ? (
-                <FormAlert
-                    type="error"
-                    message="Google Sign-In no está configurado en este ambiente."
-                />
+                <p className="text-center text-xs text-neutral-500">
+                    Google Sign-In no está configurado en este ambiente.
+                </p>
             ) : null}
-
-            {error ? <FormAlert type="error" message={error} /> : null}
         </div>
     );
 }

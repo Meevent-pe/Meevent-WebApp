@@ -4,6 +4,8 @@ import {
     registerSchema,
     googleRegisterSchema,
     passwordSchema,
+    verifyEmailSchema,
+    resendVerificationSchema,
 } from "../src/features/auth/schemas/auth.schemas.ts";
 import {
     organizerOnboardingSchema,
@@ -107,6 +109,43 @@ test("Google signup requires credential and explicit consent", () => {
     assert.deepEqual(toGoogleLoginRequestDto({ credential: "google-proof" }), {
         id_token: "google-proof",
     });
+});
+
+test("verification accepts the email UUID, not the stored token hash", () => {
+    assert.equal(
+        verifyEmailSchema.safeParse({ token: "6cf1a84e-3b61-4b3b-a1b1-b27cd861f42a" }).success,
+        true
+    );
+    assert.equal(
+        verifyEmailSchema.safeParse({
+            token: "6cf1a84e3b61ab3b21b1b27cd861f42aeabb8535cba7502acf0852ff27a6d17d",
+        }).success,
+        false
+    );
+});
+
+test("resend form validates and normalizes the email without registration fields", () => {
+    assert.deepEqual(resendVerificationSchema.parse({ email: "Prueba@example.com" }), {
+        email: "prueba@example.com",
+    });
+    assert.equal(resendVerificationSchema.safeParse({ email: "" }).success, false);
+});
+
+test("Google organizer registration requires its own versioned consent", () => {
+    const input = { ...registration, credential: "google-proof", accountType: "ORGANIZER" };
+    assert.equal(googleRegisterSchema.safeParse(input).success, false);
+    assert.equal(
+        googleRegisterSchema.safeParse({ ...input, acceptedOrganizerLegal: true }).success,
+        true
+    );
+    assert.equal(
+        googleRegisterSchema.safeParse({
+            ...input,
+            acceptedOrganizerLegal: true,
+            organizerLegalVersion: "",
+        }).success,
+        false
+    );
 });
 test("attendee upgrade uses organizer legal contract without identity fields", () => {
     assert.deepEqual(

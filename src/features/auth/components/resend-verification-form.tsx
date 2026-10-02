@@ -1,81 +1,113 @@
 "use client";
-import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { resendVerificationAction } from "@/features/auth/actions/auth.actions";
-import {
-    forgotPasswordSchema,
-    type ForgotPasswordFormValues,
-} from "@/features/auth/schemas/auth.schemas";
-import { FormField } from "@/shared/components/forms/form-field";
-import { FormAlert } from "@/shared/components/forms/form-alert";
-import { SubmitButton } from "@/shared/components/forms/submit-button";
-import { Input } from "@/shared/components/ui/input";
-import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
+
 import type { ActionResult } from "@/shared/types/action-result.types";
 
-export function ResendVerificationForm() {
-    const [result, setResult] = useState<ActionResult>();
+import { zodResolver } from "@hookform/resolvers/zod";
+import { LoaderCircle } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+
+import { resendVerificationAction } from "@/features/auth/actions/auth.actions";
+import {
+    formatAuthEmailCooldown,
+    useAuthEmailCooldown,
+} from "@/features/auth/hooks/use-auth-email-cooldown";
+import {
+    resendVerificationSchema,
+    type ResendVerificationFormValues,
+} from "@/features/auth/schemas/auth.schemas";
+import { Input } from "@/shared/components/ui/input";
+import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
+
+interface ResendVerificationFormProps {
+    initialEmail?: string;
+    compact?: boolean;
+    onConnectionError?: () => void;
+}
+
+export function ResendVerificationForm({
+    initialEmail = "",
+    compact = false,
+    onConnectionError,
+}: ResendVerificationFormProps) {
+    const { isCoolingDown, secondsRemaining, startCooldown } = useAuthEmailCooldown();
     const {
         register,
         handleSubmit,
         setError,
         formState: { errors, isSubmitting },
-    } = useForm<ForgotPasswordFormValues>({
-        resolver: zodResolver(forgotPasswordSchema),
-        defaultValues: { email: "" },
+    } = useForm<ResendVerificationFormValues>({
+        resolver: zodResolver(resendVerificationSchema),
+        defaultValues: { email: initialEmail },
     });
+
+    const onSubmit = handleSubmit(async (values) => {
+        const actionResult: ActionResult = await resendVerificationAction(values).catch(() => ({
+            success: false,
+            message: "No se pudo solicitar el reenvío. Intenta nuevamente.",
+            code: "CONNECTION_ERROR",
+        }));
+
+        if (!actionResult.success && actionResult.code === "CONNECTION_ERROR") {
+            onConnectionError?.();
+            return;
+        }
+
+        if (!actionResult.success) {
+            applyActionFieldErrors(actionResult.fieldErrors, setError);
+
+            if (actionResult.code === "AUTH_EMAIL_RATE_LIMITED") {
+                startCooldown(actionResult.retryAfterSeconds);
+            }
+
+            toast.error(actionResult.message);
+            return;
+        }
+
+        startCooldown();
+        toast.success(actionResult.message);
+    });
+
     return (
-        <form
-            noValidate
-            className="space-y-5"
-            onSubmit={handleSubmit(async (values) => {
-                setResult(undefined);
-                try {
-                    const response = await resendVerificationAction(values);
-                    setResult(response);
-                    if (!response.success) applyActionFieldErrors(response.fieldErrors, setError);
-                } catch {
-                    setResult({
-                        success: false,
-                        message: "No se pudo solicitar el reenvío. Intenta nuevamente.",
-                    });
-                }
-            })}
-        >
-            <FormField id="resendEmail" label="Correo electrónico" error={errors.email?.message}>
-                <Input
-                    id="resendEmail"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="nombre@correo.com"
-                    disabled={isSubmitting}
-                    aria-invalid={!!errors.email}
-                    aria-describedby={errors.email ? "resendEmail-error" : undefined}
-                    {...register("email")}
-                />
-            </FormField>
-            {result && (
-                <FormAlert
-                    type={result.success ? "success" : "error"}
-                    message={result.message}
-                    traceId={result.traceId}
-                />
+        <form onSubmit={onSubmit} className="w-full space-y-4 text-left" noValidate>
+            {!compact ? (
+                <div className="space-y-3">
+                    <label htmlFor="resendEmail" className="text-sm font-medium">
+                        Correo
+                    </label>
+                    <Input
+                        id="resendEmail"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="Escribe aquí"
+                        aria-invalid={!!errors.email}
+                        className="h-[52px] rounded-xl px-4 text-base shadow-none"
+                        {...register("email")}
+                    />
+                    {errors.email ? (
+                        <p className="text-xs text-[#ff2e2e]">{errors.email.message}</p>
+                    ) : null}
+                </div>
+            ) : (
+                <input type="hidden" {...register("email")} />
             )}
-            <SubmitButton pending={isSubmitting} pendingLabel="Solicitando enlace…">
-                Reenviar enlace
-            </SubmitButton>
-            <p className="text-xs leading-5 text-neutral-500">
-                Por seguridad, no confirmamos si un correo está registrado. Si acabas de solicitar
-                un enlace, espera antes de intentarlo otra vez.
-            </p>
-            <Link
-                href="/login"
-                className="text-meevent-primary block text-center text-sm font-medium hover:underline"
+
+            <button
+                type="submit"
+                disabled={isSubmitting || isCoolingDown}
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-linear-[187deg] from-[#ff3e5d] to-[#ff798e] px-4 text-base font-medium text-[#ebf2ff] transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
-                Volver a iniciar sesión
-            </Link>
+                {isSubmitting ? (
+                    <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+                ) : null}
+                {isSubmitting
+                    ? "Enviando..."
+                    : isCoolingDown
+                      ? formatAuthEmailCooldown(secondsRemaining)
+                      : compact
+                        ? "Reenviar enlace"
+                        : "Enviar"}
+            </button>
         </form>
     );
 }

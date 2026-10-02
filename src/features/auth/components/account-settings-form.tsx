@@ -224,6 +224,7 @@ export function AccountSettingsForm({
                             />
                         )}
                         <SubmitButton
+                            appearance="auth"
                             pending={pending}
                             disabled={!hasPassword && !credential}
                             className="sm:w-auto"
@@ -290,6 +291,7 @@ export function AccountSettingsForm({
                                 />
                             )}
                             <SubmitButton
+                                appearance="auth"
                                 pending={pending}
                                 disabled={!credential}
                                 className="sm:w-auto"

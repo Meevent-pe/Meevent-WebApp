@@ -1,306 +1,258 @@
 "use client";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarDays, MailCheck, Ticket } from "lucide-react";
-import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
-import { registerAction, resendVerificationAction } from "@/features/auth/actions/auth.actions";
-import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas/auth.schemas";
-import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
-import { PasswordInput } from "@/features/auth/components/password-input";
-import { ConsentCheckbox } from "@/shared/components/forms/consent-checkbox";
-import { FormField } from "@/shared/components/forms/form-field";
-import { FormAlert } from "@/shared/components/forms/form-alert";
-import { SubmitButton } from "@/shared/components/forms/submit-button";
-import { Input } from "@/shared/components/ui/input";
-import { Button } from "@/shared/components/ui/button";
-import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
+
 import type { ActionResult } from "@/shared/types/action-result.types";
 
-export function RegisterForm({
-    versions,
-}: {
+import { zodResolver } from "@hookform/resolvers/zod";
+import { LoaderCircle } from "lucide-react";
+import Link from "next/link";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+
+import { registerAction } from "@/features/auth/actions/auth.actions";
+import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
+import { PasswordInput } from "@/features/auth/components/password-input";
+import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas/auth.schemas";
+import { Input } from "@/shared/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/shared/components/ui/select";
+import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
+
+interface RegisterFormProps {
     versions: { legal_version: string; organizer_legal_version: string };
-}) {
-    const [result, setResult] = useState<ActionResult>();
-    const [registeredEmail, setRegisteredEmail] = useState<string>();
-    const [resendResult, setResendResult] = useState<ActionResult>();
-    const [resending, startResend] = useTransition();
+    onRegistered: (email: string) => void;
+    onGoogleRegistered: (redirectTo?: string) => void;
+}
+
+const controlClassName =
+    "h-12 rounded-xl border-[#e7e7e7] bg-white px-4 text-[15px] font-medium text-[#454545] shadow-none placeholder:text-[#454545] focus-visible:border-[#f2405c] focus-visible:ring-[#f2405c]/15";
+
+export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: RegisterFormProps) {
     const {
         register,
-        control,
         handleSubmit,
         setError,
+        control,
         formState: { errors, isSubmitting },
     } = useForm<RegisterFormValues>({
         resolver: zodResolver(registerSchema),
         defaultValues: {
             fullName: "",
+            birthDate: "",
             email: "",
+            phoneNumber: "",
             password: "",
             confirmPassword: "",
-            birthDate: "",
-            phoneNumber: "",
-            accountType: "ATTENDEE",
             acceptedLegal: false,
-            acceptedOrganizerLegal: false,
             legalVersion: versions.legal_version,
             organizerLegalVersion: versions.organizer_legal_version,
+            accountType: "ATTENDEE",
+            acceptedOrganizerLegal: false,
         },
     });
-    const [accountType, acceptedLegal, acceptedOrganizerLegal] = useWatch({
+
+    const [acceptedLegal, accountType, acceptedOrganizerLegal] = useWatch({
         control,
-        name: ["accountType", "acceptedLegal", "acceptedOrganizerLegal"],
+        name: ["acceptedLegal", "accountType", "acceptedOrganizerLegal"],
     });
-    const registration = useMemo(
-        () => ({
-            accountType,
-            acceptedLegal,
-            acceptedOrganizerLegal,
-            legalVersion: versions.legal_version,
-            organizerLegalVersion: versions.organizer_legal_version,
-        }),
-        [accountType, acceptedLegal, acceptedOrganizerLegal, versions]
-    );
-    if (registeredEmail)
-        return (
-            <div className="space-y-6 text-center">
-                <span className="bg-meevent-primary/10 text-meevent-primary mx-auto flex size-16 items-center justify-center rounded-2xl">
-                    <MailCheck className="size-8" aria-hidden="true" />
-                </span>
-                <div>
-                    <h2 className="text-xl font-semibold">Un paso más y estás dentro</h2>
-                    <p className="mt-2 text-sm leading-6 text-neutral-600">
-                        Revisa el enlace de verificación en{" "}
-                        <strong className="break-all text-neutral-900">{registeredEmail}</strong>.
-                        También puedes revisar tu carpeta de spam.
-                    </p>
-                </div>
-                {resendResult && (
-                    <FormAlert
-                        type={resendResult.success ? "success" : "error"}
-                        message={resendResult.message}
-                        traceId={resendResult.traceId}
-                    />
-                )}
-                <Button
-                    className="h-12 w-full rounded-full"
-                    variant="outline"
-                    disabled={resending}
-                    onClick={() =>
-                        startResend(async () => {
-                            try {
-                                setResendResult(
-                                    await resendVerificationAction({ email: registeredEmail })
-                                );
-                            } catch {
-                                setResendResult({
-                                    success: false,
-                                    message: "No se pudo solicitar el reenvío. Intenta nuevamente.",
-                                });
-                            }
-                        })
-                    }
-                >
-                    {resending ? "Solicitando…" : "Reenviar enlace"}
-                </Button>
-                <Link
-                    className="text-meevent-primary block text-sm font-medium hover:underline"
-                    href="/login"
-                >
-                    Volver a iniciar sesión
-                </Link>
-            </div>
-        );
+    const consentsAccepted =
+        acceptedLegal && (accountType !== "ORGANIZER" || acceptedOrganizerLegal);
+
+    const onSubmit = handleSubmit(async (values) => {
+        const actionResult: ActionResult = await registerAction(values).catch(() => ({
+            success: false,
+            message: "No se pudo crear la cuenta. Intenta nuevamente.",
+            code: "CONNECTION_ERROR",
+        }));
+
+        if (!actionResult.success) {
+            applyActionFieldErrors(actionResult.fieldErrors, setError);
+            toast.error(actionResult.message);
+            return;
+        }
+
+        toast.success(actionResult.message);
+        onRegistered(values.email);
+    });
+
+    const fieldError = (message?: string) =>
+        message ? <p className="text-xs leading-3 text-[#ff2e2e]">{message}</p> : null;
+
     return (
-        <form
-            noValidate
-            className="space-y-5"
-            onSubmit={handleSubmit(async (values) => {
-                setResult(undefined);
-                try {
-                    const response = await registerAction(values);
-                    setResult(response);
-                    if (!response.success) applyActionFieldErrors(response.fieldErrors, setError);
-                    else setRegisteredEmail(values.email);
-                } catch {
-                    setResult({
-                        success: false,
-                        message: "No se pudo crear tu cuenta. Intenta nuevamente.",
-                    });
-                }
-            })}
-        >
-            <fieldset disabled={isSubmitting} className="space-y-5">
-                <fieldset>
-                    <legend className="mb-2 text-sm font-medium text-neutral-800">
-                        ¿Cómo quieres empezar?
-                    </legend>
-                    <div className="grid grid-cols-2 gap-3">
-                        {[
-                            {
-                                value: "ATTENDEE",
-                                label: "Asistente",
-                                hint: "Encuentra tu próximo plan",
-                                Icon: Ticket,
-                            },
-                            {
-                                value: "ORGANIZER",
-                                label: "Organizador",
-                                hint: "Dale vida a tus eventos",
-                                Icon: CalendarDays,
-                            },
-                        ].map(({ value, label, hint, Icon }) => (
-                            <label key={value} className="cursor-pointer">
+        <div className="flex flex-1 flex-col">
+            <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+                <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 sm:gap-x-4">
+                    <div className="space-y-2 sm:col-span-2">
+                        <label htmlFor="fullName" className="text-sm font-medium">
+                            Nombre
+                        </label>
+                        <Input
+                            id="fullName"
+                            autoComplete="name"
+                            placeholder="Escribe aquí"
+                            className={controlClassName}
+                            aria-invalid={!!errors.fullName}
+                            {...register("fullName")}
+                        />
+                        {fieldError(errors.fullName?.message)}
+                    </div>
+
+                    <div className="space-y-2">
+                        <label htmlFor="registerEmail" className="text-sm font-medium">
+                            Correo
+                        </label>
+                        <Input
+                            id="registerEmail"
+                            type="email"
+                            autoComplete="email"
+                            placeholder="Escribe aquí"
+                            className={controlClassName}
+                            aria-invalid={!!errors.email}
+                            {...register("email")}
+                        />
+                        {fieldError(errors.email?.message)}
+                    </div>
+
+                    <div className="min-w-0 space-y-2">
+                        <label htmlFor="accountType" className="text-sm font-medium">
+                            Tipo de cuenta
+                        </label>
+                        <Controller
+                            name="accountType"
+                            control={control}
+                            render={({ field }) => (
+                                <Select value={field.value} onValueChange={field.onChange}>
+                                    <SelectTrigger
+                                        id="accountType"
+                                        aria-invalid={!!errors.accountType}
+                                        className={`${controlClassName} border transition-colors hover:border-[#f7a4b1] focus-visible:border-[#f2405c] focus-visible:ring-3 focus-visible:ring-[#f2405c]/15 aria-invalid:border-[#f2405c]`}
+                                    >
+                                        <SelectValue placeholder="Selecciona un tipo de cuenta" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="ATTENDEE">Asistente</SelectItem>
+                                        <SelectItem value="ORGANIZER">Organizador</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        />
+                        {fieldError(errors.accountType?.message)}
+                    </div>
+
+                    <div className="space-y-2">
+                        <label htmlFor="registerPassword" className="text-sm font-medium">
+                            Contraseña
+                        </label>
+                        <PasswordInput
+                            id="registerPassword"
+                            autoComplete="new-password"
+                            placeholder="Escribe aquí"
+                            className={`${controlClassName} pr-12`}
+                            aria-invalid={!!errors.password}
+                            {...register("password")}
+                        />
+                        {fieldError(errors.password?.message)}
+                    </div>
+
+                    <div className="space-y-2">
+                        <label htmlFor="confirmPassword" className="text-sm font-medium">
+                            Verificar contraseña
+                        </label>
+                        <PasswordInput
+                            id="confirmPassword"
+                            autoComplete="new-password"
+                            placeholder="Escribe aquí"
+                            className={`${controlClassName} pr-12`}
+                            aria-invalid={!!errors.confirmPassword}
+                            {...register("confirmPassword")}
+                        />
+                        {fieldError(errors.confirmPassword?.message)}
+                    </div>
+                </div>
+
+                <div className="space-y-2">
+                    <label className="flex items-start gap-2 text-sm leading-5">
+                        <input
+                            type="checkbox"
+                            className="mt-0.5 size-5 shrink-0 accent-[#f2405c]"
+                            {...register("acceptedLegal")}
+                        />
+                        <span>
+                            Acepto los Términos y Condiciones (versión {versions.legal_version}) y
+                            declaro haber leído la Política de Privacidad.
+                        </span>
+                    </label>
+                    {fieldError(errors.acceptedLegal?.message)}
+                    {accountType === "ORGANIZER" && (
+                        <>
+                            <label className="flex items-start gap-2 text-sm leading-5">
                                 <input
-                                    type="radio"
-                                    value={value}
-                                    className="peer sr-only"
-                                    {...register("accountType")}
+                                    type="checkbox"
+                                    className="mt-0.5 size-5 shrink-0 accent-[#f2405c]"
+                                    {...register("acceptedOrganizerLegal")}
                                 />
-                                <span className="peer-checked:border-meevent-primary peer-checked:bg-meevent-primary/5 peer-focus-visible:ring-meevent-primary/40 flex h-full flex-col gap-1 rounded-xl border border-neutral-200 p-3 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2">
-                                    <Icon
-                                        className="text-meevent-primary mb-1 size-5"
-                                        aria-hidden="true"
-                                    />
-                                    <span className="text-sm font-semibold">{label}</span>
-                                    <span className="text-xs leading-5 text-neutral-500">
-                                        {hint}
-                                    </span>
+                                <span>
+                                    Acepto las condiciones de organizador (versión{" "}
+                                    {versions.organizer_legal_version}).
                                 </span>
                             </label>
-                        ))}
-                    </div>
-                </fieldset>
-                {accountType === "ORGANIZER" && (
-                    <p className="rounded-xl bg-neutral-50 p-3 text-xs leading-5 text-neutral-600">
-                        Entra al dashboard al activar tu cuenta. Para crear eventos completarás tu
-                        perfil y deberás tener 18 años o más.
-                    </p>
-                )}
-                <FormField
-                    id="registerName"
-                    label="Nombre completo"
-                    error={errors.fullName?.message}
-                >
-                    <Input
-                        id="registerName"
-                        autoComplete="name"
-                        placeholder="Tu nombre y apellido"
-                        maxLength={150}
-                        aria-invalid={!!errors.fullName}
-                        aria-describedby={errors.fullName ? "registerName-error" : undefined}
-                        {...register("fullName")}
-                    />
-                </FormField>
-                <FormField
-                    id="registerEmail"
-                    label="Correo electrónico"
-                    error={errors.email?.message}
-                >
-                    <Input
-                        id="registerEmail"
-                        type="email"
-                        autoComplete="email"
-                        placeholder="nombre@correo.com"
-                        aria-invalid={!!errors.email}
-                        aria-describedby={errors.email ? "registerEmail-error" : undefined}
-                        {...register("email")}
-                    />
-                </FormField>
-                <FormField
-                    id="registerPassword"
-                    label="Contraseña"
-                    error={errors.password?.message}
-                    hint="8 caracteres o más, mayúscula, minúscula, número y símbolo @ # $ % ^ & + =. Máximo 72 bytes UTF-8."
-                >
-                    <PasswordInput
-                        id="registerPassword"
-                        autoComplete="new-password"
-                        placeholder="Crea una contraseña segura"
-                        aria-invalid={!!errors.password}
-                        aria-describedby={
-                            errors.password ? "registerPassword-error" : "registerPassword-hint"
-                        }
-                        {...register("password")}
-                    />
-                </FormField>
-                <FormField
-                    id="registerConfirm"
-                    label="Confirmar contraseña"
-                    error={errors.confirmPassword?.message}
-                >
-                    <PasswordInput
-                        id="registerConfirm"
-                        autoComplete="new-password"
-                        placeholder="Repite tu contraseña"
-                        aria-invalid={!!errors.confirmPassword}
-                        aria-describedby={
-                            errors.confirmPassword ? "registerConfirm-error" : undefined
-                        }
-                        {...register("confirmPassword")}
-                    />
-                </FormField>
-                <div className="space-y-3 border-t border-neutral-100 pt-4">
-                    <ConsentCheckbox
-                        id="acceptedLegal"
-                        label={
-                            <>
-                                Acepto los términos y la política de privacidad{" "}
-                                <span className="text-xs text-neutral-500">
-                                    (versión {versions.legal_version})
-                                </span>
-                                .
-                            </>
-                        }
-                        error={errors.acceptedLegal?.message}
-                        {...register("acceptedLegal")}
-                    />
-                    {accountType === "ORGANIZER" && (
-                        <ConsentCheckbox
-                            id="acceptedOrganizerLegal"
-                            label={
-                                <>
-                                    Acepto las condiciones para organizadores{" "}
-                                    <span className="text-xs text-neutral-500">
-                                        (versión {versions.organizer_legal_version})
-                                    </span>
-                                    .
-                                </>
-                            }
-                            error={errors.acceptedOrganizerLegal?.message}
-                            {...register("acceptedOrganizerLegal")}
-                        />
+                            {fieldError(errors.acceptedOrganizerLegal?.message)}
+                            <p className="text-xs leading-5 text-neutral-500">
+                                Podrás entrar al dashboard al activar tu cuenta. Para crear eventos
+                                completarás tu perfil y deberás tener 18 años o más.
+                            </p>
+                        </>
                     )}
                     <p className="text-xs leading-5 text-neutral-500">
-                        Los documentos legales definitivos están pendientes de publicación. El
-                        registro aún no está listo para lanzamiento público.
+                        Documentos legales definitivos pendientes de publicación. Registro aún no
+                        habilitado para lanzamiento público.
                     </p>
                 </div>
-                {result && !result.success && (
-                    <FormAlert type="error" message={result.message} traceId={result.traceId} />
-                )}
-                <SubmitButton pending={isSubmitting} pendingLabel="Creando tu cuenta…">
-                    Crear mi cuenta
-                </SubmitButton>
-            </fieldset>
-            <div className="flex items-center gap-3 text-xs text-neutral-400">
-                <span className="h-px flex-1 bg-neutral-200" />o regístrate con
-                <span className="h-px flex-1 bg-neutral-200" />
+
+                <button
+                    type="submit"
+                    disabled={isSubmitting || !consentsAccepted}
+                    className="flex h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-linear-[187deg] from-[#ff3e5d] to-[#ff798e] px-4 text-[15px] font-medium text-[#ebf2ff] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                    {isSubmitting ? (
+                        <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+                    ) : null}
+                    Registrarse
+                </button>
+            </form>
+
+            <div className="mt-2">
+                <GoogleAuthButton
+                    mode="register"
+                    designed
+                    registration={{
+                        accountType,
+                        acceptedLegal,
+                        acceptedOrganizerLegal,
+                        legalVersion: versions.legal_version,
+                        organizerLegalVersion: versions.organizer_legal_version,
+                    }}
+                    disabled={isSubmitting || !consentsAccepted}
+                    onSuccess={onGoogleRegistered}
+                />
+                {!consentsAccepted ? (
+                    <p className="mt-2 text-center text-xs text-neutral-500">
+                        Acepta los términos y declara haber leído la política para continuar con
+                        Google.
+                    </p>
+                ) : null}
             </div>
-            {acceptedLegal && (accountType !== "ORGANIZER" || acceptedOrganizerLegal) ? (
-                <GoogleAuthButton registration={registration} disabled={isSubmitting} />
-            ) : (
-                <p className="rounded-xl bg-neutral-50 p-3 text-center text-xs leading-5 text-neutral-500">
-                    Acepta las condiciones para habilitar el registro con Google.
-                </p>
-            )}
-            <p className="text-center text-sm text-neutral-600">
-                ¿Ya tienes cuenta?{" "}
-                <Link className="text-meevent-primary font-semibold hover:underline" href="/login">
-                    Inicia sesión
+
+            <p className="mt-auto pt-4 text-center text-sm">
+                ¿Ya tienes una cuenta?{" "}
+                <Link href="/login" className="text-[#f2405c] underline underline-offset-2">
+                    Iniciar sesión
                 </Link>
             </p>
-        </form>
+        </div>
     );
 }

@@ -8,7 +8,8 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 export class BackendApiError extends Error {
     constructor(
         public readonly status: number,
-        public readonly payload: ApiErrorDto
+        public readonly payload: ApiErrorDto,
+        public readonly retryAfterSeconds?: number
     ) {
         super(payload.message);
         this.name = "BackendApiError";
@@ -79,7 +80,12 @@ export async function backendRequest<T>(
                   message: `La API respondió con estado ${response.status}.`,
               };
 
-        throw new BackendApiError(response.status, apiError);
+        const retryAfter = Number(response.headers.get("retry-after"));
+        throw new BackendApiError(
+            response.status,
+            apiError,
+            Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined
+        );
     }
 
     return payload as T;

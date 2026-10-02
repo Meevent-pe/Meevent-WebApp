@@ -98,6 +98,7 @@ export function OrganizerOnboardingForm({ version }: { version: string }) {
                 />
             )}
             <SubmitButton
+                appearance="auth"
                 pending={pending}
                 disabled={!accepted}
                 pendingLabel="Activando tu perfil…"

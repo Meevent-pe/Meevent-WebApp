@@ -4,10 +4,9 @@ import { Eye, EyeOff } from "lucide-react";
 import { forwardRef, useState, type ComponentProps } from "react";
 
 import { Input } from "@/shared/components/ui/input";
-import { cn } from "@/shared/lib/utils";
 
 export const PasswordInput = forwardRef<HTMLInputElement, ComponentProps<"input">>(
-    function PasswordInput({ className, ...props }, ref) {
+    function PasswordInput(props, ref) {
         const [visible, setVisible] = useState(false);
 
         return (
@@ -15,7 +14,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, ComponentProps<"input"
                 <Input
                     ref={ref}
                     type={visible ? "text" : "password"}
-                    className={cn("pr-12", className)}
+                    className="pr-10"
                     {...props}
                 />
                 <button

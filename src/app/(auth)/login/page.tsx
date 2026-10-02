@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
-import { AuthCard } from "@/features/auth/components/auth-card";
-import { LoginForm } from "@/features/auth/components/login-form";
+import { LoginView } from "@/features/auth/components/login-view";
 
 export const metadata: Metadata = {
     title: "Iniciar sesión",
@@ -28,9 +27,5 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             ? "Tu contraseña fue actualizada. Ya puedes iniciar sesión."
             : undefined;
 
-    return (
-        <AuthCard title="Inicia sesión" description="Accede a tu cuenta para continuar en Meevent.">
-            <LoginForm initialMessage={initialMessage} redirectTo={redirectTo} />
-        </AuthCard>
-    );
+    return <LoginView initialMessage={initialMessage} redirectTo={redirectTo} />;
 }

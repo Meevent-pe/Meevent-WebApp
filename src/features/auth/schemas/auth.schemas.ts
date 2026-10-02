@@ -82,6 +82,9 @@ export const forgotPasswordSchema = z.object({
     email: emailSchema,
 });
 
+export const resendVerificationSchema = forgotPasswordSchema;
+export type ResendVerificationFormValues = z.input<typeof resendVerificationSchema>;
+
 export const resetPasswordSchema = z
     .object({
         token: z.uuid("El enlace de recuperación no es válido"),

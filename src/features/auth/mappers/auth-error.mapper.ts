@@ -26,6 +26,7 @@ export function mapAuthError(error: unknown, fallbackMessage: string): ActionRes
         return {
             success: false,
             message: fallbackMessage,
+            code: "CONNECTION_ERROR",
         };
     }
 
@@ -47,6 +48,8 @@ export function mapAuthError(error: unknown, fallbackMessage: string): ActionRes
     return {
         success: false,
         message,
+        code: error.status >= 500 ? "CONNECTION_ERROR" : error.payload.code,
+        ...(error.retryAfterSeconds ? { retryAfterSeconds: error.retryAfterSeconds } : {}),
         ...(fieldErrors && Object.keys(fieldErrors).length > 0 ? { fieldErrors } : {}),
         ...(error.payload.traceId ? { traceId: error.payload.traceId } : {}),
     };

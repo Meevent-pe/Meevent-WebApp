@@ -8,6 +8,7 @@ interface SubmitButtonProps {
     pendingLabel?: string;
     disabled?: boolean;
     className?: string;
+    appearance?: "auth";
 }
 
 export function SubmitButton({
@@ -16,12 +17,13 @@ export function SubmitButton({
     pendingLabel = "Procesando...",
     disabled,
     className,
+    appearance,
 }: SubmitButtonProps) {
     return (
         <Button
             type="submit"
             size="lg"
-            className={`h-12 w-full rounded-full bg-neutral-950 font-semibold hover:bg-neutral-800 ${className ?? ""}`}
+            className={`w-full ${appearance === "auth" ? "h-[52px] rounded-lg bg-linear-[187deg] from-[#ff3e5d] to-[#ff798e] text-[15px] font-medium text-white hover:opacity-95" : ""} ${className ?? ""}`}
             disabled={pending || disabled}
         >
             {pending ? (

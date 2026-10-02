@@ -215,6 +215,7 @@ export function OrganizerProfileForm({ profile }: { profile: OrganizerProfileDto
                             Tus cambios se guardan al confirmar.
                         </p>
                         <SubmitButton
+                            appearance="auth"
                             pending={isSubmitting}
                             pendingLabel="Guardando…"
                             className="sm:w-auto"

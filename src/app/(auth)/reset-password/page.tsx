@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { AuthCard } from "@/features/auth/components/auth-card";
+import { ShieldCheck } from "lucide-react";
+import { AuthPageShell } from "@/features/auth/components/auth-page-shell";
 import { ResetPasswordForm } from "@/features/auth/components/reset-password-form";
 
 export const metadata: Metadata = {
@@ -15,11 +16,25 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
     const { token } = await searchParams;
 
     return (
-        <AuthCard
-            title="Crea una nueva contraseña"
-            description="El enlace de recuperación es temporal y solo puede utilizarse una vez."
+        <AuthPageShell
+            heroSrc="/auth/register-hero.png"
+            heroAlt="Artista durante un evento"
+            backHref="/login"
         >
-            <ResetPasswordForm token={token} />
-        </AuthCard>
+            <div className="flex w-full flex-1 flex-col items-center gap-10 pb-2">
+                <h1 className="text-center text-[32px] leading-10 font-medium tracking-[-0.035em]">
+                    Crea una nueva contraseña
+                </h1>
+                <ShieldCheck
+                    className="size-[92px] fill-[#ffb3c0] text-[#f2405c]"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                />
+                <p className="text-center text-base leading-6">
+                    Ingresa tu nueva contraseña para completar el proceso de restablecimiento.
+                </p>
+                <ResetPasswordForm token={token} />
+            </div>
+        </AuthPageShell>
     );
 }

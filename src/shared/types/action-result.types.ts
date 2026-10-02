@@ -4,4 +4,6 @@ export interface ActionResult {
     fieldErrors?: Record<string, string>;
     traceId?: string;
     redirectTo?: string;
+    code?: string;
+    retryAfterSeconds?: number;
 }

@@ -14,7 +14,6 @@ import {
 } from "@/features/auth/schemas/auth.schemas";
 import { FormAlert } from "@/shared/components/forms/form-alert";
 import { FormField } from "@/shared/components/forms/form-field";
-import { SubmitButton } from "@/shared/components/forms/submit-button";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
 import type { ActionResult } from "@/shared/types/action-result.types";
 
@@ -74,7 +73,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
     });
 
     return (
-        <form onSubmit={onSubmit} className="space-y-5" noValidate>
+        <form onSubmit={onSubmit} className="w-full space-y-5" noValidate>
             <fieldset disabled={isSubmitting} className="space-y-5">
                 <input type="hidden" {...register("token")} />
 
@@ -82,10 +81,11 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                     id="newPassword"
                     label="Nueva contraseña"
                     error={errors.password?.message}
-                    hint="Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo."
+                    hint="Mínimo 8 caracteres, mayúscula, minúscula, número y símbolo @ # $ % ^ & + =. Máximo 72 bytes UTF-8."
                 >
                     <PasswordInput
                         id="newPassword"
+                        className="h-12 rounded-xl border-[#e7e7e7] bg-white px-4 pr-12 shadow-none focus-visible:border-[#f2405c] focus-visible:ring-[#f2405c]/15"
                         autoComplete="new-password"
                         aria-invalid={!!errors.password}
                         aria-describedby={
@@ -102,6 +102,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                 >
                     <PasswordInput
                         id="confirmNewPassword"
+                        className="h-12 rounded-xl border-[#e7e7e7] bg-white px-4 pr-12 shadow-none focus-visible:border-[#f2405c] focus-visible:ring-[#f2405c]/15"
                         autoComplete="new-password"
                         aria-invalid={!!errors.confirmPassword}
                         aria-describedby={
@@ -119,7 +120,13 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                     />
                 ) : null}
 
-                <SubmitButton pending={isSubmitting}>Guardar contraseña</SubmitButton>
+                <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="h-[52px] w-full rounded-lg bg-linear-[187deg] from-[#ff3e5d] to-[#ff798e] text-[15px] font-medium text-white disabled:opacity-60"
+                >
+                    {isSubmitting ? "Guardando..." : "Enviar"}
+                </button>
             </fieldset>
         </form>
     );

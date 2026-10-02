@@ -1,40 +1,32 @@
-# Frontend de autenticación Meevent
+# Autenticación: conservar los diseños existentes
 
-Rama `feat/auth-meevent-ui`, dependiente de `feat/auth-mvp-functional-preview`. Integrar la adaptación de contratos antes de esta rama; no incluye cambios del backend.
+Rama `feat/auth-meevent-ui`, dependiente de `feat/auth-mvp-functional-preview`. No modifica el backend.
 
-## Referencia visual
+## Corrección visual
 
-Se reutiliza lo que ya existe en el repositorio: Inter, el coral `#f23f5c`, el logo vectorial Meevent, la fotografía de la landing (`foto-hero-2_1.png`), controles compartidos y botones redondeados oscuros. No se han recibido maquetas Figma específicas de autenticación: las pantallas nuevas siguen esta identidad existente, sin afirmar una reproducción exacta de diseños externos.
+La primera implementación de esta rama rediseñó las pantallas por error. La referencia correcta ya existía en la rama local `feat/authentication-flow`, commits `6279f80`, `83c7b1c` y `ed4b6f5`.
 
-El layout de acceso usa una columna editorial con fotografía en escritorio y un formulario blanco; en móvil se oculta la columna editorial y se conserva el contenido necesario. Los estilos de campos se limitan a `.meevent-account-ui`, sin cambiar los inputs de eventos ni las secciones de marketing. El tono `meevent-ink` conserva la familia coral con mayor contraste para enlaces y textos pequeños.
+Se recuperaron sus componentes (`AuthPageShell`, `AuthBrand`, `AuthStateLayout`, `AuthWelcomeView` y vistas de login, registro y recuperación), fotos e ilustraciones de `public/auth`. Se elimina la columna editorial inventada, las tarjetas nuevas de selección y los botones negros de autenticación. Se conservan la fotografía lateral, el panel blanco, los degradados rosados, la marca pequeña y los botones coral originales. En móvil se oculta la foto y el registro utiliza una columna.
 
-## Pantallas implementadas
+La foto de restablecimiento de las capturas no está en el historial: por autorización del usuario se reutiliza `register-hero.png`. No se generan imágenes nuevas ni se afirma una reproducción pixel-perfect.
 
-- Login, registro, recuperación, cambio desde enlace, verificación y reenvío comparten el layout Meevent.
-- Registro con tarjetas de selección asistente/organizador, errores junto a los campos, contraseñas visibles bajo demanda y consentimientos separados. Registro Google explícito disponible tras marcar las aceptaciones.
-- Tras registro local se presenta una pantalla para revisar correo con reenvío independiente; no se reutiliza la respuesta del reenvío como confirmación de creación de cuenta.
-- Mi cuenta muestra los métodos habilitados, formularios de contraseña/vinculación Google y cierre de sesiones. La acción de cerrar todas solicita confirmación dentro de la interfaz.
-- Confirmación Google temporal en memoria; se descarta tras enviar y se limpia a los 5 minutos. El backend sigue verificando identidad, antigüedad del token y vinculación.
-- Activación de organizador explica las etapas y conserva cuenta, credenciales y funciones de asistente.
-- Perfil de organizador separa organización e identidad/contacto, traduce campos pendientes y muestra el estado real de completitud. No presenta datos declarados como identidad verificada.
-- La landing mantiene su estructura de marketing y agrega un acceso `Ingresar / Mi cuenta` en el encabezado y la navegación flotante. Un asistente puede entrar a configuración y activar organizador sin conocer rutas de diagnóstico.
+## Adaptaciones necesarias del contrato
 
-## Accesibilidad y errores
+- Registro simple de asistente u organizador mediante el selector existente: sin datos de identidad obligatorios al crear la cuenta.
+- Versiones legales obtenidas de la API, nunca inventadas; aceptación general y de organizador independientes. Google recibe las mismas aceptaciones explícitas.
+- No se envían los antiguos IDs de departamento como `city_id`. DNI, nacimiento y contacto obligatorios del organizador siguen en la etapa de completar perfil.
+- Registro local lleva a la vista original de correo enviado; Google registrado lleva a bienvenida. El destino de verificación/Google proviene del rol devuelto por el backend.
+- Verificación usa el UUID original del correo, no el hash de la tabla. Loading, enlace inválido y conexión reutilizan los estados visuales anteriores.
+- No se inventa una distinción entre enlace expirado y usado cuando la API devuelve el mismo error genérico.
+- Reenvío y recuperación recuperan el cooldown de 60 segundos y respetan `Retry-After` si está disponible. El bloqueo definitivo sigue a cargo del backend.
+- Reintentar verificación conserva el token en memoria tras quitarlo de la URL; no recarga una URL que ya perdió el token.
+- Cambio de contraseña conserva los requisitos del backend: mínimo 8 caracteres, mayúscula, minúscula, número, símbolo permitido y máximo 72 bytes UTF-8.
+- Configuración, vinculación de Google, actualización de sesión y conversión a organizador conservan los contratos implementados. Las superficies de cuenta reutilizan el layout blanco existente en lugar del layout editorial nuevo.
 
-Labels asociados por id, fieldsets para elecciones, radios navegables por teclado, estado `aria-invalid` y descripción del error vinculada al input. Las contraseñas usan `aria-pressed` en el botón de visibilidad. Los mensajes generales conservan `alert`/`status` y el código de seguimiento cuando existe.
+## Verificación y límites
 
-Los formularios deshabilitan controles durante envíos; Google evita callbacks concurrentes y se bloquea con `inert` mientras otra acción está pendiente. Los fallos de comunicación se muestran sin éxito falso. El backend continúa siendo la autoridad y no se han modificado endpoints ni políticas de credenciales.
+Build de producción y TypeScript correctos. Suite de contratos: 17 pruebas pasando. Lint sin errores, con una advertencia preexistente en el worker MSW no modificado.
 
-## Verificación
+Revisión de navegador sin modificar cuentas: login original en escritorio y validación vacía, registro asistente/organizador, recuperación, reenvío y estado de enlace inválido. Revisión móvil de 390 px sin desbordamiento horizontal. No se han probado accesos Google reales, correo real ni cambios de credenciales con usuarios.
 
-- 14 pruebas de contratos existentes pasando; TypeScript y build de producción correctos.
-- Lint sin errores; advertencia preexistente del worker MSW, que no se modifica en esta rama.
-- Navegador: layout de login en escritorio; selección de organizador y errores de registro vacío; errores de login/recuperación vacíos. Las interacciones de validación no crean cuentas ni envían correo.
-- Vista móvil de 390 px: registro y recuperación sin desbordamiento horizontal. Login revisado también en viewport estrecho; campos de aproximadamente 48 px de alto y botón Google que recalcula su ancho mediante `ResizeObserver` al cambiar de tamaño.
-- Correo real, login Google real, acciones de credenciales y pantallas protegidas con usuario real siguen pendientes de prueba integrada. No se alteraron cuentas durante la revisión.
-
-## Pendiente antes de lanzamiento público
-
-Publicar los documentos legales definitivos y validar la versión de cada aceptación. Se mantiene un aviso honesto en registro/activación: el diseño no convierte un texto pendiente en un documento legal aprobado.
-
-Probar los escenarios del [flujo funcional](auth-mvp-functional-preview.md) con correo y Google reales. Esta entrega completa la interfaz de autenticación y cuenta; no implementa toda la compra de entradas ni los demás módulos del producto.
+Los textos legales definitivos siguen pendientes de publicación; se conserva el aviso de que el registro no está listo para lanzamiento público. La restauración visual no cambia esa limitación ni completa los módulos de compra/eventos.
