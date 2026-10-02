@@ -4,7 +4,7 @@ export default function ResendVerificationPage() {
     return (
         <AuthCard
             title="Reenviar verificación"
-            description="La respuesta no revela si el correo existe. El envío está sujeto a un tiempo de espera."
+            description="¿No recibiste el correo o tu enlace venció? Solicita uno nuevo para activar tu cuenta."
         >
             <ResendVerificationForm />
         </AuthCard>

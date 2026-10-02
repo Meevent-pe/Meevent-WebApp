@@ -42,7 +42,16 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
 
     const onSubmit = handleSubmit(async (values) => {
         setResult(null);
-        const actionResult = await loginAction(values);
+        let actionResult: ActionResult;
+        try {
+            actionResult = await loginAction(values);
+        } catch {
+            setResult({
+                success: false,
+                message: "No se pudo iniciar sesión. Intenta nuevamente.",
+            });
+            return;
+        }
         setResult(actionResult);
 
         if (!actionResult.success) {
@@ -57,46 +66,48 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
     return (
         <div className="space-y-6">
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
-                <FormField id="email" label="Correo electrónico" error={errors.email?.message}>
-                    <Input
-                        id="email"
-                        type="email"
-                        autoComplete="email"
-                        placeholder="nombre@correo.com"
-                        aria-invalid={!!errors.email}
-                        aria-describedby={errors.email ? "email-error" : undefined}
-                        {...register("email")}
-                    />
-                </FormField>
+                <fieldset disabled={isSubmitting} className="space-y-4">
+                    <FormField id="email" label="Correo electrónico" error={errors.email?.message}>
+                        <Input
+                            id="email"
+                            type="email"
+                            autoComplete="email"
+                            placeholder="nombre@correo.com"
+                            aria-invalid={!!errors.email}
+                            aria-describedby={errors.email ? "email-error" : undefined}
+                            {...register("email")}
+                        />
+                    </FormField>
 
-                <FormField id="password" label="Contraseña" error={errors.password?.message}>
-                    <PasswordInput
-                        id="password"
-                        autoComplete="current-password"
-                        aria-invalid={!!errors.password}
-                        aria-describedby={errors.password ? "password-error" : undefined}
-                        {...register("password")}
-                    />
-                </FormField>
+                    <FormField id="password" label="Contraseña" error={errors.password?.message}>
+                        <PasswordInput
+                            id="password"
+                            autoComplete="current-password"
+                            aria-invalid={!!errors.password}
+                            aria-describedby={errors.password ? "password-error" : undefined}
+                            {...register("password")}
+                        />
+                    </FormField>
 
-                <div className="text-right">
-                    <Link
-                        href="/forgot-password"
-                        className="text-meevent-primary text-sm font-medium hover:underline"
-                    >
-                        ¿Olvidaste tu contraseña?
-                    </Link>
-                </div>
+                    <div className="text-right">
+                        <Link
+                            href="/forgot-password"
+                            className="text-meevent-primary text-sm font-medium hover:underline"
+                        >
+                            ¿Olvidaste tu contraseña?
+                        </Link>
+                    </div>
 
-                {result ? (
-                    <FormAlert
-                        type={result.success ? "success" : "error"}
-                        message={result.message}
-                        traceId={result.traceId}
-                    />
-                ) : null}
+                    {result ? (
+                        <FormAlert
+                            type={result.success ? "success" : "error"}
+                            message={result.message}
+                            traceId={result.traceId}
+                        />
+                    ) : null}
 
-                <SubmitButton pending={isSubmitting}>Iniciar sesión</SubmitButton>
+                    <SubmitButton pending={isSubmitting}>Iniciar sesión</SubmitButton>
+                </fieldset>
             </form>
 
             <div className="flex items-center gap-3 text-xs text-neutral-400">
@@ -105,9 +116,9 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
                 <span className="h-px flex-1 bg-neutral-200" />
             </div>
 
-            <GoogleAuthButton redirectTo={redirectTo} />
+            <GoogleAuthButton redirectTo={redirectTo} disabled={isSubmitting} />
             <p className="text-center text-sm">
-                Google solo inicia sesión en cuentas ya registradas o vinculadas.
+                Usa Google si ya lo habilitaste al crear tu cuenta o desde Mi cuenta.
             </p>
             <Link href="/resend-verification" className="block text-center text-sm underline">
                 Solicitar correo de verificación

@@ -77,7 +77,7 @@ export default async function OrganizerPanelLayout({ children }: { children: Rea
                             <Link className="underline" href="/organizer/profile">
                                 completa tu perfil
                             </Link>
-                            . Datos pendientes: {profile.missingFields.join(", ")}.
+                            . Hay datos pendientes para habilitar la creación de eventos.
                         </p>
                     )}
                     {children}

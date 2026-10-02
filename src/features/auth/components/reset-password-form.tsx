@@ -53,7 +53,16 @@ export function ResetPasswordForm({ token }: { token?: string }) {
 
     const onSubmit = handleSubmit(async (values) => {
         setResult(null);
-        const actionResult = await resetPasswordAction(values);
+        let actionResult: ActionResult;
+        try {
+            actionResult = await resetPasswordAction(values);
+        } catch {
+            setResult({
+                success: false,
+                message: "No se pudo guardar la contraseña. Intenta nuevamente.",
+            });
+            return;
+        }
         setResult(actionResult);
 
         if (!actionResult.success) {
@@ -66,48 +75,52 @@ export function ResetPasswordForm({ token }: { token?: string }) {
 
     return (
         <form onSubmit={onSubmit} className="space-y-5" noValidate>
-            <input type="hidden" {...register("token")} />
+            <fieldset disabled={isSubmitting} className="space-y-5">
+                <input type="hidden" {...register("token")} />
 
-            <FormField
-                id="newPassword"
-                label="Nueva contraseña"
-                error={errors.password?.message}
-                hint="Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo."
-            >
-                <PasswordInput
+                <FormField
                     id="newPassword"
-                    autoComplete="new-password"
-                    aria-invalid={!!errors.password}
-                    aria-describedby={errors.password ? "newPassword-error" : "newPassword-hint"}
-                    {...register("password")}
-                />
-            </FormField>
+                    label="Nueva contraseña"
+                    error={errors.password?.message}
+                    hint="Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo."
+                >
+                    <PasswordInput
+                        id="newPassword"
+                        autoComplete="new-password"
+                        aria-invalid={!!errors.password}
+                        aria-describedby={
+                            errors.password ? "newPassword-error" : "newPassword-hint"
+                        }
+                        {...register("password")}
+                    />
+                </FormField>
 
-            <FormField
-                id="confirmNewPassword"
-                label="Confirmar nueva contraseña"
-                error={errors.confirmPassword?.message}
-            >
-                <PasswordInput
+                <FormField
                     id="confirmNewPassword"
-                    autoComplete="new-password"
-                    aria-invalid={!!errors.confirmPassword}
-                    aria-describedby={
-                        errors.confirmPassword ? "confirmNewPassword-error" : undefined
-                    }
-                    {...register("confirmPassword")}
-                />
-            </FormField>
+                    label="Confirmar nueva contraseña"
+                    error={errors.confirmPassword?.message}
+                >
+                    <PasswordInput
+                        id="confirmNewPassword"
+                        autoComplete="new-password"
+                        aria-invalid={!!errors.confirmPassword}
+                        aria-describedby={
+                            errors.confirmPassword ? "confirmNewPassword-error" : undefined
+                        }
+                        {...register("confirmPassword")}
+                    />
+                </FormField>
 
-            {result ? (
-                <FormAlert
-                    type={result.success ? "success" : "error"}
-                    message={result.message}
-                    traceId={result.traceId}
-                />
-            ) : null}
+                {result ? (
+                    <FormAlert
+                        type={result.success ? "success" : "error"}
+                        message={result.fieldErrors?.token ?? result.message}
+                        traceId={result.traceId}
+                    />
+                ) : null}
 
-            <SubmitButton pending={isSubmitting}>Guardar contraseña</SubmitButton>
+                <SubmitButton pending={isSubmitting}>Guardar contraseña</SubmitButton>
+            </fieldset>
         </form>
     );
 }

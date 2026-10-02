@@ -3,19 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/features/auth/session.server";
 import { authApi } from "@/features/auth/server/auth-api.server";
-
+import { AuthCard } from "@/features/auth/components/auth-card";
 import { OrganizerOnboardingForm } from "@/features/organizer/components/organizer-onboarding-form";
-import { MeeventLogo } from "@/shared/components/ui/MeeventLogo";
 
 export const metadata: Metadata = {
-    title: "Crear perfil de organizador | Meevent",
-    description: "Completa los datos necesarios para organizar eventos en Meevent.",
-    robots: {
-        index: false,
-        follow: false,
-    },
+    title: "Empieza a organizar | Meevent",
+    robots: { index: false, follow: false },
 };
-
 export default async function OrganizerOnboardingPage() {
     const session = await getSession();
     if (!session) redirect("/login?next=/organizer/onboarding");
@@ -26,36 +20,31 @@ export default async function OrganizerOnboardingPage() {
         versions = await authApi.legalVersions();
     } catch {
         return (
-            <p className="p-8">
-                No se pudieron cargar las condiciones.{" "}
-                <Link href="/organizer/onboarding" className="underline">
+            <AuthCard
+                title="No pudimos cargar las condiciones"
+                description="Tu cuenta sigue igual. Intenta nuevamente para activar tu perfil de organizador."
+            >
+                <Link
+                    href="/organizer/onboarding"
+                    className="text-meevent-primary font-medium hover:underline"
+                >
                     Reintentar
                 </Link>
-            </p>
+            </AuthCard>
         );
     }
     return (
-        <main className="min-h-screen bg-neutral-50 px-4 py-10">
-            <section className="mx-auto w-full max-w-2xl rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
-                <Link
-                    href="/"
-                    className="text-meevent-primary mx-auto mb-8 block w-fit"
-                    aria-label="Volver al inicio de Meevent"
-                >
-                    <MeeventLogo className="h-auto w-36" />
-                </Link>
-
-                <header className="mb-7 text-center">
-                    <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
-                        Conviértete en organizador
-                    </h1>
-                    <p className="mt-2 text-sm leading-6 text-neutral-600">
-                        Activa el dashboard y completa tus datos dentro del panel.
-                    </p>
-                </header>
-
-                <OrganizerOnboardingForm version={versions.organizer_legal_version} />
-            </section>
-        </main>
+        <AuthCard
+            title="De una idea a un gran evento"
+            description="Activa tu perfil de organizador y empieza desde tu propio dashboard."
+        >
+            <OrganizerOnboardingForm version={versions.organizer_legal_version} />
+            <Link
+                href="/account/settings"
+                className="mt-6 block text-center text-sm text-neutral-500 hover:text-neutral-950"
+            >
+                Ahora no, volver a mi cuenta
+            </Link>
+        </AuthCard>
     );
 }

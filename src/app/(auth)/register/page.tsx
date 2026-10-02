@@ -16,9 +16,12 @@ export default async function RegisterPage() {
         return (
             <AuthCard
                 title="Registro no disponible"
-                description="No se pudieron cargar las versiones legales del backend. Intenta recargar cuando esté disponible."
+                description="No pudimos cargar las condiciones necesarias para crear tu cuenta. Intenta nuevamente en unos momentos."
             >
-                <a href="/register" className="underline">
+                <a
+                    href="/register"
+                    className="text-meevent-primary text-sm font-semibold hover:underline"
+                >
                     Reintentar
                 </a>
             </AuthCard>
@@ -27,7 +30,7 @@ export default async function RegisterPage() {
     return (
         <AuthCard
             title="Crea tu cuenta"
-            description="Completa tus datos y verifica tu correo para activar la cuenta."
+            description="Encuentra tu próximo plan o empieza a organizarlo. Tú eliges."
             wide
         >
             <RegisterForm versions={versions} />

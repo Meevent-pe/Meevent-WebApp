@@ -2,12 +2,15 @@ import { MeeventLogo } from "@/shared/components/ui/MeeventLogo";
 import AnimatedRotatingWords from "./AnimatedRotatingWords";
 import { EarlyAccessForm } from "./EarlyAccessForm";
 import { UserList } from "./UserList";
+import { AccountNavigation } from "@/features/auth/components/account-navigation";
+import type { UserRole } from "@/features/auth/lib/session-claims";
 
-export const HeroSection = ({ usersCount }: { usersCount: number }) => {
+export const HeroSection = ({ usersCount, role }: { usersCount: number; role?: UserRole }) => {
     return (
         <section className="to-meevent-primary bg-linear-to-t from-[#AB2037] from-0% to-40% px-3.75 xl:flex xl:w-full xl:flex-col xl:items-center xl:bg-[url('/ui/foto-hero-2_1.png')] xl:bg-cover xl:bg-center xl:bg-no-repeat xl:py-11">
             <header className="flex items-center justify-between py-4 xl:w-269">
-                <MeeventLogo className="m-auto w-35 text-white xl:m-0" />
+                <MeeventLogo className="w-28 text-white sm:w-35" />
+                <AccountNavigation role={role} light />
             </header>
 
             <div className="flex flex-col gap-10 py-10 xl:w-269">

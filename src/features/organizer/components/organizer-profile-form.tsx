@@ -1,129 +1,264 @@
 "use client";
-import { useState, useTransition } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { BadgeCheck, Building2, UserRound } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 import { updateOrganizerProfileAction } from "@/features/organizer/actions/organizer.actions";
+import { organizerProfileSchema } from "@/features/organizer/schemas/organizer.schemas";
 import type { OrganizerProfileDto } from "@/features/organizer/schemas/organizer-api.schemas";
+import { AccountSection } from "@/shared/components/forms/account-section";
+import { FormField } from "@/shared/components/forms/form-field";
+import { FormAlert } from "@/shared/components/forms/form-alert";
+import { SubmitButton } from "@/shared/components/forms/submit-button";
+import { Input } from "@/shared/components/ui/input";
+import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
 import type { ActionResult } from "@/shared/types/action-result.types";
 
+const FIELD_LABELS: Record<string, string> = {
+    legalName: "Nombre legal",
+    displayName: "Nombre público",
+    dni: "DNI",
+    birthDate: "Fecha de nacimiento",
+    contactPhone: "Teléfono",
+    organizerLegalVersion: "Condiciones de organizador",
+};
 export function OrganizerProfileForm({ profile }: { profile: OrganizerProfileDto }) {
     const [result, setResult] = useState<ActionResult>();
-    const [pending, startTransition] = useTransition();
     const router = useRouter();
+    const {
+        register,
+        handleSubmit,
+        setError,
+        formState: { errors, isSubmitting },
+    } = useForm<z.input<typeof organizerProfileSchema>>({
+        resolver: zodResolver(organizerProfileSchema),
+        defaultValues: {
+            legalName: profile.legalName ?? "",
+            displayName: profile.displayName ?? "",
+            dni: profile.dni ?? "",
+            birthDate: profile.birthDate ?? "",
+            contactPhone: profile.contactPhone ?? "",
+            ruc: profile.ruc ?? "",
+            bio: profile.bio ?? "",
+        },
+    });
     return (
-        <form
-            className="space-y-4 rounded border bg-white p-5"
-            onSubmit={(e) => {
-                e.preventDefault();
-                const form = new FormData(e.currentTarget);
-                startTransition(async () => {
-                    const response = await updateOrganizerProfileAction(Object.fromEntries(form));
-                    setResult(response);
-                    if (response.success) router.refresh();
-                });
-            }}
-        >
-            <p>
-                {profile.profileComplete
-                    ? "Perfil completo para crear eventos."
-                    : `Datos pendientes: ${profile.missingFields.join(", ")}.`}
-            </p>
-            <p className="text-sm text-neutral-600">
-                Perfil completo no significa identidad verificada. El DNI, RUC y teléfono son datos
-                declarados, no verificaciones externas.
-            </p>
-            <label className="block">
-                Nombre legal
-                <input
-                    className="mt-1 w-full rounded border p-2"
-                    name="legalName"
-                    defaultValue={profile.legalName ?? ""}
-                    required
-                    maxLength={150}
-                    autoComplete="name"
-                />
-            </label>
-            <label className="block">
-                Nombre público
-                <input
-                    className="mt-1 w-full rounded border p-2"
-                    name="displayName"
-                    defaultValue={profile.displayName ?? ""}
-                    required
-                    maxLength={120}
-                />
-            </label>
-            <label className="block">
-                DNI
-                <input
-                    className="mt-1 w-full rounded border p-2"
-                    name="dni"
-                    defaultValue={profile.dni ?? ""}
-                    required
-                    pattern="[0-9]{8}"
-                    inputMode="numeric"
-                />
-            </label>
-            <label className="block">
-                Fecha de nacimiento (18 años o más)
-                <input
-                    className="mt-1 w-full rounded border p-2"
-                    name="birthDate"
-                    type="date"
-                    defaultValue={profile.birthDate ?? ""}
-                    required
-                    autoComplete="bday"
-                />
-            </label>
-            <label className="block">
-                Teléfono internacional
-                <input
-                    className="mt-1 w-full rounded border p-2"
-                    name="contactPhone"
-                    type="tel"
-                    defaultValue={profile.contactPhone ?? ""}
-                    placeholder="+51912345678"
-                    required
-                    autoComplete="tel"
-                />
-            </label>
-            <label className="block">
-                RUC (opcional)
-                <input
-                    className="mt-1 w-full rounded border p-2"
-                    name="ruc"
-                    defaultValue={profile.ruc ?? ""}
-                    pattern="[0-9]{11}"
-                    inputMode="numeric"
-                />
-            </label>
-            {profile.ruc && (
-                <p className="text-xs">
-                    Dejar el RUC vacío conserva el valor guardado: el contrato PATCH no permite
-                    eliminarlo.
-                </p>
-            )}
-            <label className="block">
-                Descripción (opcional)
-                <textarea
-                    className="mt-1 w-full rounded border p-2"
-                    name="bio"
-                    defaultValue={profile.bio ?? ""}
-                />
-            </label>
-            <button
-                disabled={pending}
-                className="rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-50"
+        <div className="meevent-account-ui grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <form
+                noValidate
+                className="min-w-0 space-y-6"
+                onSubmit={handleSubmit(async (values) => {
+                    setResult(undefined);
+                    try {
+                        const response = await updateOrganizerProfileAction(values);
+                        setResult(response);
+                        if (!response.success)
+                            applyActionFieldErrors(response.fieldErrors, setError);
+                        else router.refresh();
+                    } catch {
+                        setResult({
+                            success: false,
+                            message: "No se pudo guardar el perfil. Intenta nuevamente.",
+                        });
+                    }
+                })}
             >
-                {pending ? "Guardando…" : "Guardar perfil"}
-            </button>
-            {result && (
-                <div role="status">
-                    <p>{result.message}</p>
-                    {Object.entries(result.fieldErrors ?? {}).map(([field, message]) => (
-                        <p key={field}>{message}</p>
-                    ))}
-                </div>
-            )}
-        </form>
+                <fieldset disabled={isSubmitting} className="space-y-6">
+                    <AccountSection
+                        title="Tu organización"
+                        description="Así te identificarán las personas que asistan a tus eventos."
+                        icon={<Building2 className="size-5" />}
+                    >
+                        <div className="space-y-5">
+                            <FormField
+                                id="legalName"
+                                label="Nombre legal"
+                                error={errors.legalName?.message}
+                            >
+                                <Input
+                                    id="legalName"
+                                    autoComplete="name"
+                                    maxLength={150}
+                                    placeholder="Nombre completo o razón social"
+                                    aria-invalid={!!errors.legalName}
+                                    aria-describedby={
+                                        errors.legalName ? "legalName-error" : undefined
+                                    }
+                                    {...register("legalName")}
+                                />
+                            </FormField>
+                            <FormField
+                                id="displayName"
+                                label="Nombre público"
+                                hint="El nombre que quieres mostrar en Meevent."
+                                error={errors.displayName?.message}
+                            >
+                                <Input
+                                    id="displayName"
+                                    maxLength={120}
+                                    placeholder="Nombre de tu organización"
+                                    aria-invalid={!!errors.displayName}
+                                    aria-describedby={
+                                        errors.displayName
+                                            ? "displayName-error"
+                                            : "displayName-hint"
+                                    }
+                                    {...register("displayName")}
+                                />
+                            </FormField>
+                            <FormField
+                                id="bio"
+                                label="Sobre tu organización"
+                                optional
+                                error={errors.bio?.message}
+                            >
+                                <textarea
+                                    id="bio"
+                                    rows={4}
+                                    placeholder="Cuéntanos qué tipo de experiencias organizas"
+                                    aria-invalid={!!errors.bio}
+                                    aria-describedby={errors.bio ? "bio-error" : undefined}
+                                    {...register("bio")}
+                                />
+                            </FormField>
+                        </div>
+                    </AccountSection>
+                    <AccountSection
+                        title="Identidad y contacto"
+                        description="Estos datos son necesarios antes de crear tu primer evento."
+                        icon={<UserRound className="size-5" />}
+                    >
+                        <div className="grid gap-5 sm:grid-cols-2">
+                            <FormField id="dni" label="DNI" error={errors.dni?.message}>
+                                <Input
+                                    id="dni"
+                                    inputMode="numeric"
+                                    maxLength={8}
+                                    placeholder="8 dígitos"
+                                    aria-invalid={!!errors.dni}
+                                    aria-describedby={errors.dni ? "dni-error" : undefined}
+                                    {...register("dni")}
+                                />
+                            </FormField>
+                            <FormField
+                                id="birthDate"
+                                label="Fecha de nacimiento"
+                                hint="Debes tener 18 años o más."
+                                error={errors.birthDate?.message}
+                            >
+                                <Input
+                                    id="birthDate"
+                                    type="date"
+                                    autoComplete="bday"
+                                    aria-invalid={!!errors.birthDate}
+                                    aria-describedby={
+                                        errors.birthDate ? "birthDate-error" : "birthDate-hint"
+                                    }
+                                    {...register("birthDate")}
+                                />
+                            </FormField>
+                            <FormField
+                                id="contactPhone"
+                                label="Teléfono"
+                                hint="Incluye el código de país, por ejemplo +51."
+                                error={errors.contactPhone?.message}
+                            >
+                                <Input
+                                    id="contactPhone"
+                                    type="tel"
+                                    autoComplete="tel"
+                                    placeholder="+51912345678"
+                                    aria-invalid={!!errors.contactPhone}
+                                    aria-describedby={
+                                        errors.contactPhone
+                                            ? "contactPhone-error"
+                                            : "contactPhone-hint"
+                                    }
+                                    {...register("contactPhone")}
+                                />
+                            </FormField>
+                            <FormField
+                                id="ruc"
+                                label="RUC"
+                                optional
+                                hint={
+                                    profile.ruc
+                                        ? "Si lo dejas vacío se conservará el RUC actual."
+                                        : "11 dígitos, si corresponde a tu organización."
+                                }
+                                error={errors.ruc?.message}
+                            >
+                                <Input
+                                    id="ruc"
+                                    inputMode="numeric"
+                                    maxLength={11}
+                                    placeholder="11 dígitos"
+                                    aria-invalid={!!errors.ruc}
+                                    aria-describedby={errors.ruc ? "ruc-error" : "ruc-hint"}
+                                    {...register("ruc")}
+                                />
+                            </FormField>
+                        </div>
+                    </AccountSection>
+                    {result && (
+                        <FormAlert
+                            type={result.success ? "success" : "error"}
+                            message={result.message}
+                            traceId={result.traceId}
+                        />
+                    )}
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-xs text-neutral-500">
+                            Tus cambios se guardan al confirmar.
+                        </p>
+                        <SubmitButton
+                            pending={isSubmitting}
+                            pendingLabel="Guardando…"
+                            className="sm:w-auto"
+                        >
+                            Guardar cambios
+                        </SubmitButton>
+                    </div>
+                </fieldset>
+            </form>
+            <aside className="rounded-2xl border border-neutral-200 bg-white p-6 lg:sticky lg:top-24">
+                <span className="bg-meevent-primary/10 text-meevent-primary mb-4 flex size-11 items-center justify-center rounded-xl">
+                    <BadgeCheck className="size-6" aria-hidden="true" />
+                </span>
+                <h2 className="font-semibold">
+                    {profile.profileComplete ? "Todo listo para crear" : "Prepara tu primer evento"}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-neutral-500">
+                    {profile.profileComplete
+                        ? "Tu perfil tiene los datos necesarios para crear eventos."
+                        : "Completa los datos pendientes y podrás empezar a crear eventos desde el panel."}
+                </p>
+                {!profile.profileComplete && (
+                    <ul className="mt-4 space-y-2 text-sm text-neutral-700">
+                        {profile.missingFields.map((field) => (
+                            <li key={field} className="flex items-center gap-2">
+                                <span className="bg-meevent-primary size-1.5 rounded-full" />
+                                {FIELD_LABELS[field] ?? field}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                {profile.profileComplete && (
+                    <Link
+                        href="/organizer/events/new"
+                        className="text-meevent-primary mt-4 inline-block text-sm font-semibold hover:underline"
+                    >
+                        Crear mi evento →
+                    </Link>
+                )}
+                <p className="mt-6 border-t border-neutral-100 pt-4 text-xs leading-5 text-neutral-500">
+                    Completar estos datos no equivale a una verificación externa de identidad o de
+                    titularidad del DNI, RUC o teléfono.
+                </p>
+            </aside>
+        </div>
     );
 }

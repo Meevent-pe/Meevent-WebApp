@@ -45,7 +45,7 @@ export function VerifyEmailView({ token }: VerifyEmailViewProps) {
                               message: result.message,
                               redirectTo: result.redirectTo,
                           }
-                        : { status: "error", message: result.message }
+                        : { status: "error", message: result.fieldErrors?.token ?? result.message }
                 );
             })
             .catch(() => {
@@ -73,8 +73,11 @@ export function VerifyEmailView({ token }: VerifyEmailViewProps) {
         return (
             <div className="space-y-5 text-center">
                 <FormAlert type="error" message={state.message} />
-                <Link href="/register" className="text-meevent-primary font-medium hover:underline">
-                    Volver al registro
+                <Link
+                    href="/resend-verification"
+                    className="text-meevent-primary font-medium hover:underline"
+                >
+                    Solicitar un nuevo enlace
                 </Link>
             </div>
         );

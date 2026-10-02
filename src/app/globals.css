@@ -10,6 +10,7 @@ html {
 
 @theme {
     --color-meevent-primary: #f23f5c;
+    --color-meevent-ink: #b82b43;
 
     @keyframes marquee {
         from {
@@ -150,5 +151,27 @@ html {
     }
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/* Account surfaces reuse the Meevent palette without changing event/landing controls. */
+@layer utilities {
+    .meevent-account-ui fieldset {
+        @apply min-w-0;
+    }
+    .meevent-account-ui [data-slot="input"] {
+        @apply focus-visible:border-meevent-primary focus-visible:ring-meevent-primary/15 h-12 rounded-xl border-neutral-200 bg-white px-4 shadow-none;
+    }
+    .meevent-account-ui textarea {
+        @apply focus-visible:border-meevent-primary focus-visible:ring-meevent-primary/15 min-h-28 w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus-visible:ring-2;
+    }
+    .meevent-account-ui input[autocomplete$="-password"] {
+        @apply pr-12;
+    }
+    .meevent-account-ui [data-slot="input"][aria-invalid="true"] {
+        @apply border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/15;
+    }
+    .meevent-account-ui :is(a:not([aria-label]), p).text-meevent-primary {
+        @apply text-meevent-ink;
     }
 }

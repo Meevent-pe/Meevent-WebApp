@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence, Transition } from "motion/react";
 import { MeeventLogo } from "@/shared/components/ui/MeeventLogo";
 import { EarlyAccessButton } from "./EarlyAccessButton";
+import { AccountNavigation } from "@/features/auth/components/account-navigation";
+import type { UserRole } from "@/features/auth/lib/session-claims";
 
 const springTransition: Transition = {
     type: "spring",
@@ -12,7 +14,7 @@ const springTransition: Transition = {
     mass: 1,
 };
 
-export const Navbar = () => {
+export const Navbar = ({ role }: { role?: UserRole }) => {
     const [isVisible, setIsVisible] = useState(false);
 
     useEffect(() => {
@@ -36,9 +38,12 @@ export const Navbar = () => {
                 >
                     <div className="mx-auto flex max-w-272 items-center justify-between xl:w-full">
                         <MeeventLogo className="text-meevent-primary w-24" />
-                        <a href="#early-access-form-footer">
-                            <EarlyAccessButton className="scale-90" />
-                        </a>
+                        <div className="flex items-center gap-3">
+                            <AccountNavigation role={role} />
+                            <a href="#early-access-form-footer" className="hidden sm:block">
+                                <EarlyAccessButton className="scale-90" />
+                            </a>
+                        </div>
                     </div>
                 </motion.nav>
             )}

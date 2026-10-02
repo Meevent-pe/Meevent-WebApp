@@ -20,16 +20,19 @@ export function GoogleAuthButton({
     redirectTo,
     registration,
     onCredential,
+    disabled = false,
 }: {
     redirectTo?: string;
     registration?: GoogleRegistrationOptions;
     onCredential?: (credential: string) => void;
+    disabled?: boolean;
 }) {
     const router = useRouter();
     const isGoogleReady = useGoogleOAuthReady();
     const containerRef = useRef<HTMLDivElement>(null);
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const busyRef = useRef(false);
 
     const googleClientId = publicEnv?.googleClientId;
 
@@ -46,6 +49,8 @@ export function GoogleAuthButton({
         google.accounts.id.initialize({
             client_id: googleClientId,
             callback: async ({ credential }) => {
+                if (disabled || busyRef.current) return;
+                busyRef.current = true;
                 setIsLoading(true);
                 setError(null);
 
@@ -67,19 +72,35 @@ export function GoogleAuthButton({
                 } catch {
                     setError("No se pudo completar el acceso con Google.");
                 } finally {
+                    busyRef.current = false;
                     setIsLoading(false);
                 }
             },
         });
 
-        google.accounts.id.renderButton(container, {
-            theme: "outline",
-            size: "large",
-            text: "continue_with",
-            locale: "es",
-            width: Math.max(container.offsetWidth, 280),
-        });
-    }, [googleClientId, isGoogleReady, redirectTo, router, registration, onCredential]);
+        let lastWidth = 0;
+        const renderButton = () => {
+            const width = Math.min(400, Math.max(container.offsetWidth, 200));
+            if (width === lastWidth) return;
+            lastWidth = width;
+            container.replaceChildren();
+            google.accounts.id.renderButton(container, {
+                theme: "outline",
+                size: "large",
+                text: "continue_with",
+                locale: "es",
+                width,
+                shape: "pill",
+            });
+        };
+        renderButton();
+        const observer = new ResizeObserver(renderButton);
+        observer.observe(container);
+        return () => {
+            observer.disconnect();
+            container.replaceChildren();
+        };
+    }, [googleClientId, isGoogleReady, redirectTo, router, registration, onCredential, disabled]);
 
     return (
         <div className="space-y-3">
@@ -87,6 +108,7 @@ export function GoogleAuthButton({
                 ref={containerRef}
                 className="flex min-h-11 w-full justify-center overflow-hidden"
                 aria-busy={isLoading}
+                inert={disabled || isLoading}
             />
 
             {isLoading ? (

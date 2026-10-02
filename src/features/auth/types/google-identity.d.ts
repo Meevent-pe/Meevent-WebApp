@@ -13,6 +13,7 @@ interface GoogleButtonConfiguration {
     text: "continue_with";
     locale: "es";
     width: number;
+    shape?: "pill";
 }
 
 interface GoogleIdentityApi {

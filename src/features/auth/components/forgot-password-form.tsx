@@ -31,7 +31,16 @@ export function ForgotPasswordForm() {
 
     const onSubmit = handleSubmit(async (values) => {
         setResult(null);
-        const actionResult = await forgotPasswordAction(values);
+        let actionResult: ActionResult;
+        try {
+            actionResult = await forgotPasswordAction(values);
+        } catch {
+            setResult({
+                success: false,
+                message: "No se pudo solicitar el enlace. Intenta nuevamente.",
+            });
+            return;
+        }
         setResult(actionResult);
 
         if (!actionResult.success) {
@@ -47,6 +56,7 @@ export function ForgotPasswordForm() {
                     type="email"
                     autoComplete="email"
                     placeholder="nombre@correo.com"
+                    disabled={isSubmitting}
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? "recoveryEmail-error" : undefined}
                     {...register("email")}

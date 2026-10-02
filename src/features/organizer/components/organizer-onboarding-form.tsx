@@ -1,54 +1,109 @@
 "use client";
+import { CalendarDays, LayoutDashboard, UserRound } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { onboardOrganizerAction } from "@/features/organizer/actions/organizer.actions";
+import { ConsentCheckbox } from "@/shared/components/forms/consent-checkbox";
+import { FormAlert } from "@/shared/components/forms/form-alert";
+import { SubmitButton } from "@/shared/components/forms/submit-button";
 import type { ActionResult } from "@/shared/types/action-result.types";
 
 export function OrganizerOnboardingForm({ version }: { version: string }) {
-    const router = useRouter();
     const [accepted, setAccepted] = useState(false);
-    const [pending, startTransition] = useTransition();
     const [result, setResult] = useState<ActionResult>();
+    const [pending, startTransition] = useTransition();
+    const router = useRouter();
     return (
         <form
-            className="space-y-4"
+            className="space-y-6"
             onSubmit={(e) => {
                 e.preventDefault();
                 startTransition(async () => {
-                    const response = await onboardOrganizerAction({
-                        acceptedOrganizerLegal: accepted,
-                        organizerLegalVersion: version,
-                    });
-                    setResult(response);
-                    if (response.success) {
-                        router.replace(response.redirectTo ?? "/organizer/dashboard");
-                        router.refresh();
+                    setResult(undefined);
+                    try {
+                        const response = await onboardOrganizerAction({
+                            acceptedOrganizerLegal: accepted,
+                            organizerLegalVersion: version,
+                        });
+                        setResult(response);
+                        if (response.success) {
+                            router.replace(response.redirectTo ?? "/organizer/dashboard");
+                            router.refresh();
+                        }
+                    } catch {
+                        setResult({
+                            success: false,
+                            message: "No se pudo activar tu perfil. Intenta nuevamente.",
+                        });
                     }
                 });
             }}
         >
-            <p className="text-sm">
-                Conservarás tus funciones de asistente y entrarás al dashboard sin volver a iniciar
-                sesión. Completarás el perfil antes de crear eventos.
+            <ol className="space-y-4">
+                {[
+                    {
+                        Icon: LayoutDashboard,
+                        title: "Activa tu dashboard",
+                        text: "Con tu misma cuenta, sin volver a iniciar sesión.",
+                    },
+                    {
+                        Icon: UserRound,
+                        title: "Completa tu perfil",
+                        text: "Agrega tu identidad y contacto. Debes tener 18 años o más.",
+                    },
+                    {
+                        Icon: CalendarDays,
+                        title: "Crea tu primer evento",
+                        text: "Cuando tu perfil esté completo, podrás empezar.",
+                    },
+                ].map(({ Icon, title, text }, index) => (
+                    <li key={title} className="flex items-start gap-3">
+                        <span className="bg-meevent-primary/10 text-meevent-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                            <Icon className="size-5" aria-hidden="true" />
+                        </span>
+                        <div>
+                            <p className="text-sm font-semibold">
+                                {index + 1}. {title}
+                            </p>
+                            <p className="mt-1 text-xs leading-5 text-neutral-500">{text}</p>
+                        </div>
+                    </li>
+                ))}
+            </ol>
+            <p className="rounded-xl bg-neutral-50 p-4 text-sm leading-6 text-neutral-600">
+                Tu cuenta sigue siendo la misma. Conservas tus métodos de acceso y tus funciones de
+                asistente.
             </p>
-            <p className="text-sm">
-                Prueba funcional: los textos legales definitivos están pendientes de publicación.
+            <ConsentCheckbox
+                id="organizerConsent"
+                checked={accepted}
+                onChange={(e) => setAccepted(e.target.checked)}
+                disabled={pending}
+                label={
+                    <>
+                        Acepto las condiciones para organizadores{" "}
+                        <span className="text-xs text-neutral-500">(versión {version})</span>.
+                    </>
+                }
+                error={result?.fieldErrors?.acceptedOrganizerLegal}
+            />
+            <p className="text-xs leading-5 text-neutral-500">
+                Los documentos legales definitivos están pendientes de publicación.
             </p>
-            <label className="flex gap-2">
-                <input
-                    type="checkbox"
-                    checked={accepted}
-                    onChange={(e) => setAccepted(e.target.checked)}
+            {result && (
+                <FormAlert
+                    type={result.success ? "success" : "error"}
+                    message={result.message}
+                    traceId={result.traceId}
                 />
-                Acepto las condiciones de organizador (versión {version}).
-            </label>
-            <button
-                disabled={pending || !accepted}
-                className="w-full rounded bg-neutral-900 p-3 text-white disabled:opacity-50"
+            )}
+            <SubmitButton
+                pending={pending}
+                disabled={!accepted}
+                pendingLabel="Activando tu perfil…"
             >
-                {pending ? "Procesando…" : "Activar perfil de organizador"}
-            </button>
-            {result && <p role="status">{result.message}</p>}
+                Activar mi perfil de organizador
+            </SubmitButton>
         </form>
     );
 }
