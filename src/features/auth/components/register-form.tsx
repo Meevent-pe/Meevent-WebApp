@@ -182,8 +182,17 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
                             {...register("acceptedLegal")}
                         />
                         <span>
-                            Acepto los Términos y Condiciones (versión {versions.legal_version}) y
-                            declaro haber leído la Política de Privacidad.
+                            Acepto los{" "}
+                            <Link
+                                href="/terminos-y-condiciones"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[#f2405c] underline underline-offset-2"
+                            >
+                                Términos y Condiciones
+                            </Link>{" "}
+                            (versión {versions.legal_version}) y declaro haber leído la Política de
+                            Privacidad.
                         </span>
                     </label>
                     {fieldError(errors.acceptedLegal?.message)}
@@ -196,8 +205,16 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
                                     {...register("acceptedOrganizerLegal")}
                                 />
                                 <span>
-                                    Acepto las condiciones de organizador (versión{" "}
-                                    {versions.organizer_legal_version}).
+                                    Acepto las{" "}
+                                    <Link
+                                        href="/terminos-y-condiciones#organizadores"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-[#f2405c] underline underline-offset-2"
+                                    >
+                                        condiciones de organizador
+                                    </Link>{" "}
+                                    (versión {versions.organizer_legal_version}).
                                 </span>
                             </label>
                             {fieldError(errors.acceptedOrganizerLegal?.message)}
@@ -207,10 +224,6 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
                             </p>
                         </>
                     )}
-                    <p className="text-xs leading-5 text-neutral-500">
-                        Documentos legales definitivos pendientes de publicación. Registro aún no
-                        habilitado para lanzamiento público.
-                    </p>
                 </div>
 
                 <button

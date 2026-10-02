@@ -29,4 +29,10 @@ Build de producción y TypeScript correctos. Suite de contratos: 17 pruebas pasa
 
 Revisión de navegador sin modificar cuentas: login original en escritorio y validación vacía, registro asistente/organizador, recuperación, reenvío y estado de enlace inválido. Revisión móvil de 390 px sin desbordamiento horizontal. No se han probado accesos Google reales, correo real ni cambios de credenciales con usuarios.
 
-Los textos legales definitivos siguen pendientes de publicación; se conserva el aviso de que el registro no está listo para lanzamiento público. La restauración visual no cambia esa limitación ni completa los módulos de compra/eventos.
+## Corrección de Google y vista de términos
+
+Google conserva un host DOM vacío y estable, gestionado exclusivamente por el SDK. El placeholder visual es un hermano de ese host, nunca un hijo: React ya no intenta eliminar nodos que Google reemplazó. Cambiar consentimientos actualiza el bloqueo y la referencia del callback sin desmontar ni recrear el botón. El botón permanece visible y queda bloqueado con `inert`, sin eventos de puntero y con una comprobación adicional en el callback mientras falten aceptaciones o haya una acción en curso.
+
+Se retira el aviso provisional del formulario de registro a petición del usuario. Los enlaces a `/terminos-y-condiciones` y su sección de organizadores se abren en una nueva pestaña con `noopener noreferrer`. La ruta es pública y contiene una vista provisional simple, no términos legales definitivos aprobados. Publicar el contenido final sigue pendiente; no se cambian los contratos ni las versiones de aceptación de la API.
+
+Validación de esta corrección: cinco ciclos de marcar/desmarcar/marcar la aceptación general en navegador, sin errores de consola y conservando la misma instancia del botón Google. Cambio a organizador confirmado: Google bloqueado cuando falta la aceptación específica. El enlace de términos abrió una segunda pestaña y dejó el formulario original intacto. No se enviaron formularios ni se usaron credenciales Google. Build correcto y 17 pruebas de contratos pasando; esas pruebas no sustituyen la comprobación de interacción en navegador.

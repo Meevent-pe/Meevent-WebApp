@@ -28,7 +28,6 @@ export interface GoogleRegistrationOptions {
 }
 
 export function GoogleAuthButton({
-    mode = "login",
     redirectTo,
     designed = false,
     disabled = false,
@@ -41,6 +40,12 @@ export function GoogleAuthButton({
     const containerRef = useRef<HTMLDivElement>(null);
     const [isLoading, setIsLoading] = useState(false);
     const busyRef = useRef(false);
+    const optionsRef = useRef({ disabled, registration, onCredential, onSuccess, redirectTo });
+
+    // Keep the callback current without rebuilding Google's DOM when consent changes.
+    useEffect(() => {
+        optionsRef.current = { disabled, registration, onCredential, onSuccess, redirectTo };
+    }, [disabled, registration, onCredential, onSuccess, redirectTo]);
 
     const googleClientId = publicEnv?.googleClientId;
 
@@ -48,7 +53,7 @@ export function GoogleAuthButton({
         const container = containerRef.current;
         const google = window.google;
 
-        if (disabled || !isGoogleReady || !google || !container || !googleClientId) {
+        if (!isGoogleReady || !google || !container || !googleClientId) {
             return;
         }
 
@@ -57,6 +62,8 @@ export function GoogleAuthButton({
         google.accounts.id.initialize({
             client_id: googleClientId,
             callback: async ({ credential }) => {
+                const { disabled, registration, onCredential, onSuccess, redirectTo } =
+                    optionsRef.current;
                 if (disabled || busyRef.current) return;
                 busyRef.current = true;
                 setIsLoading(true);
@@ -112,17 +119,7 @@ export function GoogleAuthButton({
             observer.disconnect();
             container.replaceChildren();
         };
-    }, [
-        registration,
-        onCredential,
-        disabled,
-        googleClientId,
-        isGoogleReady,
-        mode,
-        onSuccess,
-        redirectTo,
-        router,
-    ]);
+    }, [googleClientId, isGoogleReady, router]);
 
     const separator = designed ? (
         <div className="flex items-center gap-3 text-xs font-medium text-[#8a8a8a]">
@@ -132,36 +129,30 @@ export function GoogleAuthButton({
         </div>
     ) : null;
 
-    if (disabled) {
-        return (
-            <div className="space-y-3">
-                {separator}
-                <div
-                    className="mx-auto flex h-10 w-full max-w-[400px] cursor-not-allowed items-center justify-center gap-2.5 rounded-md border border-[#dadce0] bg-white px-3 text-sm font-medium text-[#3c4043] opacity-45 shadow-xs"
-                    aria-disabled="true"
-                >
-                    <Image src="/auth/google.svg" alt="" width={18} height={18} />
-                    {mode === "register" ? "Registrarse con Google" : "Continuar con Google"}
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div className="space-y-3">
             {separator}
             <div
-                ref={containerRef}
-                className="mx-auto flex min-h-10 w-full max-w-[400px] items-center justify-center overflow-hidden"
+                className={`relative mx-auto min-h-10 w-full max-w-[400px] ${disabled || isLoading ? "cursor-not-allowed opacity-45" : ""}`}
                 aria-busy={isLoading}
-                aria-disabled={disabled}
+                aria-disabled={disabled || isLoading}
                 inert={disabled || isLoading}
             >
-                {!isGoogleReady ? (
-                    <div className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#dadce0] bg-white px-3 text-sm font-medium text-[#3c4043] shadow-xs">
+                {/* Google owns this empty host exclusively. React never mounts children inside it. */}
+                <div
+                    ref={containerRef}
+                    data-google-button-host=""
+                    className={`flex min-h-10 items-center justify-center overflow-hidden ${!isGoogleReady || !googleClientId ? "hidden" : ""} ${disabled || isLoading ? "pointer-events-none" : ""}`}
+                />
+                {!isGoogleReady || !googleClientId ? (
+                    <button
+                        type="button"
+                        disabled
+                        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#dadce0] bg-white px-3 text-sm font-medium text-[#3c4043] shadow-xs"
+                    >
                         <Image src="/auth/google.svg" alt="" width={18} height={18} />
-                        {mode === "register" ? "Registrarse con Google" : "Continuar con Google"}
-                    </div>
+                        Continuar con Google
+                    </button>
                 ) : null}
             </div>
 
