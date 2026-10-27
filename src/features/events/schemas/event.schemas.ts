@@ -8,11 +8,7 @@ const eventFormObjectSchema = z.object({
         .trim()
         .min(3, "El título debe tener al menos 3 caracteres")
         .max(180, "El título no puede superar los 180 caracteres"),
-    description: z
-        .string()
-        .trim()
-        .min(10, "La descripción debe tener al menos 10 caracteres")
-        .max(2000, "La descripción no puede superar los 2000 caracteres"),
+    description: z.string().trim().max(2000, "La descripción no puede superar los 2000 caracteres"),
     bannerUrl: z.union([z.literal(""), z.url("La URL del banner no es válida")]),
     startsAt: z.string().min(1, "Selecciona la fecha y hora de inicio"),
     endsAt: z.string().min(1, "Selecciona la fecha y hora de fin"),
@@ -111,15 +107,26 @@ function validateRequiredEventFields(values: EventFormShape, context: z.Refineme
             message: "Selecciona un banner para el evento",
         });
     }
-
 }
 
-export const eventFormSchema = eventFormObjectSchema
-    .superRefine((values, context) => validateEventRelations(values, context, true));
+export const eventFormSchema = eventFormObjectSchema.superRefine((values, context) =>
+    validateEventRelations(values, context, true)
+);
 
 export const eventUpdateSchema = eventFormObjectSchema
     .superRefine((values, context) => validateEventRelations(values, context, false))
     .superRefine(validateRequiredEventFields);
+
+// Drafts may be completed incrementally; publication performs the completeness check.
+export const eventDraftUpdateSchema = eventFormObjectSchema
+    .extend({
+        startsAt: z.string(),
+        endsAt: z.string(),
+        venueName: z.string().trim().max(180),
+        address: z.string().trim().max(255),
+        locationConfirmed: z.boolean(),
+    })
+    .superRefine((values, context) => validateEventRelations(values, context, false));
 
 export const eventCreateSchema = eventFormObjectSchema
     .superRefine((values, context) => validateEventRelations(values, context, true))

@@ -362,6 +362,62 @@ export function EventLocationPicker({
             <p className="text-xs text-neutral-500">
                 Coordenadas: {value.latitude.toFixed(7)}, {value.longitude.toFixed(7)}
             </p>
+            <details className="rounded-lg border p-3 text-sm">
+                <summary className="cursor-pointer">Ingresar coordenadas manualmente</summary>
+                <p className="my-3 text-neutral-600">
+                    Si el mapa no está disponible, indica y confirma las coordenadas del lugar en
+                    Perú.
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField id="manual-latitude" label="Latitud" error={errors?.latitude}>
+                        <Input
+                            id="manual-latitude"
+                            type="number"
+                            step="any"
+                            min={-19}
+                            max={0.5}
+                            disabled={disabled}
+                            value={value.latitude}
+                            onChange={(e) =>
+                                onChange({
+                                    ...value,
+                                    latitude: Number(e.target.value),
+                                    locationConfirmed: false,
+                                })
+                            }
+                        />
+                    </FormField>
+                    <FormField id="manual-longitude" label="Longitud" error={errors?.longitude}>
+                        <Input
+                            id="manual-longitude"
+                            type="number"
+                            step="any"
+                            min={-82}
+                            max={-68}
+                            disabled={disabled}
+                            value={value.longitude}
+                            onChange={(e) =>
+                                onChange({
+                                    ...value,
+                                    longitude: Number(e.target.value),
+                                    locationConfirmed: false,
+                                })
+                            }
+                        />
+                    </FormField>
+                </div>
+                <label className="mt-3 flex items-center gap-2">
+                    <input
+                        type="checkbox"
+                        checked={value.locationConfirmed}
+                        disabled={disabled}
+                        onChange={(e) =>
+                            onChange({ ...value, locationConfirmed: e.target.checked })
+                        }
+                    />
+                    Confirmo las coordenadas del lugar.
+                </label>
+            </details>
             {errors?.locationConfirmed ? (
                 <p className="text-xs text-red-600" role="alert">
                     {errors.locationConfirmed}

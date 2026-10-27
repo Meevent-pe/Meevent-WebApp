@@ -50,7 +50,8 @@ function eventsHref(page: number, status?: EventStatus) {
     return `/organizer/events${query ? `?${query}` : ""}`;
 }
 
-function formatEventDate(value: string) {
+function formatEventDate(value: string | null) {
+    if (!value) return "Fecha por completar";
     return new Intl.DateTimeFormat("es-PE", {
         dateStyle: "medium",
         timeStyle: "short",

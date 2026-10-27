@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EventCreateForm } from "@/features/events/components/event-create-form";
+import { QuickDraftForm } from "@/features/events/components/quick-draft-form";
 import { requireOrganizerProfile } from "@/features/organizer/server/current-profile.server";
 
 export const metadata: Metadata = {
@@ -11,19 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CreateEventPage() {
-    const profile = await requireOrganizerProfile();
-    if (!profile.profileComplete)
-        return (
-            <div className="space-y-4">
-                <h1 className="text-2xl font-semibold">
-                    Completa tu perfil antes de crear eventos
-                </h1>
-                <p>Datos pendientes: {profile.missingFields.join(", ")}</p>
-                <Link className="underline" href="/organizer/profile">
-                    Completar datos
-                </Link>
-            </div>
-        );
+    await requireOrganizerProfile();
     return (
         <div className="mx-auto max-w-4xl space-y-6">
             <header>
@@ -44,7 +33,15 @@ export default async function CreateEventPage() {
                 </p>
             </header>
 
-            <EventCreateForm />
+            <QuickDraftForm />
+            <details>
+                <summary className="cursor-pointer font-medium">
+                    O completar los datos del evento ahora
+                </summary>
+                <div className="mt-4">
+                    <EventCreateForm />
+                </div>
+            </details>
         </div>
     );
 }

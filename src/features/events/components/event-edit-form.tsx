@@ -5,14 +5,21 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { updateEventAction } from "@/features/events/actions/event.actions";
+import {
+    updateEventAction,
+    proposeEventChangeAction,
+} from "@/features/events/actions/event.actions";
 import {
     DEFAULT_EVENT_LOCATION,
     EventFormFields,
 } from "@/features/events/components/event-form-fields";
 import { uploadEventBanner } from "@/features/events/lib/cloudinary-upload";
 import { toPeruDateTimeInput } from "@/features/events/lib/event-date-time";
-import { eventUpdateSchema, type EventFormValues } from "@/features/events/schemas/event.schemas";
+import {
+    eventDraftUpdateSchema,
+    eventUpdateSchema,
+    type EventFormValues,
+} from "@/features/events/schemas/event.schemas";
 import type { EventResponseDto } from "@/features/events/types/event-api.types";
 import { FormAlert } from "@/shared/components/forms/form-alert";
 import { SubmitButton } from "@/shared/components/forms/submit-button";
@@ -24,7 +31,7 @@ function toEventFormValues(event: EventResponseDto): EventFormValues {
 
     return {
         title: event.title,
-        description: event.description,
+        description: event.description ?? "",
         bannerUrl: event.bannerUrl ?? "",
         startsAt: toPeruDateTimeInput(event.startsAt),
         endsAt: toPeruDateTimeInput(event.endsAt),
@@ -39,13 +46,20 @@ function toEventFormValues(event: EventResponseDto): EventFormValues {
     };
 }
 
-export function EventEditForm({ event }: { event: EventResponseDto }) {
+export function EventEditForm({
+    event,
+    proposal = false,
+}: {
+    event: EventResponseDto;
+    proposal?: boolean;
+}) {
     const router = useRouter();
     const [result, setResult] = useState<ActionResult | null>(null);
     const [bannerFile, setBannerFile] = useState<File | null>(null);
     const [uploadingBanner, setUploadingBanner] = useState(false);
+    const [reason, setReason] = useState("");
     const form = useForm<EventFormValues>({
-        resolver: zodResolver(eventUpdateSchema),
+        resolver: zodResolver(proposal ? eventUpdateSchema : eventDraftUpdateSchema),
         defaultValues: toEventFormValues(event),
     });
     const {
@@ -92,7 +106,12 @@ export function EventEditForm({ event }: { event: EventResponseDto }) {
             }
         }
 
-        const actionResult = await updateEventAction(event.id, { ...values, bannerUrl });
+        const actionResult = proposal
+            ? await proposeEventChangeAction(event.id, event.contentVersion, reason, {
+                  ...values,
+                  bannerUrl,
+              })
+            : await updateEventAction(event.id, { ...values, bannerUrl });
         setResult(actionResult);
         if (!actionResult.success) {
             applyActionFieldErrors(actionResult.fieldErrors, setError);
@@ -106,6 +125,28 @@ export function EventEditForm({ event }: { event: EventResponseDto }) {
 
     return (
         <form onSubmit={onSubmit} className="space-y-6" noValidate>
+            {!proposal && (
+                <p className="text-sm text-neutral-600">
+                    Puedes guardar el borrador por etapas. Los campos vacíos aún no configurados se
+                    omiten; dejar vacío un dato existente no lo elimina.
+                </p>
+            )}
+            {proposal ? (
+                <label className="block space-y-2 text-sm">
+                    Motivo de la propuesta
+                    <textarea
+                        required
+                        maxLength={2000}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        className="block w-full rounded-lg border p-3"
+                    />
+                    <span className="text-neutral-600">
+                        Guardar no cambia la información pública. Debes enviar la propuesta por
+                        separado.
+                    </span>
+                </label>
+            ) : null}
             <EventFormFields
                 form={form}
                 bannerFile={bannerFile}
@@ -128,7 +169,7 @@ export function EventEditForm({ event }: { event: EventResponseDto }) {
                     pending={pending}
                     pendingLabel={uploadingBanner ? "Subiendo banner..." : "Guardando cambios..."}
                 >
-                    Guardar cambios
+                    {proposal ? "Guardar propuesta privada" : "Guardar cambios"}
                 </SubmitButton>
             </div>
         </form>

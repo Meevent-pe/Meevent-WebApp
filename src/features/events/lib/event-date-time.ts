@@ -1,6 +1,7 @@
 const EVENT_TIME_ZONE = "America/Lima";
 
-export function toPeruDateTimeInput(value: string | Date) {
+export function toPeruDateTimeInput(value: string | Date | null) {
+    if (!value) return "";
     const date = typeof value === "string" ? new Date(value) : value;
     const parts = new Intl.DateTimeFormat("en-CA", {
         timeZone: EVENT_TIME_ZONE,

@@ -52,20 +52,24 @@ export function toEventUpdateRequestDto(
     const longitude = normalizeCoordinate(values.longitude);
 
     if (title !== current.title) payload.title = title;
-    if (description !== current.description) payload.description = description;
-    if (values.bannerUrl !== current.bannerUrl) payload.bannerUrl = values.bannerUrl;
-    if (!representsSameInstant(values.startsAt, current.startsAt)) {
+    if (description !== (current.description ?? "")) payload.description = description;
+    if (values.bannerUrl && values.bannerUrl !== current.bannerUrl)
+        payload.bannerUrl = values.bannerUrl;
+    if (values.startsAt && !representsSameInstant(values.startsAt, current.startsAt)) {
         payload.startsAt = toPeruOffsetDateTime(values.startsAt);
     }
-    if (!representsSameInstant(values.endsAt, current.endsAt)) {
+    if (values.endsAt && !representsSameInstant(values.endsAt, current.endsAt)) {
         payload.endsAt = toPeruOffsetDateTime(values.endsAt);
     }
-    if (current.timezone !== "America/Lima") payload.timezone = "America/Lima";
-    if (venueName !== current.venueName) payload.venueName = venueName;
-    if (address !== current.address) payload.address = address;
-    if (values.cityId !== current.cityId) payload.cityId = values.cityId;
-    if (latitude !== current.latitude) payload.latitude = latitude;
-    if (longitude !== current.longitude) payload.longitude = longitude;
+    if ((values.startsAt || values.endsAt) && current.timezone !== "America/Lima")
+        payload.timezone = "America/Lima";
+    if (venueName && venueName !== current.venueName) payload.venueName = venueName;
+    if (address && address !== current.address) payload.address = address;
+    if (values.locationConfirmed) {
+        if (values.cityId !== current.cityId) payload.cityId = values.cityId;
+        if (latitude !== current.latitude) payload.latitude = latitude;
+        if (longitude !== current.longitude) payload.longitude = longitude;
+    }
     if (values.salesOpenAt && !representsSameInstant(values.salesOpenAt, current.salesOpenAt)) {
         payload.salesOpenAt = toPeruOffsetDateTime(values.salesOpenAt);
     }

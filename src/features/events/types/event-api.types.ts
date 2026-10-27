@@ -1,8 +1,15 @@
 export type EventStatus = "DRAFT" | "PUBLISHED" | "CANCELLED" | "CLOSED";
+export type ReviewStatus =
+    | "NOT_SUBMITTED"
+    | "PENDING"
+    | "IN_REVIEW"
+    | "APPROVED"
+    | "REJECTED"
+    | "REVOKED";
 
 export interface EventCreateRequestDto {
     title: string;
-    description: string;
+    description: string | null;
     bannerUrl: string;
     startsAt: string;
     endsAt: string;
@@ -36,12 +43,12 @@ export interface EventResponseDto {
     id: number;
     slug: string;
     title: string;
-    description: string;
+    description: string | null;
     bannerUrl: string | null;
     status: EventStatus;
-    startsAt: string;
-    endsAt: string;
-    timezone: string;
+    startsAt: string | null;
+    endsAt: string | null;
+    timezone: string | null;
     venueName: string | null;
     address: string | null;
     cityId: number | null;
@@ -49,6 +56,17 @@ export interface EventResponseDto {
     longitude: number | null;
     salesOpenAt: string | null;
     salesCloseAt: string | null;
+    reviewStatus: ReviewStatus;
+    reviewReason: string | null;
+    editable: boolean;
+    firstPublishedAt: string | null;
+    deletedAt: string | null;
+    cancelledAt: string | null;
+    cancellationReason: string | null;
+    situation: string;
+    salesEnabled: boolean;
+    contentVersion: number;
+    salesPaused: boolean;
 }
 
 export interface EventPageDto {

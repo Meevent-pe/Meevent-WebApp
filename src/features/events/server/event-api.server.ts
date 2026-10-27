@@ -65,10 +65,15 @@ export const eventApi = {
         });
     },
 
-    async cancel(eventId: number, accessToken: string) {
+    async cancel(
+        eventId: number,
+        accessToken: string,
+        payload: { reason: string; acknowledgeAttendeeImpact: boolean }
+    ) {
         await backendRequest<void>(`/organizer/events/${eventId}/cancel`, {
             method: "POST",
             headers: { Authorization: `Bearer ${accessToken}` },
+            body: payload,
         });
     },
 };
