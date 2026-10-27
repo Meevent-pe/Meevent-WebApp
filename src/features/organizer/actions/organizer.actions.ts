@@ -58,18 +58,33 @@ export async function updateOrganizerProfileAction(input: unknown): Promise<Acti
     if (!session || session.role !== "ORGANIZER")
         return { success: false, message: "Inicia sesión como organizador." };
     try {
-        const profile = await organizerApi.update(
+        await organizerApi.update(
             { ...parsed.data, ruc: parsed.data.ruc || undefined },
             session.accessToken
         );
         revalidatePath("/organizer", "layout");
         return {
             success: true,
-            message: profile.profileComplete
-                ? "Perfil completo. Ya puedes crear eventos."
-                : "Perfil actualizado; aún faltan datos.",
+            message:
+                "Propuesta guardada. Los datos sujetos a revisión no sustituyen tu identidad vigente hasta la aprobación de Meevent.",
         };
     } catch (error) {
         return mapOrganizerError(error, "No se pudo actualizar el perfil.");
+    }
+}
+
+export async function submitOrganizerReviewAction(): Promise<ActionResult> {
+    const session = await getSession();
+    if (!session || session.role !== "ORGANIZER")
+        return { success: false, message: "Inicia sesión como organizador." };
+    try {
+        await organizerApi.submitReview(session.accessToken);
+        revalidatePath("/organizer", "layout");
+        return {
+            success: true,
+            message: "Identidad enviada a revisión. Espera la decisión de Meevent.",
+        };
+    } catch (error) {
+        return mapOrganizerError(error, "No se pudo enviar la solicitud.");
     }
 }

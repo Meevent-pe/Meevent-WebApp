@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
     organizerProfileDtoSchema,
+    organizerReviewDtoSchema,
     type OrganizerProfileDto,
 } from "@/features/organizer/schemas/organizer-api.schemas";
 import type {
@@ -12,6 +13,21 @@ import type {
 import { backendRequest } from "@/shared/services/backend-client.server";
 
 export const organizerApi = {
+    async review(accessToken: string) {
+        return organizerReviewDtoSchema.parse(
+            await backendRequest("/organizer/me/review", {
+                headers: { Authorization: `Bearer ${accessToken}` },
+            })
+        );
+    },
+    async submitReview(accessToken: string) {
+        return organizerReviewDtoSchema.parse(
+            await backendRequest("/organizer/me/review", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${accessToken}` },
+            })
+        );
+    },
     async getCurrent(accessToken: string) {
         const response = await backendRequest<unknown>("/organizer/me", {
             headers: {

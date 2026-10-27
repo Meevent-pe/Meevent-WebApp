@@ -17,3 +17,20 @@ export const organizerProfileDtoSchema = z.object({
 });
 
 export type OrganizerProfileDto = z.infer<typeof organizerProfileDtoSchema>;
+
+export const organizerReviewDtoSchema = z.object({
+    status: z.enum(["NOT_SUBMITTED", "PENDING", "APPROVED", "REJECTED", "REVOKED"]),
+    reason: z.string().nullable(),
+    nextUpdateAllowedAt: z.string().nullable(),
+    canSubmit: z.boolean(),
+    proposedIdentity: z.object({
+        legalName: z.string().nullable(),
+        displayName: z.string().nullable(),
+        ruc: z.string().nullable(),
+        contactPhone: z.string().nullable(),
+        dni: z.string().nullable(),
+        birthDate: z.string().nullable(),
+        organizerLegalVersion: z.string().nullable(),
+    }),
+});
+export type OrganizerReviewDto = z.infer<typeof organizerReviewDtoSchema>;

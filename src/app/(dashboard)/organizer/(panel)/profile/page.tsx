@@ -1,5 +1,8 @@
 import { requireOrganizerProfile } from "@/features/organizer/server/current-profile.server";
 import { OrganizerProfileForm } from "@/features/organizer/components/organizer-profile-form";
+import { OrganizerReview } from "@/features/organizer/components/organizer-review";
+import { organizerApi } from "@/features/organizer/server/organizer-api.server";
+import { getSession } from "@/features/auth/session.server";
 
 export const metadata = {
     title: "Perfil del organizador | Meevent",
@@ -7,6 +10,8 @@ export const metadata = {
 };
 export default async function OrganizerProfilePage() {
     const profile = await requireOrganizerProfile();
+    const session = await getSession();
+    const review = await organizerApi.review(session!.accessToken);
     return (
         <div className="space-y-7">
             <header>
@@ -15,11 +20,12 @@ export default async function OrganizerProfilePage() {
                     Mi perfil de organizador
                 </h1>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">
-                    Cuenta quién eres y cómo contactarte. Completa los datos necesarios para crear
-                    tu primer evento.
+                    Prepara tu identidad para solicitar publicación. Puedes crear borradores
+                    mientras completas el perfil.
                 </p>
             </header>
-            <OrganizerProfileForm profile={profile} />
+            <OrganizerReview review={review} />
+            <OrganizerProfileForm key={JSON.stringify(review)} profile={profile} review={review} />
         </div>
     );
 }

@@ -73,11 +73,11 @@ export default async function OrganizerPanelLayout({ children }: { children: Rea
                 <main className="mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 md:px-8 md:py-8 md:pb-8">
                     {!profile.profileComplete && (
                         <p className="mb-6 rounded border border-amber-300 bg-amber-50 p-4 text-sm">
-                            Puedes explorar el dashboard. Para crear eventos,{" "}
+                            Puedes crear borradores. Para solicitar publicación,{" "}
                             <Link className="underline" href="/organizer/profile">
                                 completa tu perfil
-                            </Link>
-                            . Hay datos pendientes para habilitar la creación de eventos.
+                            </Link>{" "}
+                            y envíalo a revisión de Meevent.
                         </p>
                     )}
                     {children}

@@ -8,7 +8,10 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { updateOrganizerProfileAction } from "@/features/organizer/actions/organizer.actions";
 import { organizerProfileSchema } from "@/features/organizer/schemas/organizer.schemas";
-import type { OrganizerProfileDto } from "@/features/organizer/schemas/organizer-api.schemas";
+import type {
+    OrganizerProfileDto,
+    OrganizerReviewDto,
+} from "@/features/organizer/schemas/organizer-api.schemas";
 import { AccountSection } from "@/shared/components/forms/account-section";
 import { FormField } from "@/shared/components/forms/form-field";
 import { FormAlert } from "@/shared/components/forms/form-alert";
@@ -25,7 +28,13 @@ const FIELD_LABELS: Record<string, string> = {
     contactPhone: "Teléfono",
     organizerLegalVersion: "Condiciones de organizador",
 };
-export function OrganizerProfileForm({ profile }: { profile: OrganizerProfileDto }) {
+export function OrganizerProfileForm({
+    profile,
+    review,
+}: {
+    profile: OrganizerProfileDto;
+    review: OrganizerReviewDto;
+}) {
     const [result, setResult] = useState<ActionResult>();
     const router = useRouter();
     const {
@@ -36,12 +45,12 @@ export function OrganizerProfileForm({ profile }: { profile: OrganizerProfileDto
     } = useForm<z.input<typeof organizerProfileSchema>>({
         resolver: zodResolver(organizerProfileSchema),
         defaultValues: {
-            legalName: profile.legalName ?? "",
-            displayName: profile.displayName ?? "",
-            dni: profile.dni ?? "",
-            birthDate: profile.birthDate ?? "",
-            contactPhone: profile.contactPhone ?? "",
-            ruc: profile.ruc ?? "",
+            legalName: review.proposedIdentity.legalName ?? "",
+            displayName: review.proposedIdentity.displayName ?? "",
+            dni: review.proposedIdentity.dni ?? "",
+            birthDate: review.proposedIdentity.birthDate ?? "",
+            contactPhone: review.proposedIdentity.contactPhone ?? "",
+            ruc: review.proposedIdentity.ruc ?? "",
             bio: profile.bio ?? "",
         },
     });
@@ -66,7 +75,10 @@ export function OrganizerProfileForm({ profile }: { profile: OrganizerProfileDto
                     }
                 })}
             >
-                <fieldset disabled={isSubmitting} className="space-y-6">
+                <fieldset
+                    disabled={isSubmitting || review.status === "PENDING"}
+                    className="space-y-6"
+                >
                     <AccountSection
                         title="Tu organización"
                         description="Así te identificarán las personas que asistan a tus eventos."
@@ -230,12 +242,12 @@ export function OrganizerProfileForm({ profile }: { profile: OrganizerProfileDto
                     <BadgeCheck className="size-6" aria-hidden="true" />
                 </span>
                 <h2 className="font-semibold">
-                    {profile.profileComplete ? "Todo listo para crear" : "Prepara tu primer evento"}
+                    {review.status === "APPROVED" ? "Identidad aprobada" : "Prepara tu identidad"}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-neutral-500">
                     {profile.profileComplete
-                        ? "Tu perfil tiene los datos necesarios para crear eventos."
-                        : "Completa los datos pendientes y podrás empezar a crear eventos desde el panel."}
+                        ? "La publicación requiere identidad aprobada y revisión independiente del evento."
+                        : "Puedes crear borradores sin completar el perfil. Para solicitar publicación, prepara y envía tu identidad a revisión."}
                 </p>
                 {!profile.profileComplete && (
                     <ul className="mt-4 space-y-2 text-sm text-neutral-700">
