@@ -8,6 +8,7 @@
         "start": "next start",
         "lint": "eslint",
         "test:auth": "node --experimental-strip-types --test tests/auth-contracts.test.mjs",
+        "test:workflows": "node --experimental-strip-types --test tests/workflow-contracts.test.mjs",
         "format": "prettier --write ."
     },
     "dependencies": {

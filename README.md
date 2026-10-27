@@ -6,6 +6,8 @@ Start at `/login` or `/register`. Account settings live at `/account/settings`; 
 
 ## Getting Started
 
+Organizer events, entry configuration, event questions and review workflows are documented in [API workflows](docs/api-workflows.md). Checkout and payment integration are excluded from this stage.
+
 First, run the development server:
 
 ```bash
