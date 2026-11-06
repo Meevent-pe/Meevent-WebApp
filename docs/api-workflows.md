@@ -1,5 +1,7 @@
 # Frontend de gestión y consumo de API
 
+Actualización 2026-11-06: el alcance histórico de esta entrega se amplía con [checkout Izipay REST V4](izipay-checkout.md). Los apartados que excluyen compra/pago describen la etapa anterior.
+
 Se conserva la estructura y los componentes existentes. Esta etapa permite administrar el evento y consultar su landing; no implementa reservas, compra, emisión de tickets, checkout ni Izipay.
 
 ## Configuración

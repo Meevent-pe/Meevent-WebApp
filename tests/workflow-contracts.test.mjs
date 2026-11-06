@@ -258,10 +258,11 @@ test("unchanged Lima instants are not proposed as date changes", () => {
     );
     assert.deepEqual(changes, { description: "New description" });
 });
-test("public informational page has no purchase/payment request", () => {
+test("public page links to registration without initiating payments on render", () => {
     const source = readFileSync(
         new URL("../src/app/events/[slug]/page.tsx", import.meta.url),
         "utf8"
     );
-    assert.doesNotMatch(source, /payments\/init|\/register|formToken|createOrder/);
+    assert.match(source, /\/register/);
+    assert.doesNotMatch(source, /payments\/init|formToken|createOrder/);
 });

@@ -1,0 +1,86 @@
+"use server";
+import { cookies } from "next/headers";
+import { z } from "zod";
+import { backendRequest, BackendApiError } from "@/shared/services/backend-client.server";
+import {
+    registrationSchema,
+    registrationResponseSchema,
+    paymentFormSchema,
+    orderNumberSchema,
+    signedReturnSchema,
+} from "./schemas";
+import { checkoutCookie, orderHeaders, readCheckout } from "./server";
+
+function failure(error: unknown) {
+    if (error instanceof BackendApiError)
+        return {
+            success: false as const,
+            message: error.payload.message,
+            traceId: error.payload.traceId,
+        };
+    if (error instanceof z.ZodError)
+        return { success: false as const, message: error.issues.map((i) => i.message).join(" ") };
+    return {
+        success: false as const,
+        message: "No se pudo consultar la compra. Comprueba su estado antes de reintentar.",
+    };
+}
+export async function registerForEvent(slug: string, input: unknown) {
+    try {
+        if (!/^[a-z0-9-]{1,120}$/.test(slug)) throw new Error("Invalid slug");
+        const data = registrationSchema.parse(input);
+        const order = registrationResponseSchema.parse(
+            await backendRequest(`/public/events/${encodeURIComponent(slug)}/register`, {
+                method: "POST",
+                body: data,
+                signal: AbortSignal.timeout(25000),
+            })
+        );
+        (await cookies()).set(checkoutCookie(order.orderNumber), order.checkoutAccessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/",
+            maxAge: 86400,
+        });
+        return { success: true as const, orderNumber: order.orderNumber };
+    } catch (error) {
+        return failure(error);
+    }
+}
+export async function initCheckout(number: string) {
+    try {
+        orderNumberSchema.parse(number);
+        const form = paymentFormSchema.parse(
+            await backendRequest("/public/payments/init", {
+                method: "POST",
+                body: { orderNumber: number },
+                headers: await orderHeaders(number),
+                signal: AbortSignal.timeout(20000),
+            })
+        );
+        return { success: true as const, form };
+    } catch (error) {
+        return failure(error);
+    }
+}
+export async function refreshCheckout(number: string) {
+    try {
+        return { success: true as const, order: await readCheckout(number) };
+    } catch (error) {
+        return failure(error);
+    }
+}
+export async function verifyCheckoutReturn(number: string, input: unknown) {
+    try {
+        // Check the guest capability first. Never trust an unverified browser status.
+        await readCheckout(number);
+        const body = signedReturnSchema.parse(input);
+        const payload = JSON.parse(body["kr-answer"]);
+        if (payload?.orderDetails?.orderId !== number) throw new Error("Wrong order");
+        await backendRequest("/public/payments/izipay/return", { method: "POST", body });
+        return { success: true as const, order: await readCheckout(number) };
+    } catch (error) {
+        return failure(error);
+    }
+}

@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+    registrationSchema,
+    registrationResponseSchema,
+    checkoutStatusSchema,
+    signedReturnSchema,
+    checkoutMessage,
+} from "../src/features/checkout/schemas.ts";
+const request = {
+    captchaToken: "test-only",
+    buyerFullName: "Comprador QA",
+    buyerEmail: "qa@example.test",
+    buyerDni: "00000001",
+    items: [{ ticketTypeId: 1, quantity: 2 }],
+};
+const pending = {
+    orderNumber: "MEV-2026-000001",
+    status: "PENDING",
+    totalCents: 2550,
+    expiresAt: null,
+    fulfillmentBlocked: false,
+};
+test("registration preserves DNI leading zeroes, uses integer quantities and requires captcha", () => {
+    assert.equal(registrationSchema.parse(request).buyerDni, "00000001");
+    for (const patch of [
+        { buyerDni: "1" },
+        { captchaToken: "" },
+        { items: [{ ticketTypeId: 1, quantity: 1.5 }] },
+        {
+            items: [
+                { ticketTypeId: 1, quantity: 6 },
+                { ticketTypeId: 2, quantity: 5 },
+            ],
+        },
+    ])
+        assert.equal(registrationSchema.safeParse({ ...request, ...patch }).success, false);
+});
+test("client supplied prices are not forwarded as the authoritative quote", () => {
+    const value = registrationSchema.parse({
+        ...request,
+        totalCents: 1,
+        items: [{ ticketTypeId: 1, quantity: 1, priceCents: 1 }],
+    });
+    assert.equal("totalCents" in value, false);
+    assert.equal("priceCents" in value.items[0], false);
+});
+test("register response requires a guest capability, even when provider initialization failed", () => {
+    const response = {
+        orderNumber: pending.orderNumber,
+        totalCents: 2550,
+        expiresAt: "2026-11-06T12:00:00Z",
+        checkoutAccessToken: "a".repeat(43),
+    };
+    assert.equal(registrationResponseSchema.safeParse(response).success, true);
+    assert.equal(
+        registrationResponseSchema.safeParse({ ...response, checkoutAccessToken: undefined })
+            .success,
+        false
+    );
+});
+test("only signed return payloads reach backend verification", () => {
+    assert.equal(signedReturnSchema.safeParse({ status: "PAID" }).success, false);
+    assert.equal(
+        signedReturnSchema.safeParse({
+            "kr-answer": "{}",
+            "kr-hash": "0".repeat(64),
+            "kr-hash-algorithm": "sha256_hmac",
+        }).success,
+        true
+    );
+});
+test("blocked money and oversold orders never promise ticket delivery or suggest paying again", () => {
+    for (const patch of [
+        { status: "PAID", fulfillmentBlocked: true },
+        { status: "PAID_OVERSOLD" },
+    ]) {
+        const text = checkoutMessage(checkoutStatusSchema.parse({ ...pending, ...patch }));
+        assert.match(text, /devolución/);
+        assert.match(text, /No vuelvas a pagar/);
+    }
+});
+test("free orders require email confirmation instead of a paid message", () => {
+    assert.match(
+        checkoutMessage({ ...pending, status: "PENDING_VERIFICATION", totalCents: 0 }),
+        /correo/
+    );
+});

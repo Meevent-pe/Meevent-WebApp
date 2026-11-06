@@ -92,10 +92,17 @@ export default async function PublicEventPage({ params }: { params: Promise<{ sl
                     ))}
                 </section>
             )}
-            <p className="rounded-lg border bg-neutral-50 p-4 text-sm">
-                Vista informativa. El registro, la compra de entradas y el pago todavía no están
-                habilitados en este frontend.
-            </p>
+            {event.salesEnabled &&
+                event.publicationStatus === "PUBLISHED" &&
+                !paused &&
+                !event.salesBlockReason && (
+                    <Link
+                        className="bg-meevent-primary inline-block rounded-lg px-5 py-3 font-medium text-white"
+                        href={`/events/${encodeURIComponent(event.slug)}/register`}
+                    >
+                        Reservar entradas
+                    </Link>
+                )}
         </main>
     );
 }

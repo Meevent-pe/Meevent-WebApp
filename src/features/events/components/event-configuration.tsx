@@ -188,8 +188,8 @@ export function TicketConfiguration({
         <section className="space-y-4 rounded-xl border bg-white p-5">
             <h2 className="text-lg font-semibold">Tipos de entrada</h2>
             <p className="text-sm text-neutral-600">
-                Configuración del evento. No se habilitan compra ni checkout en esta entrega. S/
-                25.50 equivale a 2550 céntimos.
+                Configuración del evento. Los importes se expresan en céntimos PEN: S/ 25.50
+                equivale a 2550 céntimos.
             </p>
             {tickets.map((ticket) => (
                 <TicketEditor key={JSON.stringify(ticket)} event={event} ticket={ticket} />

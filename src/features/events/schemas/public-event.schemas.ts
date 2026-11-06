@@ -17,6 +17,8 @@ export const publicEventSchema = z
         organizerVerified: z.boolean(),
         salesBlockReason: z.string().nullable(),
         availability: z.string(),
+        formSchemaJson: z.string().nullable().optional(),
+        formNotice: z.string().nullable().optional(),
         ticketTypes: z.array(
             z.object({
                 id: z.number().int(),
@@ -25,6 +27,9 @@ export const publicEventSchema = z
                 priceCents: z.number().int().nonnegative(),
                 currency: z.string(),
                 salesStatus: z.string(),
+                maxPerOrder: z.number().int().positive().nullable().optional(),
+                quantityTotal: z.number().int().nonnegative().optional(),
+                quantitySold: z.number().int().nonnegative().optional(),
             })
         ),
     })

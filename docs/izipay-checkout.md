@@ -1,0 +1,35 @@
+# Checkout Izipay Mi Cuenta Web REST V4
+
+Esta entrega continúa la gestión de eventos con registro invitado y pago mediante la cuenta Mi Cuenta Web REST V4 confirmada para Meevent. Mantiene componentes y estilos existentes.
+
+## Configurar
+
+- `API_URL` debe incluir `/api/v1` y apuntar al backend con la migración `V20261106010000__secure_guest_checkout.sql` y los endpoints de pago de esta entrega.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` debe corresponder al secret de Turnstile configurado en Java. Habilitar los dominios reales. No usar la clave de test de Cloudflare en producción.
+- Las claves privadas Izipay permanecen en Java. El frontend no necesita contraseña REST ni clave HMAC. El backend entrega solamente formToken y clave pública al formulario.
+- El SDK se carga desde `https://static.micuentaweb.pe`, mediante `@lyracom/embedded-form-glue`, siguiendo el [ejemplo oficial React de Izipay](https://github.com/izipay-pe/Embedded-PaymentForm-React). No usar el SDK Web Core con un formToken REST V4.
+
+## Recorrido
+
+1. `/events/[slug]` muestra Reservar entradas solo si el backend permite ventas.
+2. `/events/[slug]/register` permite seleccionar cantidades, declarar nombre/correo/DNI/teléfono opcional y responder preguntas del evento. Turnstile es obligatorio. El precio mostrado es orientativo; Java calcula y reserva el importe definitivo.
+3. El servidor de Next registra la orden y guarda el acceso invitado en cookie HttpOnly, Secure en producción y SameSite=Lax, con vigencia de 24 horas. No expone ese acceso en URLs, props, localStorage ni sessionStorage.
+4. `/checkout/[orderNumber]` consulta estado/importe con esa cookie. El comprador abre Izipay sobre la misma reserva; si falló la inicialización anterior, no se crea otra orden.
+5. Izipay controla los campos de tarjeta. El retorno firmado se remite a Java. Solo después de que Java confirme el pago se anuncia la entrega por correo. La IPN puede completar el pago aunque el usuario cierre el navegador.
+6. La pantalla consulta el estado hasta quince veces cada cuatro segundos y permite una consulta manual posterior. Reserva expirada, pago bloqueado, devolución y PAID_OVERSOLD tienen mensajes distintos; no anuncian entradas válidas si no se pueden entregar.
+
+Las órdenes gratuitas siguen a confirmación por correo sin abrir Izipay. La verificación del correo usa la ruta existente del backend. No hay reembolsos monetarios automáticos, cuentas de tarjetas guardadas ni conciliador de pagos.
+
+La cookie permite volver al checkout únicamente desde el mismo navegador. Una vez vencida o perdida, contactar a Meevent con el número de orden; no se añade recuperación pública por un identificador secuencial. No hay reintento automático de registro después de una respuesta de red ambigua: comprobar el resultado antes de repetir una reserva. El limitador por IP del backend ve la IP del servidor Next; configurar infraestructura/proxies confiables si se despliega más de una instancia, sin confiar en headers de IP arbitrarios.
+
+## Verificación
+
+```powershell
+node node_modules/typescript/bin/tsc --noEmit
+node --experimental-strip-types --test tests/auth-contracts.test.mjs tests/workflow-contracts.test.mjs tests/checkout-contracts.test.mjs
+node node_modules/next/dist/bin/next build --webpack
+```
+
+Las pruebas de contratos cubren DNI/captcha/cantidades, exclusión de precios del cliente, acceso invitado, firma de retorno y mensajes de pago bloqueado/gratuito. Las pruebas HTTP y de navegador locales usan una fixture explícita y datos sintéticos; no prueban un cobro real. La API dispone de pruebas con PostgreSQL aislado para firmas, idempotencia, concurrencia y stock.
+
+Antes de lanzamiento: probar un pago sandbox con credenciales de la cuenta, notificación IPN pública configurada, rechazo/reintento, recepción por correo y refresco/cierre del navegador. No se han introducido ni utilizado credenciales bancarias reales durante el desarrollo.

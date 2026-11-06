@@ -6,7 +6,9 @@ Start at `/login` or `/register`. Account settings live at `/account/settings`; 
 
 ## Getting Started
 
-Organizer events, entry configuration, event questions and review workflows are documented in [API workflows](docs/api-workflows.md). Checkout and payment integration are excluded from this stage.
+Checkout and Izipay Mi Cuenta Web REST V4 setup: [payment integration](docs/izipay-checkout.md).
+
+Organizer events, entry configuration, event questions and review workflows are documented in [API workflows](docs/api-workflows.md).
 
 First, run the development server:
 

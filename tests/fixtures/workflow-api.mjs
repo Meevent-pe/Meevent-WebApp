@@ -10,6 +10,7 @@ export function fixtureToken() {
 }
 export function createWorkflowFixture() {
     const requests = [];
+    const checkoutOrders = new Map();
     const future = (hours) => new Date(Date.now() + hours * 3600000).toISOString();
     const base = {
         id: 1,
@@ -192,6 +193,45 @@ export function createWorkflowFixture() {
                 traceId: "fixture-trace",
             });
         if (path === "/__qa/requests") return send(200, requests);
+        const checkoutStatus = path.match(/^\/public\/payments\/(MEV-2026-\d+)\/status$/);
+        if (checkoutStatus) {
+            const order = checkoutOrders.get(checkoutStatus[1]);
+            if (!order || request.headers["x-order-access"] !== "a".repeat(43))
+                return error(403, "Acceso de fixture requerido");
+            return send(200, order);
+        }
+        if (path.startsWith("/__qa/paid/")) {
+            const order = checkoutOrders.get(path.split("/").at(-1));
+            if (!order) return error(404, "Fixture desconocida");
+            order.status = "PAID";
+            return send(200, order);
+        }
+        if (path === "/public/payments/init")
+            return error(503, "Fixture: no se conecta a Izipay real");
+        const registration = path.match(/^\/public\/events\/([^/]+)\/register$/);
+        if (registration && request.method === "POST") {
+            const event = [...events.values()].find((e) => e.slug === registration[1]);
+            if (!event?.salesEnabled || !body?.captchaToken)
+                return error(400, "Registro no disponible");
+            const total = body.items.reduce(
+                (sum, item) =>
+                    sum +
+                    (tickets.get(event.id).find((t) => t.id === item.ticketTypeId)?.priceCents ??
+                        0) *
+                        item.quantity,
+                0
+            );
+            const orderNumber = `MEV-2026-${String(100 + checkoutOrders.size).padStart(6, "0")}`;
+            const order = {
+                orderNumber,
+                totalCents: total,
+                expiresAt: future(0.5),
+                status: total === 0 ? "PENDING_VERIFICATION" : "PENDING",
+                fulfillmentBlocked: false,
+            };
+            checkoutOrders.set(orderNumber, order);
+            return send(200, { ...order, checkoutAccessToken: "a".repeat(43) });
+        }
         if (path === "/public/legal/versions")
             return send(200, { legal_version: "mvp-1", organizer_legal_version: "mvp-1" });
         if (path === "/auth/login") return send(200, { accessToken: fixtureToken() });
@@ -272,14 +312,12 @@ export function createWorkflowFixture() {
             });
         if (suffix === "/ticket-types") {
             if (request.method === "POST") {
-                tickets
-                    .get(id)
-                    .push({
-                        ...tickets.get(2)[0],
-                        ...body,
-                        id: id * 10 + tickets.get(id).length + 1,
-                        eventId: id,
-                    });
+                tickets.get(id).push({
+                    ...tickets.get(2)[0],
+                    ...body,
+                    id: id * 10 + tickets.get(id).length + 1,
+                    eventId: id,
+                });
                 return send(201, tickets.get(id).at(-1));
             }
             return send(200, tickets.get(id));
