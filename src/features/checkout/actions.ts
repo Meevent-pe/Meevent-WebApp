@@ -10,19 +10,20 @@ import {
     signedReturnSchema,
 } from "./schemas";
 import { checkoutCookie, orderHeaders, readCheckout } from "./server";
+import { checkoutFailure } from "./error-result";
 
 function failure(error: unknown) {
-    if (error instanceof BackendApiError)
+    if (error instanceof BackendApiError) return checkoutFailure(error.payload);
+    if (error instanceof z.ZodError)
         return {
             success: false as const,
-            message: error.payload.message,
-            traceId: error.payload.traceId,
+            message: error.issues.map((i) => i.message).join(" "),
+            fieldErrors: Object.fromEntries(error.issues.map((i) => [i.path.join("."), i.message])),
         };
-    if (error instanceof z.ZodError)
-        return { success: false as const, message: error.issues.map((i) => i.message).join(" ") };
     return {
         success: false as const,
         message: "No se pudo consultar la compra. Comprueba su estado antes de reintentar.",
+        fieldErrors: {} as Record<string, string>,
     };
 }
 export async function registerForEvent(slug: string, input: unknown) {
@@ -37,6 +38,13 @@ export async function registerForEvent(slug: string, input: unknown) {
             })
         );
         (await cookies()).set(checkoutCookie(order.orderNumber), order.checkoutAccessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/",
+            maxAge: 86400,
+        });
+        (await cookies()).set(`meevent_checkout_event_${order.orderNumber}`, slug, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
             sameSite: "lax",

@@ -11,6 +11,10 @@ Esta entrega continúa la gestión de eventos con registro invitado y pago media
 
 ## Recorrido
 
+La interfaz muestra tres etapas: datos/entradas, pago y resultado. Antes de crear la reserva se revisan cantidades, correo de entrega y DNI; se pueden corregir sin reservar stock. Los errores de la API se muestran junto al campo correspondiente y conservan la referencia de soporte.
+
+Los resultados de pago, inscripción gratuita, vencimiento y devolución se presentan en `/checkout/[orderNumber]/result`. La pantalla consulta el estado real antes de mostrar una confirmación; abrir una URL de resultado no confirma pagos. Se conserva solamente el slug del evento en una cookie adicional para volver a él. La pantalla de pago incluye tiempo restante y cierra el formulario al vencer o cambiar de estado.
+
 1. `/events/[slug]` muestra Reservar entradas solo si el backend permite ventas.
 2. `/events/[slug]/register` permite seleccionar cantidades, declarar nombre/correo/DNI/teléfono opcional y responder preguntas del evento. Turnstile es obligatorio. El precio mostrado es orientativo; Java calcula y reserva el importe definitivo.
 3. El servidor de Next registra la orden y guarda el acceso invitado en cookie HttpOnly, Secure en producción y SameSite=Lax, con vigencia de 24 horas. No expone ese acceso en URLs, props, localStorage ni sessionStorage.
@@ -29,6 +33,15 @@ node node_modules/typescript/bin/tsc --noEmit
 node --experimental-strip-types --test tests/auth-contracts.test.mjs tests/workflow-contracts.test.mjs tests/checkout-contracts.test.mjs
 node node_modules/next/dist/bin/next build --webpack
 ```
+
+Con el preview **de producción** y la fixture descrita en `api-workflows.md` en ejecución:
+
+```powershell
+$env:WORKFLOW_PREVIEW_URL='http://127.0.0.1:38432'
+node --experimental-strip-types --test tests/checkout-http.test.mjs tests/workflow-http.test.mjs
+```
+
+Usar el build de producción para las comprobaciones de privacidad del HTML; Next en desarrollo incluye datos de depuración de peticiones de servidor en sus respuestas.
 
 Las pruebas de contratos cubren DNI/captcha/cantidades, exclusión de precios del cliente, acceso invitado, firma de retorno y mensajes de pago bloqueado/gratuito. Las pruebas HTTP y de navegador locales usan una fixture explícita y datos sintéticos; no prueban un cobro real. La API dispone de pruebas con PostgreSQL aislado para firmas, idempotencia, concurrencia y stock.
 

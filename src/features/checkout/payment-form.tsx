@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { initCheckout, refreshCheckout, verifyCheckoutReturn } from "./actions";
 import { checkoutMessage, type CheckoutStatus } from "./schemas";
 import { Button } from "@/shared/components/ui/button";
+import { useRouter } from "next/navigation";
 
 function IzipayForm({
     number,
@@ -100,7 +101,14 @@ function IzipayForm({
     );
 }
 
-export function Checkout({ initial }: { initial: CheckoutStatus }) {
+export function Checkout({
+    initial,
+    resultView = false,
+}: {
+    initial: CheckoutStatus;
+    resultView?: boolean;
+}) {
+    const router = useRouter();
     const [order, setOrder] = useState(initial);
     const [form, setForm] = useState<{ formToken: string; publicKey: string }>();
     const [error, setError] = useState("");
@@ -108,10 +116,15 @@ export function Checkout({ initial }: { initial: CheckoutStatus }) {
     const number = initial.orderNumber;
     const terminal =
         !["PENDING", "PENDING_VERIFICATION"].includes(order.status) || order.fulfillmentBlocked;
-    const update = useCallback((value: CheckoutStatus) => {
-        setOrder(value);
-        if (value.status !== "PENDING" || value.fulfillmentBlocked) setForm(undefined);
-    }, []);
+    const update = useCallback(
+        (value: CheckoutStatus) => {
+            setOrder(value);
+            if (value.status !== "PENDING" || value.fulfillmentBlocked) setForm(undefined);
+            if (!resultView && (value.status !== "PENDING" || value.fulfillmentBlocked))
+                router.replace(`/checkout/${value.orderNumber}/result`);
+        },
+        [resultView, router]
+    );
     const refresh = useCallback(async () => {
         try {
             const result = await refreshCheckout(number);
@@ -135,10 +148,21 @@ export function Checkout({ initial }: { initial: CheckoutStatus }) {
         }, 4000);
         return () => window.clearInterval(timer);
     }, [terminal, refresh]);
-    const expired = order.expiresAt !== null && Date.parse(order.expiresAt) <= Date.now();
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (terminal) return;
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, [terminal]);
+    const remaining = order.expiresAt
+        ? Math.max(0, Math.ceil((Date.parse(order.expiresAt) - now) / 1000))
+        : null;
+    const expired = remaining === 0;
     return (
         <div className="space-y-5">
-            <h1 className="text-2xl font-semibold">Tu compra</h1>
+            <h1 className="text-2xl font-semibold">
+                {resultView ? "Resultado de tu compra" : "Completa tu pago"}
+            </h1>
             <p className="font-mono text-sm">{number}</p>
             <p className="font-medium">
                 Total de la reserva: S/ {(order.totalCents / 100).toFixed(2)}
@@ -153,6 +177,12 @@ export function Checkout({ initial }: { initial: CheckoutStatus }) {
                         timeZone: "America/Lima",
                     })}{" "}
                     (Lima).
+                </p>
+            )}
+            {remaining !== null && !terminal && (
+                <p className="text-sm" aria-live="off">
+                    Tiempo restante: {Math.floor(remaining / 60)}:
+                    {String(remaining % 60).padStart(2, "0")}
                 </p>
             )}
             {order.status === "PENDING" && !order.fulfillmentBlocked && !expired && !form && (

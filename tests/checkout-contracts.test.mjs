@@ -1,5 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { checkoutFailure } from "../src/features/checkout/error-result.ts";
+test("API field errors and support reference survive checkout error mapping", () => {
+    const result = checkoutFailure({
+        code: "VALIDATION_ERROR",
+        message: "Revisa tus datos",
+        traceId: "synthetic-trace",
+        fieldErrors: [
+            { field: "buyerDni", message: "El DNI debe tener ocho dígitos" },
+            { field: "formResponseJson", message: "Falta una confirmación" },
+        ],
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.fieldErrors.buyerDni, "El DNI debe tener ocho dígitos");
+    assert.equal(result.fieldErrors.formResponseJson, "Falta una confirmación");
+    assert.equal(result.traceId, "synthetic-trace");
+});
 import {
     registrationSchema,
     registrationResponseSchema,

@@ -18,3 +18,9 @@ export async function readCheckout(number: string) {
         )
     );
 }
+
+export async function readCheckoutEvent(number: string) {
+    orderNumberSchema.parse(number);
+    const slug = (await cookies()).get(`meevent_checkout_event_${number}`)?.value;
+    return slug && /^[a-z0-9-]{1,120}$/.test(slug) ? { slug, title: "" } : null;
+}

@@ -1,8 +1,8 @@
-import Link from "next/link";
-import { readCheckout } from "@/features/checkout/server";
+import { readCheckout, readCheckoutEvent } from "@/features/checkout/server";
 import { orderNumberSchema } from "@/features/checkout/schemas";
 import { Checkout } from "@/features/checkout/payment-form";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { CheckoutShell } from "@/features/checkout/checkout-shell";
 export const dynamic = "force-dynamic";
 export const metadata = {
     title: "Tu compra | Meevent",
@@ -16,15 +16,9 @@ export default async function CheckoutPage({
 }) {
     const number = (await params).orderNumber;
     if (!orderNumberSchema.safeParse(number).success) notFound();
+    let order;
     try {
-        return (
-            <main className="mx-auto max-w-2xl space-y-5 px-5 py-10">
-                <Link href="/" className="text-meevent-primary font-semibold">
-                    Meevent
-                </Link>
-                <Checkout initial={await readCheckout(number)} />
-            </main>
-        );
+        order = await readCheckout(number);
     } catch {
         return (
             <main className="mx-auto max-w-2xl space-y-4 p-8">
@@ -37,4 +31,11 @@ export default async function CheckoutPage({
             </main>
         );
     }
+    if (order.status !== "PENDING" || order.fulfillmentBlocked)
+        redirect(`/checkout/${number}/result`);
+    return (
+        <CheckoutShell step={2} event={await readCheckoutEvent(number)}>
+            <Checkout initial={order} />
+        </CheckoutShell>
+    );
 }
