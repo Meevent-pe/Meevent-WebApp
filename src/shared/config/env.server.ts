@@ -15,8 +15,7 @@ const cloudinaryEnvSchema = z.object({
 
 export function getServerEnv() {
     return serverEnvSchema.parse({
-        // Compatibilidad temporal con el nombre anterior. API_URL es el nombre recomendado.
-        API_URL: process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL,
+        API_URL: process.env.API_URL,
     });
 }
 
