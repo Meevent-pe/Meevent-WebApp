@@ -1,5 +1,35 @@
 packages:
     - .
-ignoredBuiltDependencies:
-    - sharp
-    - unrs-resolver
+overrides:
+  'minimatch@9': '^9.0.7'
+  'brace-expansion@2': '^2.1.7'
+  'fast-xml-parser@5': '^5.12.1'
+  'fast-xml-builder@1': '^1.1.7'
+  'node-forge@1': '^1.4.4'
+  'protobufjs@7': '^7.6.5'
+  '@protobufjs/utf8@1': '^1.1.1'
+  '@grpc/grpc-js@1': '^1.14.5'
+  'form-data@2': '^2.5.6'
+  'websocket-driver@0.7': '0.8.3'
+  'cross-spawn@7': '^7.1.1'
+  'fast-uri@3': '^3.1.9'
+  'browserslist@4': '^4.28.7'
+  '@fastify/busboy@3': '^3.2.2'
+  '@babel/core@7': '^7.29.1'
+  'baseline-browser-mapping@2': '^2.11.0'
+  '@tootallnate/once@2': '^2.0.1'
+  'uuid@11': '^11.1.1'
+  'minimatch@3': '^3.1.4'
+  'brace-expansion@1': '^1.1.20'
+  'flatted@3': '^3.4.2'
+  'picomatch@2': '^2.3.2'
+  'js-yaml@4': '^4.3.2'
+  'postcss@8': '^8.5.18'
+  'nanoid@3': '^3.3.18'
+  'source-map-js@1': '^1.2.2'
+allowBuilds:
+  '@firebase/util': true
+  msw: true
+  protobufjs: true
+  sharp: true
+  unrs-resolver: true
