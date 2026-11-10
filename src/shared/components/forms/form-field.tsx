@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/shared/lib/utils";
 
 interface FormFieldProps {
     id: string;
@@ -6,12 +7,21 @@ interface FormFieldProps {
     error?: string;
     hint?: string;
     optional?: boolean;
+    className?: string;
     children: ReactNode;
 }
 
-export function FormField({ id, label, error, hint, optional, children }: FormFieldProps) {
+export function FormField({
+    id,
+    label,
+    error,
+    hint,
+    optional,
+    className,
+    children,
+}: FormFieldProps) {
     return (
-        <div className="space-y-1.5">
+        <div className={cn("space-y-1.5", className)}>
             <label htmlFor={id} className="text-sm font-medium text-neutral-800">
                 {label}
                 {optional ? (

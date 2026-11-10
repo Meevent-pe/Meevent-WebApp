@@ -1,4 +1,4 @@
-import { LoaderCircle } from "lucide-react";
+import { Spinner } from "@/shared/components/ui/spinner";
 
 import { Button } from "@/shared/components/ui/button";
 
@@ -28,7 +28,7 @@ export function SubmitButton({
         >
             {pending ? (
                 <>
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                    <Spinner aria-hidden="true" />
                     {pendingLabel}
                 </>
             ) : (
