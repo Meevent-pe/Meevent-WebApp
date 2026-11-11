@@ -1,0 +1,11 @@
+.siteScrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #b94864 #f5e9ee;
+}
+
+@media (forced-colors: active) {
+    .siteScrollbar {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+    }
+}

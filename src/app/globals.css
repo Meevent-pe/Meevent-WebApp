@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -8,9 +7,16 @@ html {
     scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
 @theme {
     --color-meevent-primary: #f23f5c;
     --color-meevent-ink: #b82b43;
+    --color-meevent-footer: #f7e8ed;
 
     @keyframes marquee {
         from {
