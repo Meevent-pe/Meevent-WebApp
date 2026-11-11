@@ -1,11 +1,17 @@
 "use client";
-import { Button } from "@/shared/components/ui/button";
+import Link from "next/link";
+import { OrganizerRouteState } from "@/features/organizer/components/organizer-route-state";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 export default function OrganizerError({ reset }: { reset: () => void }) {
     return (
-        <section className="space-y-4 rounded-xl border bg-white p-5">
-            <h1 className="text-xl font-semibold">No se pudo cargar el panel</h1>
-            <p>Comprueba que la API esté disponible y que tu sesión siga vigente.</p>
-            <Button onClick={reset}>Volver a intentar</Button>
-        </section>
+        <OrganizerRouteState
+            title="No pudimos cargar el panel"
+            description="Intenta cargar esta página de nuevo o vuelve al resumen."
+        >
+            <Button onClick={reset}>Reintentar</Button>
+            <Link href="/organizador/resumen" className={buttonVariants({ variant: "outline" })}>
+                Ir al resumen
+            </Link>
+        </OrganizerRouteState>
     );
 }
