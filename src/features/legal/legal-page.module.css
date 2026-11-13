@@ -1,0 +1,76 @@
+.prose {
+    color: var(--color-neutral-700);
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+}
+
+.prose > * + *,
+.prose li > p + * {
+    margin-top: 0.85rem;
+}
+
+.prose strong {
+    color: var(--color-neutral-950);
+}
+.prose a {
+    color: var(--color-meevent-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+.prose :is(ul, ol) {
+    padding-inline-start: 1.4rem;
+}
+.prose ul {
+    list-style: disc;
+}
+.prose ol {
+    list-style: decimal;
+}
+.prose li + li {
+    margin-top: 0.35rem;
+}
+.prose code {
+    border-radius: 0.25rem;
+    background: var(--color-neutral-100);
+    padding: 0.1rem 0.25rem;
+    font-size: 0.86em;
+}
+.prose :is(blockquote, :global(.markdown-alert)) {
+    border: 1px solid var(--color-rose-100);
+    border-inline-start: 3px solid var(--color-rose-300);
+    border-radius: 0.5rem;
+    background: var(--color-rose-50);
+    padding: 0.85rem 1rem;
+}
+.prose :global(.markdown-alert-title) {
+    display: none;
+}
+.prose :global(.legal-table-scroll) {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    border: 1px solid var(--color-neutral-200);
+    border-radius: 0.5rem;
+}
+.prose :global(.legal-table-scroll):focus-visible {
+    outline: 2px solid var(--color-meevent-ink);
+    outline-offset: 2px;
+}
+.prose table {
+    width: 100%;
+    min-width: 34rem;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+.prose :is(th, td) {
+    padding: 0.65rem 0.75rem;
+    text-align: start;
+    vertical-align: top;
+}
+.prose th {
+    background: var(--color-neutral-50);
+}
+.prose tbody tr {
+    border-top: 1px solid var(--color-neutral-200);
+}

@@ -1,0 +1,75 @@
+{
+    "title": "Política de Privacidad y Protección de Datos Personales",
+    "version": "mvp-1",
+    "updated": "[DD de mes de 2026]",
+    "site": "https://www.meevent.com.pe",
+    "intro": "<p>La presente <strong>Política de Privacidad</strong> describe cómo <strong>Meevent</strong> recopila, utiliza, almacena, protege y comparte sus datos personales cuando usted utiliza nuestra plataforma web, de conformidad con la <strong>Ley N.° 29733 — Ley de Protección de Datos Personales</strong> y su Reglamento vigente aprobado por <strong>Decreto Supremo N.° 016-2024-JUS</strong> en la República del Perú.</p>\n<p>El responsable del tratamiento descrito en esta Política es <strong>Laysson Polo</strong>, persona natural, con sede en <strong>Chorrillos, Lima, Perú</strong> y correo para privacidad <strong><a href=\"mailto:team@meevent.com.pe\">team@meevent.com.pe</a></strong>.</p>",
+    "sections": [
+        {
+            "id": "seccion-1",
+            "title": "1. ¿Qué datos personales recopilamos?",
+            "html": "<p>Recopilamos únicamente los datos estrictamente necesarios según la acción que usted realice en la plataforma:</p>\n<ol>\n<li><strong>Al crear y usar una cuenta de Asistente (<code>ATTENDEE</code>):</strong>\n<ul>\n<li>Nombre completo y dirección de correo electrónico;</li>\n<li>Contraseña almacenada mediante <strong>hash BCrypt</strong> o identificador único de su cuenta de Google cuando elige registrarse o vincular ese método de acceso;</li>\n<li>Fecha de nacimiento, ciudad y teléfono, cuando los facilita por un flujo que admita esos datos como opcionales.</li>\n</ul>\n</li>\n<li><strong>Al comprar entradas o reservar inscripciones gratuitas:</strong>\n<ul>\n<li>Nombre completo del comprador y correo electrónico de entrega de las entradas;</li>\n<li><strong>Número de DNI (8 dígitos)</strong> obligatorio, utilizado para control antifraude y verificación del límite máximo de entradas por evento;</li>\n<li>Número de teléfono (opcional);</li>\n<li>Respuestas que usted proporcione voluntariamente u obligatoriamente en el <strong>formulario simple del evento</strong> configurado por el Organizador (hasta 5 preguntas).</li>\n</ul>\n</li>\n<li><strong>Datos de pago (NO almacenados por Meevent):</strong>\n<ul>\n<li>Los datos de tarjeta se ingresan en el formulario de <strong>Izipay</strong>. Meevent utiliza los estados de pago, importes, moneda y referencias de transacción para confirmar, conciliar y gestionar devoluciones. Los cargos de procesamiento se concilian con los reportes del comercio en Izipay.</li>\n</ul>\n</li>\n<li><strong>Al activar y verificar un perfil de Organizador (<code>ORGANIZER</code>):</strong>\n<ul>\n<li>Nombre legal completo, nombre comercial o público, número de <strong>DNI</strong> (obligatorio), fecha de nacimiento (&gt;= 18 años), teléfono de contacto y número de <strong>RUC</strong> (opcional);</li>\n<li>Biografía e imagen pública, cuando se proporcionen, y <strong>Código de Cuenta Interbancario (CCI) de 20 dígitos</strong> para recibir los abonos de ventas web.</li>\n</ul>\n</li>\n<li><strong>Datos técnicos, de seguridad y consentimiento:</strong>\n<ul>\n<li>Dirección IP, navegador/dispositivo (<code>User-Agent</code>), marcas de fecha y hora de operaciones críticas en registros de auditoría (<code>audit_logs</code>), historial de escaneo de códigos QR (<code>used_at</code> e identificador del operador/ayudante que escaneó) y constancia inmutable de la versión y fecha UTC de aceptación de documentos legales (<code>legal_consents</code>).</li>\n</ul>\n</li>\n</ol>"
+        },
+        {
+            "id": "seccion-2",
+            "title": "2. ¿Para qué utilizamos sus datos personales? (Finalidades Necesarias)",
+            "html": "<p>Usamos los datos personales para prestar los servicios de Meevent, gestionar eventos, atender solicitudes y proteger la operación de la plataforma. Las finalidades de cada flujo se detallan a continuación.</p>\n<ul>\n<li><strong>Gestión de cuentas y seguridad:</strong> Crear y autenticar su cuenta, verificar su correo electrónico, recuperar contraseñas, prevenir accesos automatizados (bots) y aplicar límites de seguridad contra abusos.</li>\n<li><strong>Reserva, cobro y entrega de entradas:</strong> Procesar sus reservas, coordinar el pago con Izipay, validar el límite máximo de 10 entradas por DNI y evento, generar sus códigos QR únicos y enviarle el PDF de sus entradas e invitaciones por correo electrónico.</li>\n<li><strong>Control de ingreso (<em>Check-in</em>):</strong> Validar la vigencia de sus entradas en puerta y evitar el uso duplicado o fraudulento de códigos QR.</li>\n<li><strong>Avisos operativos, cambios y devoluciones:</strong> Enviar avisos por correo electrónico cuando se aprueba un cambio esencial, se cancela un evento o queda pendiente la devolución de un cobro que no pudo emitir entradas, y gestionar las solicitudes correspondientes.</li>\n<li><strong>Operación de Organizadores:</strong> Revisar manualmente la identidad declarada por los Organizadores, aprobar publicaciones de eventos, generar reportes agregados de ventas/asistencia y ejecutar las transferencias bancarias de liquidación.</li>\n<li><strong>Auditoría y cumplimiento legal:</strong> Conservar trazabilidad de transacciones, revisiones y consentimientos para atender consultas de soporte, reclamos o requerimientos de autoridades competentes en el Perú.</li>\n</ul>"
+        },
+        {
+            "id": "seccion-3",
+            "title": "3. ¿Qué datos se comparten con el Organizador del evento (y cuáles NO)?",
+            "html": "<p>Para gestionar el evento, el Organizador y sus ayudantes autorizados acceden a la información correspondiente a sus funciones:</p>\n<ul>\n<li><strong>Pedidos:</strong> el Organizador puede ver nombre, correo, referencia del pedido, estado y datos de las entradas en ventas asistidas o compras web cobradas. Esto incluye pedidos reembolsados y cobros registrados que no pudieron emitir entradas. Las reservas pendientes, expiradas o fallidas no muestran nombre ni correo en el listado de pedidos.</li>\n<li><strong>Ingreso:</strong> al validar una entrada, el escáner informa del estado y, cuando corresponde, del nombre y tipo de entrada. La lista de puerta del Organizador también puede incluir la referencia del pedido y el registro de ingreso y devolución, según el estado de cada entrada.</li>\n<li><strong>Formulario del evento:</strong> las respuestas se guardan por orden. El Organizador puede consultarlas mediante la referencia del pedido y desde su detalle.</li>\n<li><strong>Datos excluidos del panel de pedidos:</strong> el DNI y el teléfono declarados en el checkout web no se muestran al Organizador como campos del pedido. Evite incluirlos en una respuesta de texto libre.</li>\n</ul>\n<p>Una vez que el Organizador accede a los datos mínimos habilitados para gestionar su evento, dicho Organizador es responsable independiente de utilizarlos exclusivamente para fines operativos de ese evento y conforme a la Ley N.° 29733.</p>"
+        },
+        {
+            "id": "seccion-4",
+            "title": "4. Proveedores Tecnológicos y Flujo Transfronterizo de Datos",
+            "html": "<p>Meevent utiliza los siguientes proveedores para operar el sitio.</p>\n<table>\n<thead>\n<tr>\n<th>Proveedor</th>\n<th>Función en Meevent</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Vercel</strong></td>\n<td>Alojamiento y entrega de la aplicación web.</td>\n</tr>\n<tr>\n<td><strong>Microsoft Azure y PostgreSQL</strong></td>\n<td>Alojamiento de la API y almacenamiento de datos.</td>\n</tr>\n<tr>\n<td><strong>Azure Communication Services</strong></td>\n<td>Envío de correos transaccionales de cuenta, entradas y avisos.</td>\n</tr>\n<tr>\n<td><strong>Izipay / Lyra Network</strong></td>\n<td>Procesamiento y conciliación de pagos y devoluciones.</td>\n</tr>\n<tr>\n<td><strong>Google</strong></td>\n<td>Inicio de sesión opcional y mapas de eventos.</td>\n</tr>\n<tr>\n<td><strong>Cloudflare</strong></td>\n<td>Verificación contra bots en el proceso de reserva.</td>\n</tr>\n<tr>\n<td><strong>Cloudinary</strong></td>\n<td>Carga y entrega de imágenes del servicio.</td>\n</tr>\n</tbody>\n</table>"
+        },
+        {
+            "id": "seccion-5",
+            "title": "5. Privacidad de Menores de Edad (14 a 18 años)",
+            "html": "<p>5.1. Conforme al <strong>Decreto Supremo N.° 016-2024-JUS</strong>, Meevent <strong>no está dirigido a menores de catorce (14) años</strong> y no recopila intencionalmente información personal de niños o niñas menores de dicha edad.</p>\n<p>5.2. Las personas de <strong>14 a 17 años</strong> están sujetas a las condiciones de uso y autorización descritas en los Términos Generales. El checkout solicita el DNI declarado para aplicar controles de reserva. La comprobación de la edad del responsable del Organizador se realiza en el flujo de revisión de su perfil.</p>\n<p>5.3. Si considera que un menor de 14 años nos ha proporcionado datos, puede comunicarlo al <strong><a href=\"mailto:team@meevent.com.pe\">team@meevent.com.pe</a></strong> para que Meevent revise el caso.</p>"
+        },
+        {
+            "id": "seccion-6",
+            "title": "6. Plazo de Conservación y Medidas de Seguridad",
+            "html": "<p>6.1. <strong>Seguridad técnica:</strong> Meevent aplica conexiones cifradas TLS/HTTPS, cookies de sesión <code>HttpOnly</code> y <code>Secure</code>, hashing BCrypt de contraseñas, hashing SHA-256 de tokens temporales, separación estricta de privilegios en base de datos y exclusión de contraseñas, tokens de pago y respuestas privadas dentro de los snapshots de auditoría.</p>\n<p>6.2. <strong>Conservación.</strong> Meevent conserva información para gestionar cuentas, pedidos, entradas, devoluciones, liquidaciones y auditoría. El cierre de una cuenta y la solicitud de supresión de datos requieren revisar el alcance de la solicitud y el historial asociado.</p>"
+        },
+        {
+            "id": "seccion-7",
+            "title": "7. Derechos ARCO y Solicitud de Eliminación de Cuenta",
+            "html": "<p>7.1. Como titular de sus datos personales, usted tiene derecho a ejercer gratuitamente sus derechos de <strong>Acceso, Rectificación, Cancelación (Supresión) y Oposición (Derechos ARCO)</strong>, así como a solicitar el <strong>cierre y eliminación de su cuenta</strong> en Meevent.</p>\n<p>7.2. <strong>Cómo presentar una solicitud.</strong> Puede gestionar su contraseña y métodos de acceso en <strong>Ajustes de cuenta</strong>. Para ejercer sus derechos ARCO o solicitar el cierre de su cuenta, escriba a <strong><a href=\"mailto:team@meevent.com.pe\">team@meevent.com.pe</a></strong> con el asunto <strong>Privacidad / Solicitud de datos o cierre de cuenta</strong>. Indique el correo asociado y qué solicita. Meevent le informará cómo verificar su titularidad y dar seguimiento a la solicitud.</p>\n<p>7.3. Asimismo, le informamos que de considerar que sus derechos no han sido atendidos conforme a ley, puede acudir ante la <strong>Autoridad Nacional de Protección de Datos Personales (ANPDP)</strong> del Ministerio de Justicia y Derechos Humanos del Perú.</p>"
+        },
+        {
+            "id": "seccion-8",
+            "title": "8. Actualizaciones de esta Política",
+            "html": "<p>Meevent podrá actualizar esta Política de Privacidad para reflejar mejoras de la plataforma o cambios normativos, identificando cada publicación con su código de versión correspondiente. Todo cambio sustancial será informado a través de nuestro sitio web oficial.</p>"
+        }
+    ],
+    "reviewNotes": [
+        {
+            "section": "Introducción",
+            "text": "Pendiente con Legal: confirmar si el titular propuesto actuará como responsable del tratamiento, qué documento de identificación corresponde publicar, el domicilio, el RUC cuando esté disponible y si el WhatsApp de soporte +51 960 273 439 recibirá solicitudes de privacidad. Usar la misma identificación en los Términos Generales. Confirmar la fecha de actualización, la versión del paquete de Términos y Privacidad y el tratamiento aplicable a menores, transferencias internacionales, conservación y derechos ARCO."
+        },
+        {
+            "section": "2. ¿Para qué utilizamos sus datos personales? (Finalidades Necesarias)",
+            "text": "Pendiente con Legal: confirmar el fundamento del tratamiento para cada finalidad antes de la publicación."
+        },
+        {
+            "section": "4. Proveedores Tecnológicos y Flujo Transfronterizo de Datos",
+            "text": "Pendiente con Legal e Infraestructura: cotejar las regiones de Vercel, la API, PostgreSQL y el envío de correo en producción. Confirmar la ubicación, identidad y rol de cada proveedor, y completar la información sobre transferencias internacionales y su fundamento. No se ha validado el inventario final de producción."
+        },
+        {
+            "section": "5. Privacidad de Menores de Edad (14 a 18 años)",
+            "text": "Pendiente con Legal: confirmar el procedimiento aplicable a menores, la acreditación del representante y la actuación ante datos de un menor de 14 años."
+        },
+        {
+            "section": "6. Plazo de Conservación y Medidas de Seguridad",
+            "text": "Pendiente con Legal y Operaciones: fijar los plazos de conservación por categoría de datos, la información que se conservará tras el cierre y el procedimiento para limitar, suprimir o anonimizar datos. El producto carece actualmente de un flujo automático de cierre o anonimización del historial."
+        },
+        {
+            "section": "7. Derechos ARCO y Solicitud de Eliminación de Cuenta",
+            "text": "Pendiente con Legal y Operaciones: confirmar la persona responsable de estas solicitudes, los requisitos de verificación, los plazos aplicables y el procedimiento de atención y comunicación de la respuesta. Confirmar si WhatsApp será un canal válido para estas solicitudes."
+        }
+    ]
+}
