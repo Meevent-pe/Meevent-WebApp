@@ -2,7 +2,11 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
-import { SESSION_COOKIE_NAME } from "@/features/auth/constants/auth-cookies";
+import {
+    LEGACY_SESSION_COOKIE_NAME,
+    SESSION_COOKIE_NAME,
+    SESSION_COOKIE_OPTIONS,
+} from "@/features/auth/constants/auth-cookies";
 import { isSessionExpired, readSessionClaims } from "@/features/auth/lib/session-claims";
 import type { AuthSession } from "@/features/auth/types/auth.types";
 
@@ -14,13 +18,17 @@ export async function createSession(accessToken: string) {
     const cookieStore = await cookies();
 
     cookieStore.set(SESSION_COOKIE_NAME, accessToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
+        ...SESSION_COOKIE_OPTIONS,
         expires: new Date(claims.expiresAt * 1000),
         priority: "high",
     });
+
+    if (
+        SESSION_COOKIE_NAME !== LEGACY_SESSION_COOKIE_NAME &&
+        cookieStore.has(LEGACY_SESSION_COOKIE_NAME)
+    ) {
+        cookieStore.delete(LEGACY_SESSION_COOKIE_NAME);
+    }
 
     return claims;
 }
@@ -53,5 +61,13 @@ export async function getSession(): Promise<AuthSession | null> {
 
 export async function deleteSession() {
     const cookieStore = await cookies();
-    cookieStore.delete(SESSION_COOKIE_NAME);
+    cookieStore.set(SESSION_COOKIE_NAME, "", { ...SESSION_COOKIE_OPTIONS, maxAge: 0 });
+    if (SESSION_COOKIE_NAME !== LEGACY_SESSION_COOKIE_NAME) {
+        cookieStore.delete(LEGACY_SESSION_COOKIE_NAME);
+    }
+    for (const { name } of cookieStore.getAll()) {
+        if (name.startsWith("meevent_checkout_") || name === "meevent_event_after_verification") {
+            cookieStore.delete(name);
+        }
+    }
 }
