@@ -85,9 +85,8 @@ export const forgotPasswordSchema = z.object({
 export const resendVerificationSchema = forgotPasswordSchema;
 export type ResendVerificationFormValues = z.input<typeof resendVerificationSchema>;
 
-export const resetPasswordSchema = z
+export const resetPasswordFormSchema = z
     .object({
-        token: z.uuid("El enlace de recuperación no es válido"),
         password: passwordSchema,
         confirmPassword: z.string().min(1, "Confirma tu contraseña"),
     })
@@ -95,6 +94,10 @@ export const resetPasswordSchema = z
         message: "Las contraseñas no coinciden",
         path: ["confirmPassword"],
     });
+
+export const resetPasswordSchema = resetPasswordFormSchema.safeExtend({
+    token: z.uuid("El enlace de recuperación no es válido"),
+});
 
 export const verifyEmailSchema = z.object({
     token: z.uuid("El enlace de verificación no es válido"),
@@ -120,4 +123,4 @@ export const googleRegisterSchema = googleLoginSchema
 export type LoginFormValues = z.input<typeof loginSchema>;
 export type RegisterFormValues = z.input<typeof registerSchema>;
 export type ForgotPasswordFormValues = z.input<typeof forgotPasswordSchema>;
-export type ResetPasswordFormValues = z.input<typeof resetPasswordSchema>;
+export type ResetPasswordFormValues = z.input<typeof resetPasswordFormSchema>;

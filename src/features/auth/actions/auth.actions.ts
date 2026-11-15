@@ -1,4 +1,5 @@
 "use server";
+import { cookies } from "next/headers";
 
 import {
     forgotPasswordSchema,
@@ -6,6 +7,7 @@ import {
     googleRegisterSchema,
     loginSchema,
     registerSchema,
+    resetPasswordFormSchema,
     resetPasswordSchema,
     verifyEmailSchema,
 } from "@/features/auth/schemas/auth.schemas";
@@ -17,10 +19,11 @@ import {
     toResetPasswordRequestDto,
 } from "@/features/auth/mappers/auth-request.mapper";
 import { mapAuthError } from "@/features/auth/mappers/auth-error.mapper";
+import { getAuthLinkToken, removeAuthLink } from "@/features/auth/server/auth-link.server";
 import { authApi } from "@/features/auth/server/auth-api.server";
 import { createSession, deleteSession, getSession } from "@/features/auth/server/session.server";
 import { BackendApiError } from "@/shared/services/backend-client.server";
-import { getAuthenticatedHome } from "@/features/auth/lib/auth-navigation";
+import { eventReturnPath, getAuthenticatedHome } from "@/features/auth/lib/auth-navigation";
 import { mapZodValidationError } from "@/shared/lib/map-zod-validation-error";
 import type { ActionResult } from "@/shared/types/action-result.types";
 
@@ -44,7 +47,9 @@ export async function loginAction(input: unknown): Promise<ActionResult> {
     }
 }
 
-export async function registerAction(input: unknown): Promise<ActionResult> {
+const EVENT_RETURN_COOKIE = "meevent_event_after_verification";
+
+export async function registerAction(input: unknown, continuation?: unknown): Promise<ActionResult> {
     const parsed = registerSchema.safeParse(input);
     if (!parsed.success) {
         return mapZodValidationError(parsed.error);
@@ -60,14 +65,24 @@ export async function registerAction(input: unknown): Promise<ActionResult> {
                   }
                 : undefined
         );
+        const next = eventReturnPath(continuation);
+        const store = await cookies();
+        if (next) {
+            store.set(EVENT_RETURN_COOKIE, next, {
+                httpOnly: true, secure: process.env.NODE_ENV === "production",
+                sameSite: "lax", path: "/", maxAge: 3600,
+            });
+        } else if (store.has(EVENT_RETURN_COOKIE)) {
+            store.delete(EVENT_RETURN_COOKIE);
+        }
         return { success: true, message };
     } catch (error) {
         return mapAuthError(error, "No se pudo crear la cuenta.");
     }
 }
 
-export async function verifyEmailAction(input: unknown): Promise<ActionResult> {
-    const parsed = verifyEmailSchema.safeParse(input);
+export async function verifyEmailAction(requestId: unknown): Promise<ActionResult> {
+    const parsed = verifyEmailSchema.safeParse({ token: await getAuthLinkToken("verify", requestId) });
     if (!parsed.success) {
         return mapZodValidationError(parsed.error);
     }
@@ -75,10 +90,14 @@ export async function verifyEmailAction(input: unknown): Promise<ActionResult> {
     try {
         const response = await authApi.verifyEmail(parsed.data.token);
         const session = await createSession(response.accessToken);
+        await removeAuthLink("verify");
+        const store = await cookies();
+        const next = eventReturnPath(store.get(EVENT_RETURN_COOKIE)?.value);
+        if (store.has(EVENT_RETURN_COOKIE)) store.delete(EVENT_RETURN_COOKIE);
         return {
             success: true,
             message: "Tu correo fue verificado correctamente.",
-            redirectTo: getAuthenticatedHome(session.role),
+            redirectTo: next ?? getAuthenticatedHome(session.role),
         };
     } catch (error) {
         return mapAuthError(error, "No se pudo verificar el correo.");
@@ -99,14 +118,20 @@ export async function forgotPasswordAction(input: unknown): Promise<ActionResult
     }
 }
 
-export async function resetPasswordAction(input: unknown): Promise<ActionResult> {
-    const parsed = resetPasswordSchema.safeParse(input);
+export async function resetPasswordAction(requestId: unknown, input: unknown): Promise<ActionResult> {
+    const form = resetPasswordFormSchema.safeParse(input);
+    if (!form.success) return mapZodValidationError(form.error);
+    const parsed = resetPasswordSchema.safeParse({
+        ...form.data,
+        token: await getAuthLinkToken("reset", requestId),
+    });
     if (!parsed.success) {
         return mapZodValidationError(parsed.error);
     }
 
     try {
         const message = await authApi.resetPassword(toResetPasswordRequestDto(parsed.data));
+        await removeAuthLink("reset");
         return { success: true, message };
     } catch (error) {
         return mapAuthError(error, "No se pudo restablecer la contraseña.");
