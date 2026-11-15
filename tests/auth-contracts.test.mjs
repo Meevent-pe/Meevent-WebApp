@@ -10,6 +10,7 @@ import {
 import {
     organizerOnboardingSchema,
     organizerProfileSchema,
+    latestOrganizerBirthDate,
 } from "../src/features/organizer/schemas/organizer.schemas.ts";
 import { organizerProfileDtoSchema } from "../src/features/organizer/schemas/organizer-api.schemas.ts";
 import {
@@ -17,6 +18,7 @@ import {
     toGoogleLoginRequestDto,
 } from "../src/features/auth/mappers/auth-request.mapper.ts";
 import { toOnboardOrganizerRequestDto } from "../src/features/organizer/mappers/organizer-request.mapper.ts";
+import { registrationHref, registrationJourney } from "../src/features/auth/lib/auth-navigation.ts";
 import { readSessionClaims, isSessionExpired } from "../src/features/auth/lib/session-claims.ts";
 
 const registration = {
@@ -176,6 +178,14 @@ test("profile completion rejects incomplete identity fields", () => {
         );
 });
 test("profile rejects minors, impossible dates and local-only phone numbers", () => {
+    assert.equal(latestOrganizerBirthDate(new Date("2026-11-18T04:59:59Z")), "2008-11-17");
+    assert.equal(latestOrganizerBirthDate(new Date("2026-11-18T05:00:00Z")), "2008-11-18");
+    assert.equal(latestOrganizerBirthDate(new Date("2024-02-29T12:00:00Z")), "2006-02-28");
+    assert.equal(
+        organizerProfileSchema.safeParse({ ...profile, birthDate: latestOrganizerBirthDate() })
+            .success,
+        true
+    );
     for (const birthDate of ["2020-01-01", "1990-02-30", "2100-01-01"])
         assert.equal(organizerProfileSchema.safeParse({ ...profile, birthDate }).success, false);
     assert.equal(
@@ -218,4 +228,22 @@ test("refresh token and old malformed claims cannot create frontend sessions", (
     assert.throws(() => readSessionClaims(token({ ...claims, token_type: "refresh" })));
     assert.throws(() => readSessionClaims(token({ ...claims, auth_methods: undefined })));
     assert.equal(isSessionExpired({ ...readSessionClaims(token(claims)), expiresAt: 1 }), true);
+});
+
+test("registration keeps organizer and event entry points distinct", () => {
+    assert.deepEqual(registrationJourney(undefined), { accountType: "ATTENDEE", next: undefined });
+    assert.deepEqual(registrationJourney("/organizer/onboarding"), {
+        accountType: "ORGANIZER",
+        next: "/organizador/activacion",
+    });
+    assert.equal(
+        registrationHref("/organizador/activacion"),
+        "/registro?next=%2Forganizador%2Factivacion"
+    );
+    const next = "/eventos/prueba/inscripcion?entradas=3%3A1";
+    assert.deepEqual(registrationJourney(next), { accountType: "ATTENDEE", next });
+    assert.deepEqual(registrationJourney("https://example.test/organizador/activacion"), {
+        accountType: "ATTENDEE",
+        next: undefined,
+    });
 });

@@ -6,7 +6,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 const GoogleOAuthContext = createContext(false);
 
 export function GoogleOAuthProvider({ children }: { children: ReactNode }) {
-    const [ready, setReady] = useState(() => typeof window !== "undefined" && !!window.google);
+    const [ready, setReady] = useState(false);
 
     return (
         <GoogleOAuthContext.Provider value={ready}>
@@ -14,7 +14,7 @@ export function GoogleOAuthProvider({ children }: { children: ReactNode }) {
                 id="google-identity-sdk"
                 src="https://accounts.google.com/gsi/client"
                 strategy="afterInteractive"
-                onReady={() => setReady(true)}
+                onReady={() => setReady(Boolean(window.google?.accounts?.id))}
                 onError={() => setReady(false)}
             />
             {children}

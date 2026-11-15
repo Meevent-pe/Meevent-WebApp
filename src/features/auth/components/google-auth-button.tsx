@@ -51,15 +51,15 @@ export function GoogleAuthButton({
 
     useEffect(() => {
         const container = containerRef.current;
-        const google = window.google;
+        const googleIdentity = window.google?.accounts?.id;
 
-        if (!isGoogleReady || !google || !container || !googleClientId) {
+        if (!isGoogleReady || !googleIdentity || !container || !googleClientId) {
             return;
         }
 
         container.replaceChildren();
 
-        google.accounts.id.initialize({
+        googleIdentity.initialize({
             client_id: googleClientId,
             callback: async ({ credential }) => {
                 const { disabled, registration, onCredential, onSuccess, redirectTo } =
@@ -104,7 +104,7 @@ export function GoogleAuthButton({
             if (width === lastWidth) return;
             lastWidth = width;
             container.replaceChildren();
-            google.accounts.id.renderButton(container, {
+            googleIdentity.renderButton(container, {
                 theme: "outline",
                 size: "large",
                 text: "continue_with",
@@ -133,7 +133,7 @@ export function GoogleAuthButton({
         <div className="space-y-3">
             {separator}
             <div
-                className={`relative mx-auto min-h-10 w-full max-w-[400px] ${disabled || isLoading ? "cursor-not-allowed opacity-45" : ""}`}
+                className={`relative mx-auto min-h-10 w-full max-w-[400px] motion-safe:transition-opacity motion-safe:duration-300 ${disabled || isLoading ? "cursor-not-allowed opacity-45" : ""}`}
                 aria-busy={isLoading}
                 aria-disabled={disabled || isLoading}
                 inert={disabled || isLoading}

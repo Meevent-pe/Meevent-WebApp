@@ -22,7 +22,7 @@ const API_TO_FORM_FIELD: Record<string, string> = {
 };
 
 export function mapAuthError(error: unknown, fallbackMessage: string): ActionResult {
-    if (!(error instanceof BackendApiError)) {
+    if (!(error instanceof BackendApiError) || error.status >= 500) {
         return {
             success: false,
             message: fallbackMessage,
@@ -48,7 +48,7 @@ export function mapAuthError(error: unknown, fallbackMessage: string): ActionRes
     return {
         success: false,
         message,
-        code: error.status >= 500 ? "CONNECTION_ERROR" : error.payload.code,
+        code: error.payload.code,
         ...(error.retryAfterSeconds ? { retryAfterSeconds: error.retryAfterSeconds } : {}),
         ...(fieldErrors && Object.keys(fieldErrors).length > 0 ? { fieldErrors } : {}),
         ...(error.payload.traceId ? { traceId: error.payload.traceId } : {}),
