@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { GoogleOAuthProvider } from "@/features/auth/components/google-oauth-provider";
 import { Toaster } from "@/shared/components/ui/sonner";
+import { AttendeeFooter } from "@/shared/components/attendee/attendee-footer";
 
 export const metadata: Metadata = {
     title: {
@@ -18,9 +18,10 @@ export const metadata: Metadata = {
 
 export default function AuthLayout({ children }: Readonly<{ children: ReactNode }>) {
     return (
-        <GoogleOAuthProvider>
+        <div className="max-lg:[&>[data-auth-entry]+[data-attendee-footer]]:hidden">
             {children}
+            <AttendeeFooter />
             <Toaster position="top-center" />
-        </GoogleOAuthProvider>
+        </div>
     );
 }

@@ -11,14 +11,15 @@ export function LoginView({ initialMessage, redirectTo }: LoginViewProps) {
         <AuthPageShell
             heroSrc="/auth/login-hero.png"
             heroAlt="Asistente disfrutando de un concierto"
+            showEventStories
         >
-            <div className="flex min-h-0 w-full flex-1 flex-col gap-8">
-                <header className="flex h-[72px] shrink-0 flex-col items-center justify-center gap-2.5 p-2.5 text-center">
-                    <h1 className="h-10 text-[32px] leading-10 font-medium tracking-[-0.035em]">
-                        Iniciar Sesión
+            <div className="w-full space-y-5 sm:space-y-6">
+                <header className="space-y-1.5 text-center lg:text-left">
+                    <h1 className="text-3xl leading-tight font-bold tracking-[-0.04em] sm:text-4xl">
+                        Iniciar sesión
                     </h1>
-                    <p className="text-sm leading-none">
-                        Inicia sesión en tu cuenta para continuar
+                    <p className="text-sm leading-relaxed text-[#624954]">
+                        Accede a tus entradas y a tu cuenta de Meevent.
                     </p>
                 </header>
 

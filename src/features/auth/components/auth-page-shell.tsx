@@ -2,18 +2,66 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { AuthEventStories } from "./auth-event-stories";
+
 import { AuthBrand } from "@/features/auth/components/auth-brand";
+import type { RegisterFormValues } from "@/features/auth/schemas/auth.schemas";
 
 interface AuthPageShellProps {
     children: ReactNode;
     heroSrc: string;
     heroAlt: string;
     backHref?: string;
+    showEventStories?: boolean;
+    storyAudience?: RegisterFormValues["accountType"];
 }
 
-export function AuthPageShell({ children, heroSrc, heroAlt, backHref = "/" }: AuthPageShellProps) {
+export function AuthPageShell({
+    children,
+    heroSrc,
+    heroAlt,
+    backHref = "/",
+    showEventStories = false,
+    storyAudience,
+}: AuthPageShellProps) {
+    if (showEventStories) {
+        return (
+            <main
+                id="contenido-principal"
+                data-auth-entry
+                tabIndex={-1}
+                className="grid min-h-dvh grid-cols-1 grid-rows-[auto_1fr] bg-[#fbf8f9] text-[#291820] lg:grid-cols-[minmax(0,1fr)_minmax(28rem,42%)]"
+            >
+                <header className="col-start-1 row-start-1 mx-auto w-full max-w-xl px-5 pt-2 sm:px-8 sm:pt-3 lg:col-start-2 lg:pt-7">
+                    <Link
+                        href={backHref}
+                        className="text-meevent-ink inline-flex min-h-10 w-fit items-center gap-1.5 rounded-md text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                        <Image src="/auth/arrow-left.svg" alt="" width={16} height={16} />
+                        Atrás
+                    </Link>
+                </header>
+                <AuthEventStories heroSrc={heroSrc} heroAlt={heroAlt} audience={storyAudience} />
+                <section className="col-start-1 row-start-2 mx-auto flex w-full max-w-xl flex-col justify-center gap-2 px-5 py-2.5 sm:gap-3 sm:px-8 sm:py-4 lg:col-start-2 lg:gap-4 lg:py-8">
+                    <Link
+                        href="/"
+                        aria-label="Meevent, inicio"
+                        className="focus-visible:outline-meevent-ink self-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 lg:self-start"
+                    >
+                        <AuthBrand width={156} />
+                    </Link>
+                    {children}
+                </section>
+            </main>
+        );
+    }
+
     return (
-        <main className="relative min-h-[100svh] overflow-hidden bg-[#fcfcfc] text-black lg:flex">
+        <main
+            id="contenido-principal"
+            tabIndex={-1}
+            className="relative min-h-[100svh] overflow-hidden bg-[#fcfcfc] text-black lg:flex"
+        >
             <div className="relative hidden min-h-[100svh] flex-1 overflow-hidden lg:block">
                 <Image
                     src={heroSrc}

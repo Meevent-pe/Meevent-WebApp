@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { loginAction } from "@/features/auth/actions/auth.actions";
 import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
 import { PasswordInput } from "@/features/auth/components/password-input";
+import { registrationHref } from "@/features/auth/lib/auth-navigation";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas/auth.schemas";
 import { Input } from "@/shared/components/ui/input";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
@@ -20,11 +21,12 @@ import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
 interface LoginFormProps {
     initialMessage?: string;
     redirectTo?: string;
+    compact?: boolean;
 }
 
 const subscribeToHydration = () => () => undefined;
 
-export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
+export function LoginForm({ initialMessage, redirectTo, compact = false }: LoginFormProps) {
     const router = useRouter();
     const isHydrated = useSyncExternalStore(
         subscribeToHydration,
@@ -78,14 +80,8 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
     });
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col">
-            <form
-                method="post"
-                action="/iniciar-sesion"
-                onSubmit={onSubmit}
-                className="flex flex-col"
-                noValidate
-            >
+        <div className="min-w-0">
+            <form method="post" onSubmit={onSubmit} className="flex flex-col" noValidate>
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
                         <label htmlFor="email" className="text-sm leading-none font-medium">
@@ -95,10 +91,9 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
                             id="email"
                             type="email"
                             autoComplete="email"
-                            placeholder="Escribe aquí"
                             aria-invalid={!!errors.email}
                             aria-describedby={errors.email ? "email-error" : undefined}
-                            className="h-12 rounded-xl border-[#e7e7e7] bg-white px-4 text-[15px] leading-5 font-medium text-[#454545] shadow-none placeholder:text-[#454545] focus-visible:border-[#f2405c] focus-visible:ring-[#f2405c]/15"
+                            className="h-11 rounded-lg border-[#ebdfe3] bg-white px-3.5 text-base leading-5 text-[#291820] shadow-none placeholder:text-neutral-500 focus-visible:border-[#f2405c] focus-visible:ring-[#f2405c]/15 sm:text-sm"
                             {...register("email")}
                         />
                         {errors.email ? (
@@ -109,13 +104,13 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
                     </div>
 
                     <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between text-sm leading-none">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-sm leading-tight">
                             <label htmlFor="password" className="font-medium">
                                 Contraseña
                             </label>
                             <Link
                                 href="/recuperar-contrasena"
-                                className="text-[#4b4b4b] underline underline-offset-2"
+                                className="text-meevent-ink text-xs underline-offset-2 hover:underline sm:text-sm"
                             >
                                 ¿Olvidaste tu contraseña?
                             </Link>
@@ -123,10 +118,9 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
                         <PasswordInput
                             id="password"
                             autoComplete="current-password"
-                            placeholder="Escribe aquí"
                             aria-invalid={!!errors.password}
                             aria-describedby={errors.password ? "password-error" : undefined}
-                            className="h-12 rounded-[10px] border-[#e7e7e7] bg-white px-4 pr-12 text-[15px] leading-5 font-medium text-[#454545] shadow-none placeholder:text-[#454545] focus-visible:border-[#f2405c] focus-visible:ring-[#f2405c]/15 aria-invalid:border-[#f2405c] aria-invalid:ring-0"
+                            className="h-11 rounded-lg border-[#ebdfe3] bg-white px-3.5 pr-12 text-base leading-5 text-[#291820] shadow-none placeholder:text-neutral-500 focus-visible:border-[#f2405c] focus-visible:ring-[#f2405c]/15 aria-invalid:border-[#f2405c] aria-invalid:ring-0 sm:text-sm"
                             {...register("password")}
                         />
                         {errors.password?.message ? (
@@ -144,7 +138,7 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
                 <button
                     type="submit"
                     disabled={isSubmitting || !isHydrated}
-                    className="mt-8 flex h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-linear-[188.89deg] from-[#ff3e5d] to-[#ff798e] px-2 text-[15px] leading-5 font-medium text-[#ebf2ff] transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#f2405c]/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                    className="bg-meevent-ink hover:bg-meevent-ink/90 mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:ring-[#f2405c]/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {isSubmitting ? (
                         <>
@@ -161,16 +155,19 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
                 <GoogleAuthButton mode="login" redirectTo={redirectTo} designed />
             </div>
 
-            <p className="mt-auto pt-6 text-center text-sm leading-none text-black">
+            <p className="mt-5 text-center text-sm leading-relaxed text-[#624954]">
                 ¿No tienes una cuenta?{" "}
-                <Link href="/registro" className="text-[#f2405c]">
+                <Link
+                    href={registrationHref(redirectTo)}
+                    className="text-meevent-ink font-semibold underline-offset-2 hover:underline"
+                >
                     Regístrate
                 </Link>
             </p>
 
-            {isSubmitting ? (
+            {isSubmitting && !compact ? (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-white/90 lg:left-auto lg:w-2/5 lg:min-w-[560px]"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-white/90 lg:left-auto lg:w-[42%] lg:min-w-[28rem]"
                     role="status"
                     aria-live="polite"
                 >

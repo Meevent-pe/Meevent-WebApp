@@ -5,33 +5,38 @@ import type { ActionResult } from "@/shared/types/action-result.types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { registerAction } from "@/features/auth/actions/auth.actions";
 import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
 import { PasswordInput } from "@/features/auth/components/password-input";
+import { registrationHref } from "@/features/auth/lib/auth-navigation";
 import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas/auth.schemas";
+import { legalLinks } from "@/features/legal/links";
+import { ConsentCheckbox } from "@/shared/components/forms/consent-checkbox";
 import { Input } from "@/shared/components/ui/input";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/shared/components/ui/select";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
+import { cn } from "@/shared/lib/utils";
 
 interface RegisterFormProps {
     versions: { legal_version: string; organizer_legal_version: string };
+    accountType: RegisterFormValues["accountType"];
+    next?: string;
     onRegistered: (email: string) => void;
     onGoogleRegistered: (redirectTo?: string) => void;
 }
 
 const controlClassName =
-    "h-12 rounded-xl border-[#e7e7e7] bg-white px-4 text-[15px] font-medium text-[#454545] shadow-none placeholder:text-[#454545] focus-visible:border-[#f2405c] focus-visible:ring-[#f2405c]/15";
+    "h-11 rounded-lg border-[#ebdfe3] bg-white px-3.5 text-base text-[#291820] shadow-none placeholder:text-neutral-500 sm:text-sm focus-visible:border-[#f2405c] focus-visible:ring-[#f2405c]/15";
 
-export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: RegisterFormProps) {
+export function RegisterForm({
+    versions,
+    accountType,
+    next,
+    onRegistered,
+    onGoogleRegistered,
+}: RegisterFormProps) {
     const {
         register,
         handleSubmit,
@@ -50,20 +55,20 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
             acceptedLegal: false,
             legalVersion: versions.legal_version,
             organizerLegalVersion: versions.organizer_legal_version,
-            accountType: "ATTENDEE",
+            accountType,
             acceptedOrganizerLegal: false,
         },
     });
 
-    const [acceptedLegal, accountType, acceptedOrganizerLegal] = useWatch({
+    const [acceptedLegal, acceptedOrganizerLegal] = useWatch({
         control,
-        name: ["acceptedLegal", "accountType", "acceptedOrganizerLegal"],
+        name: ["acceptedLegal", "acceptedOrganizerLegal"],
     });
-    const consentsAccepted =
-        acceptedLegal && (accountType !== "ORGANIZER" || acceptedOrganizerLegal);
+    const acceptsOrganizerTerms = accountType === "ORGANIZER";
+    const consentsAccepted = acceptedLegal && (!acceptsOrganizerTerms || acceptedOrganizerLegal);
 
     const onSubmit = handleSubmit(async (values) => {
-        const actionResult: ActionResult = await registerAction(values).catch(() => ({
+        const actionResult: ActionResult = await registerAction(values, next).catch(() => ({
             success: false,
             message: "No se pudo crear la cuenta. Intenta nuevamente.",
             code: "CONNECTION_ERROR",
@@ -83,17 +88,19 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
         message ? <p className="text-xs leading-3 text-[#ff2e2e]">{message}</p> : null;
 
     return (
-        <div className="flex flex-1 flex-col">
-            <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-                <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 sm:gap-x-4">
-                    <div className="space-y-2 sm:col-span-2">
-                        <label htmlFor="fullName" className="text-sm font-medium">
+        <div className="min-w-0">
+            <form onSubmit={onSubmit} className="flex flex-col gap-2.5 sm:gap-4" noValidate>
+                <div className="grid grid-cols-1 gap-x-3 gap-y-2 min-[360px]:grid-cols-2 sm:gap-x-4 sm:gap-y-4">
+                    <div className="space-y-1 min-[360px]:col-span-2 sm:col-span-1 sm:space-y-1.5">
+                        <label
+                            htmlFor="fullName"
+                            className="block text-[13px] leading-5 font-medium sm:text-sm"
+                        >
                             Nombre
                         </label>
                         <Input
                             id="fullName"
                             autoComplete="name"
-                            placeholder="Escribe aquí"
                             className={controlClassName}
                             aria-invalid={!!errors.fullName}
                             {...register("fullName")}
@@ -101,15 +108,17 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
                         {fieldError(errors.fullName?.message)}
                     </div>
 
-                    <div className="space-y-2">
-                        <label htmlFor="registerEmail" className="text-sm font-medium">
+                    <div className="space-y-1 min-[360px]:col-span-2 sm:col-span-1 sm:space-y-1.5">
+                        <label
+                            htmlFor="registerEmail"
+                            className="block text-[13px] leading-5 font-medium sm:text-sm"
+                        >
                             Correo
                         </label>
                         <Input
                             id="registerEmail"
                             type="email"
                             autoComplete="email"
-                            placeholder="Escribe aquí"
                             className={controlClassName}
                             aria-invalid={!!errors.email}
                             {...register("email")}
@@ -117,40 +126,16 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
                         {fieldError(errors.email?.message)}
                     </div>
 
-                    <div className="min-w-0 space-y-2">
-                        <label htmlFor="accountType" className="text-sm font-medium">
-                            Tipo de cuenta
-                        </label>
-                        <Controller
-                            name="accountType"
-                            control={control}
-                            render={({ field }) => (
-                                <Select value={field.value} onValueChange={field.onChange}>
-                                    <SelectTrigger
-                                        id="accountType"
-                                        aria-invalid={!!errors.accountType}
-                                        className={`${controlClassName} border transition-colors hover:border-[#f7a4b1] focus-visible:border-[#f2405c] focus-visible:ring-3 focus-visible:ring-[#f2405c]/15 aria-invalid:border-[#f2405c]`}
-                                    >
-                                        <SelectValue placeholder="Selecciona un tipo de cuenta" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="ATTENDEE">Asistente</SelectItem>
-                                        <SelectItem value="ORGANIZER">Organizador</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            )}
-                        />
-                        {fieldError(errors.accountType?.message)}
-                    </div>
-
-                    <div className="space-y-2">
-                        <label htmlFor="registerPassword" className="text-sm font-medium">
+                    <div className="space-y-1 sm:space-y-1.5">
+                        <label
+                            htmlFor="registerPassword"
+                            className="block text-[13px] leading-5 font-medium sm:text-sm"
+                        >
                             Contraseña
                         </label>
                         <PasswordInput
                             id="registerPassword"
                             autoComplete="new-password"
-                            placeholder="Escribe aquí"
                             className={`${controlClassName} pr-12`}
                             aria-invalid={!!errors.password}
                             {...register("password")}
@@ -158,14 +143,16 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
                         {fieldError(errors.password?.message)}
                     </div>
 
-                    <div className="space-y-2">
-                        <label htmlFor="confirmPassword" className="text-sm font-medium">
+                    <div className="space-y-1 sm:space-y-1.5">
+                        <label
+                            htmlFor="confirmPassword"
+                            className="block text-[13px] leading-5 font-medium sm:text-sm"
+                        >
                             Verificar contraseña
                         </label>
                         <PasswordInput
                             id="confirmPassword"
                             autoComplete="new-password"
-                            placeholder="Escribe aquí"
                             className={`${controlClassName} pr-12`}
                             aria-invalid={!!errors.confirmPassword}
                             {...register("confirmPassword")}
@@ -174,53 +161,67 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
                     </div>
                 </div>
 
-                <div className="space-y-2">
-                    <label className="flex items-start gap-2 text-sm leading-5">
-                        <input
-                            type="checkbox"
-                            className="mt-0.5 size-5 shrink-0 accent-[#f2405c]"
-                            {...register("acceptedLegal")}
-                        />
-                        <span>
-                            Acepto los{" "}
-                            <Link
-                                href="/terminos-y-condiciones"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-[#f2405c] underline underline-offset-2"
-                            >
-                                Términos y Condiciones
-                            </Link>{" "}
-                            (versión {versions.legal_version}) y declaro haber leído la Política de
-                            Privacidad.
-                        </span>
-                    </label>
-                    {fieldError(errors.acceptedLegal?.message)}
-                    {accountType === "ORGANIZER" && (
-                        <>
-                            <label className="flex items-start gap-2 text-sm leading-5">
-                                <input
-                                    type="checkbox"
-                                    className="mt-0.5 size-5 shrink-0 accent-[#f2405c]"
-                                    {...register("acceptedOrganizerLegal")}
-                                />
-                                <span>
-                                    Acepto las{" "}
-                                    <Link
-                                        href="/terminos-y-condiciones#organizadores"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-[#f2405c] underline underline-offset-2"
-                                    >
-                                        condiciones de organizador
-                                    </Link>{" "}
-                                    (versión {versions.organizer_legal_version}).
+                <div className="space-y-1 sm:space-y-1.5">
+                    <ConsentCheckbox
+                        id="acceptedLegal"
+                        animated
+                        {...register("acceptedLegal")}
+                        error={errors.acceptedLegal?.message}
+                        label={
+                            <>
+                                Acepto los{" "}
+                                <Link
+                                    href={legalLinks.general.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[#f2405c] underline underline-offset-2"
+                                >
+                                    Términos y Condiciones
+                                </Link>{" "}
+                                <span className="hidden sm:inline">
+                                    (versión {versions.legal_version}){" "}
                                 </span>
-                            </label>
-                            {fieldError(errors.acceptedOrganizerLegal?.message)}
+                                y declaro haber leído la{" "}
+                                <Link
+                                    href={legalLinks.privacidad.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[#f2405c] underline underline-offset-2"
+                                >
+                                    Política de Privacidad
+                                </Link>
+                                .
+                            </>
+                        }
+                    />
+                    {acceptsOrganizerTerms && (
+                        <>
+                            <ConsentCheckbox
+                                id="acceptedOrganizerLegal"
+                                animated
+                                {...register("acceptedOrganizerLegal")}
+                                error={errors.acceptedOrganizerLegal?.message}
+                                label={
+                                    <>
+                                        Acepto las{" "}
+                                        <Link
+                                            href={legalLinks.organizadores.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-[#f2405c] underline underline-offset-2"
+                                        >
+                                            condiciones de organizador
+                                        </Link>
+                                        <span className="hidden sm:inline">
+                                            {" "}
+                                            (versión {versions.organizer_legal_version})
+                                        </span>
+                                        .
+                                    </>
+                                }
+                            />
                             <p className="text-xs leading-5 text-neutral-500">
-                                Podrás entrar al dashboard al activar tu cuenta. Para crear eventos
-                                completarás tu perfil y deberás tener 18 años o más.
+                                Debes tener 18 años o más para publicar.
                             </p>
                         </>
                     )}
@@ -229,7 +230,7 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
                 <button
                     type="submit"
                     disabled={isSubmitting || !consentsAccepted}
-                    className="flex h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-linear-[187deg] from-[#ff3e5d] to-[#ff798e] px-4 text-[15px] font-medium text-[#ebf2ff] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
+                    className="bg-meevent-ink enabled:hover:bg-meevent-ink/90 flex h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white transition-colors duration-300 disabled:cursor-not-allowed disabled:bg-[#eadde2] disabled:text-[#624954] motion-reduce:transition-none"
                 >
                     {isSubmitting ? (
                         <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
@@ -252,20 +253,53 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
                     disabled={isSubmitting || !consentsAccepted}
                     onSuccess={onGoogleRegistered}
                 />
-                {!consentsAccepted ? (
-                    <p className="mt-2 text-center text-xs text-neutral-500">
-                        Acepta los términos y declara haber leído la política para continuar con
-                        Google.
-                    </p>
-                ) : null}
+                <div
+                    aria-hidden={consentsAccepted}
+                    className={cn(
+                        "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-300",
+                        consentsAccepted
+                            ? "grid-rows-[0fr] opacity-0"
+                            : "grid-rows-[1fr] opacity-100"
+                    )}
+                >
+                    <div className="min-h-0 overflow-hidden">
+                        <p className="pt-2 text-center text-xs leading-relaxed text-neutral-600">
+                            {acceptedLegal && acceptsOrganizerTerms
+                                ? "Acepta las condiciones de organizador para continuar con Google."
+                                : "Confirma las condiciones para continuar con Google."}
+                        </p>
+                    </div>
+                </div>
             </div>
 
-            <p className="mt-auto pt-4 text-center text-sm">
-                ¿Ya tienes una cuenta?{" "}
-                <Link href="/iniciar-sesion" className="text-[#f2405c] underline underline-offset-2">
-                    Iniciar sesión
-                </Link>
-            </p>
+            <div className="mt-2.5 space-y-1 text-center text-[13px] leading-5 text-[#624954] sm:mt-4 sm:text-sm sm:leading-relaxed">
+                <p>
+                    ¿Ya tienes una cuenta?{" "}
+                    <Link
+                        href={
+                            next
+                                ? `/iniciar-sesion?${new URLSearchParams({ next })}`
+                                : "/iniciar-sesion"
+                        }
+                        className="text-meevent-ink font-medium underline underline-offset-2"
+                    >
+                        Iniciar sesión
+                    </Link>
+                </p>
+                <p>
+                    {acceptsOrganizerTerms ? "¿No eres organizador?" : "¿Eres organizador?"}{" "}
+                    <Link
+                        href={registrationHref(
+                            acceptsOrganizerTerms ? undefined : "/organizador/activacion"
+                        )}
+                        className="text-meevent-ink font-medium underline underline-offset-2"
+                    >
+                        {acceptsOrganizerTerms
+                            ? "Crea una cuenta como asistente"
+                            : "Crea tu cuenta como organizador"}
+                    </Link>
+                </p>
+            </div>
         </div>
     );
 }

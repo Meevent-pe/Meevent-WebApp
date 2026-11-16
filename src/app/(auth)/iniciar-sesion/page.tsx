@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GoogleOAuthProvider } from "@/features/auth/components/google-oauth-provider";
 
 import { LoginView } from "@/features/auth/components/login-view";
 import { journeyReturnPath } from "@/features/auth/lib/auth-navigation";
@@ -23,5 +24,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             ? "Tu contraseña fue actualizada. Ya puedes iniciar sesión."
             : undefined;
 
-    return <LoginView initialMessage={initialMessage} redirectTo={redirectTo} />;
+    return (
+        <GoogleOAuthProvider>
+            <LoginView initialMessage={initialMessage} redirectTo={redirectTo} />
+        </GoogleOAuthProvider>
+    );
 }

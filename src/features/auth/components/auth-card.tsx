@@ -6,14 +6,15 @@ export function AuthCard({
     title,
     description,
     children,
+    animatedBackground,
 }: {
     title: string;
     description: string;
     children: ReactNode;
-    wide?: boolean;
+    animatedBackground?: boolean;
 }) {
     return (
-        <AuthStateLayout title={title}>
+        <AuthStateLayout title={title} animatedBackground={animatedBackground}>
             <p className="text-center text-sm leading-6">{description}</p>
             <div className="meevent-account-ui w-full text-left">{children}</div>
         </AuthStateLayout>

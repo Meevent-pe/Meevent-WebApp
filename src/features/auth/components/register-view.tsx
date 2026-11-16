@@ -6,12 +6,18 @@ import { useState } from "react";
 import { AuthPageShell } from "@/features/auth/components/auth-page-shell";
 import { AuthWelcomeView } from "@/features/auth/components/auth-welcome-view";
 import { RegisterForm } from "@/features/auth/components/register-form";
+import { eventReturnPath } from "@/features/auth/lib/auth-navigation";
+import type { RegisterFormValues } from "@/features/auth/schemas/auth.schemas";
 import { ResendVerificationForm } from "@/features/auth/components/resend-verification-form";
 
 export function RegisterView({
     versions,
+    accountType,
+    next,
 }: {
     versions: { legal_version: string; organizer_legal_version: string };
+    accountType: RegisterFormValues["accountType"];
+    next?: string;
 }) {
     const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
     const [googleRegistration, setGoogleRegistration] = useState<{
@@ -24,6 +30,8 @@ export function RegisterView({
 
     return (
         <AuthPageShell
+            showEventStories={!registeredEmail}
+            storyAudience={accountType}
             heroSrc={registeredEmail ? "/auth/verification-hero.png" : "/auth/register-hero.png"}
             heroAlt={
                 registeredEmail
@@ -61,17 +69,27 @@ export function RegisterView({
                     </div>
                 </div>
             ) : (
-                <div className="flex flex-1 flex-col justify-center gap-4 py-2">
-                    <header className="text-center">
-                        <h1 className="text-[32px] leading-10 font-medium">Crea tu cuenta</h1>
-                        <p className="mt-1 text-sm">
-                            Completa tus datos y verifica tu correo para activar la cuenta
+                <div className="w-full space-y-3 sm:space-y-6">
+                    <header className="space-y-1 text-center sm:space-y-1.5 lg:text-left">
+                        <h1 className="text-[1.625rem] leading-tight font-bold tracking-[-0.04em] lg:text-4xl">
+                            {accountType === "ORGANIZER"
+                                ? "Cuenta de organizador"
+                                : "Crea tu cuenta"}
+                        </h1>
+                        <p className="text-[13px] leading-5 text-[#624954] lg:text-sm">
+                            Completa tus datos y verifica tu correo.
                         </p>
                     </header>
                     <RegisterForm
                         versions={versions}
+                        accountType={accountType}
+                        next={next}
                         onRegistered={setRegisteredEmail}
-                        onGoogleRegistered={(redirectTo) => setGoogleRegistration({ redirectTo })}
+                        onGoogleRegistered={(redirectTo) =>
+                            setGoogleRegistration({
+                                redirectTo: eventReturnPath(next) ?? redirectTo,
+                            })
+                        }
                     />
                 </div>
             )}
