@@ -126,6 +126,12 @@ test("identity review parses proposal separately from approved profile", () => {
     });
     assert.equal(review.proposedIdentity.displayName, "Proposed");
     assert.equal(review.canSubmit, false);
+    assert.equal(review.canEditIdentity, false);
+    assert.equal(
+        organizerReviewDtoSchema.parse({ ...review, status: "APPROVED", canEditIdentity: true })
+            .canEditIdentity,
+        true
+    );
 });
 test("ticket price remains integer cents and respects API limits", () => {
     assert.equal(ticketInputSchema.parse(ticket).priceCents, 2550);

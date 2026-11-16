@@ -22,6 +22,7 @@ export const organizerReviewDtoSchema = z.object({
     status: z.enum(["NOT_SUBMITTED", "PENDING", "APPROVED", "REJECTED", "REVOKED"]),
     reason: z.string().nullable(),
     nextUpdateAllowedAt: z.string().nullable(),
+    canEditIdentity: z.boolean().optional(),
     canSubmit: z.boolean(),
     proposedIdentity: z.object({
         legalName: z.string().nullable(),
@@ -32,5 +33,9 @@ export const organizerReviewDtoSchema = z.object({
         birthDate: z.string().nullable(),
         organizerLegalVersion: z.string().nullable(),
     }),
-});
+}).transform((review) => ({
+    ...review,
+    canEditIdentity:
+        review.canEditIdentity ?? (review.status !== "APPROVED" && review.status !== "PENDING"),
+}));
 export type OrganizerReviewDto = z.infer<typeof organizerReviewDtoSchema>;

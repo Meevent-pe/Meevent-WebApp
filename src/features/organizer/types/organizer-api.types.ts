@@ -4,11 +4,11 @@ export interface OnboardOrganizerRequestDto {
 }
 
 export interface UpdateOrganizerProfileDto {
-    legalName: string;
-    displayName: string;
-    dni: string;
-    birthDate: string;
-    contactPhone: string;
+    legalName?: string;
+    displayName?: string;
+    dni?: string;
+    birthDate?: string;
+    contactPhone?: string;
     ruc?: string;
-    bio: string;
+    bio?: string;
 }

@@ -22,6 +22,11 @@ export function OrganizerReview({ review }: { review: OrganizerReviewDto }) {
             {review.status === "PENDING" && (
                 <p className="text-sm">Tu identidad está en revisión y no se puede editar.</p>
             )}
+            {!review.canEditIdentity && review.status !== "PENDING" && (
+                <p className="text-sm">
+                    Tus datos de identidad están bloqueados hasta que puedas solicitar una nueva revisión.
+                </p>
+            )}
             {review.nextUpdateAllowedAt && (
                 <p className="text-sm">
                     Fecha de referencia para nuevas solicitudes:{" "}

@@ -52,7 +52,7 @@ export async function onboardOrganizerAction(input: unknown): Promise<ActionResu
 }
 
 export async function updateOrganizerProfileAction(input: unknown): Promise<ActionResult> {
-    const parsed = organizerProfileSchema.safeParse(input);
+    const parsed = organizerProfileSchema.partial().safeParse(input);
     if (!parsed.success) return mapZodValidationError(parsed.error);
     const session = await getSession();
     if (!session || session.role !== "ORGANIZER")
@@ -65,8 +65,9 @@ export async function updateOrganizerProfileAction(input: unknown): Promise<Acti
         revalidatePath("/organizer", "layout");
         return {
             success: true,
-            message:
-                "Propuesta guardada. Los datos sujetos a revisión no sustituyen tu identidad vigente hasta la aprobación de Meevent.",
+            message: Object.keys(parsed.data).some((field) => field !== "bio")
+                ? "Propuesta guardada. Envía tus datos a revisión cuando estén listos."
+                : "Descripción actualizada.",
         };
     } catch (error) {
         return mapOrganizerError(error, "No se pudo actualizar el perfil.");

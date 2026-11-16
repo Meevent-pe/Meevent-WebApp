@@ -37,13 +37,17 @@ export function OrganizerProfileForm({
 }) {
     const [result, setResult] = useState<ActionResult>();
     const router = useRouter();
+    const { canEditIdentity } = review;
     const {
         register,
         handleSubmit,
         setError,
         formState: { errors, isSubmitting },
     } = useForm<z.input<typeof organizerProfileSchema>>({
-        resolver: zodResolver(organizerProfileSchema),
+        resolver: (values, context, options) =>
+            canEditIdentity
+                ? zodResolver(organizerProfileSchema)(values, context, options)
+                : { values, errors: {} },
         defaultValues: {
             legalName: review.proposedIdentity.legalName ?? "",
             displayName: review.proposedIdentity.displayName ?? "",
@@ -62,7 +66,9 @@ export function OrganizerProfileForm({
                 onSubmit={handleSubmit(async (values) => {
                     setResult(undefined);
                     try {
-                        const response = await updateOrganizerProfileAction(values);
+                        const response = await updateOrganizerProfileAction(
+                            canEditIdentity ? values : { bio: values.bio }
+                        );
                         setResult(response);
                         if (!response.success)
                             applyActionFieldErrors(response.fieldErrors, setError);
@@ -77,7 +83,7 @@ export function OrganizerProfileForm({
             >
                 <fieldset
                     disabled={isSubmitting || review.status === "PENDING"}
-                    className="space-y-6"
+                    className="space-y-6 [&_input:read-only]:cursor-default [&_input:read-only]:bg-neutral-50"
                 >
                     <AccountSection
                         title="Tu organización"
@@ -92,6 +98,7 @@ export function OrganizerProfileForm({
                             >
                                 <Input
                                     id="legalName"
+                                    readOnly={!canEditIdentity}
                                     autoComplete="name"
                                     maxLength={150}
                                     placeholder="Nombre completo o razón social"
@@ -110,6 +117,7 @@ export function OrganizerProfileForm({
                             >
                                 <Input
                                     id="displayName"
+                                    readOnly={!canEditIdentity}
                                     maxLength={120}
                                     placeholder="Nombre de tu organización"
                                     aria-invalid={!!errors.displayName}
@@ -147,6 +155,7 @@ export function OrganizerProfileForm({
                             <FormField id="dni" label="DNI" error={errors.dni?.message}>
                                 <Input
                                     id="dni"
+                                    readOnly={!canEditIdentity}
                                     inputMode="numeric"
                                     maxLength={8}
                                     placeholder="8 dígitos"
@@ -163,6 +172,7 @@ export function OrganizerProfileForm({
                             >
                                 <Input
                                     id="birthDate"
+                                    readOnly={!canEditIdentity}
                                     type="date"
                                     autoComplete="bday"
                                     aria-invalid={!!errors.birthDate}
@@ -180,6 +190,7 @@ export function OrganizerProfileForm({
                             >
                                 <Input
                                     id="contactPhone"
+                                    readOnly={!canEditIdentity}
                                     type="tel"
                                     autoComplete="tel"
                                     placeholder="+51912345678"
@@ -205,6 +216,7 @@ export function OrganizerProfileForm({
                             >
                                 <Input
                                     id="ruc"
+                                    readOnly={!canEditIdentity}
                                     inputMode="numeric"
                                     maxLength={11}
                                     placeholder="11 dígitos"
