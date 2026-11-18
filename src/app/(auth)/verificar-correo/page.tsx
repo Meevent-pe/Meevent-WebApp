@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAuthLinkToken } from "@/features/auth/server/auth-link.server";
 
 import { VerifyEmailView } from "@/features/auth/components/verify-email-view";
 
@@ -8,12 +9,13 @@ export const metadata: Metadata = {
 
 interface VerifyEmailPageProps {
     searchParams: Promise<{
-        token?: string;
+        solicitud?: string;
     }>;
 }
 
 export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageProps) {
-    const { token } = await searchParams;
+    const { solicitud } = await searchParams;
+    const requestId = (await getAuthLinkToken("verify", solicitud)) ? solicitud : undefined;
 
-    return <VerifyEmailView token={token} />;
+    return <VerifyEmailView key={requestId} requestId={requestId} />;
 }

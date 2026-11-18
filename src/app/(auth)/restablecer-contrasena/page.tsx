@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAuthLinkToken } from "@/features/auth/server/auth-link.server";
 
 import { ShieldCheck } from "lucide-react";
 import { AuthPageShell } from "@/features/auth/components/auth-page-shell";
@@ -9,11 +10,12 @@ export const metadata: Metadata = {
 };
 
 interface ResetPasswordPageProps {
-    searchParams: Promise<{ token?: string }>;
+    searchParams: Promise<{ solicitud?: string }>;
 }
 
 export default async function ResetPasswordPage({ searchParams }: ResetPasswordPageProps) {
-    const { token } = await searchParams;
+    const { solicitud } = await searchParams;
+    const requestId = (await getAuthLinkToken("reset", solicitud)) ? solicitud : undefined;
 
     return (
         <AuthPageShell
@@ -33,7 +35,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
                 <p className="text-center text-base leading-6">
                     Ingresa tu nueva contraseña para completar el proceso de restablecimiento.
                 </p>
-                <ResetPasswordForm token={token} />
+                <ResetPasswordForm requestId={requestId} />
             </div>
         </AuthPageShell>
     );

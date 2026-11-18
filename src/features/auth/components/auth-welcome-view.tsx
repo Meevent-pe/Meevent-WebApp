@@ -10,7 +10,7 @@ interface AuthWelcomeViewProps {
 
 export function AuthWelcomeView({ redirectTo }: AuthWelcomeViewProps) {
     return (
-        <main className="relative min-h-[100svh] overflow-x-hidden overflow-y-auto bg-white px-4 py-8 text-[#1a1c1e] sm:px-6 sm:py-10 lg:flex lg:items-center">
+        <main id="contenido-principal" tabIndex={-1} className="relative min-h-[100svh] overflow-x-hidden overflow-y-auto bg-white px-4 py-8 text-[#1a1c1e] sm:px-6 sm:py-10 lg:flex lg:items-center">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-[rgba(184,10,55,0.05)] to-transparent" />
             <div className="pointer-events-none absolute -top-24 left-[-7rem] size-96 rounded-full bg-[rgba(253,140,157,0.18)] blur-3xl" />
             <div className="pointer-events-none absolute -right-40 -bottom-40 size-[36rem] rounded-full bg-[rgba(253,140,157,0.16)] blur-3xl" />

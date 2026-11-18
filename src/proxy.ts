@@ -1,7 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { SESSION_COOKIE_NAME } from "@/features/auth/constants/auth-cookies";
-import { getAuthenticatedHome, journeyReturnPath } from "@/features/auth/lib/auth-navigation";
+import { authLinkCookie, authLinkIdSchema, authLinkPaths } from "@/features/auth/lib/auth-link";
+import { SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "@/features/auth/constants/auth-cookies";
+import {
+    EVENT_RETURN_PATH_HEADER,
+    eventReturnPath,
+    getAuthenticatedHome,
+    journeyReturnPath,
+} from "@/features/auth/lib/auth-navigation";
 import { accountApi } from "@/features/auth/server/account-api.server";
 import { BackendApiError } from "@/shared/services/backend-client.server";
 import {
@@ -33,7 +39,7 @@ function clearInvalidSession(
     session: SessionClaims | null
 ) {
     if (request.cookies.has(SESSION_COOKIE_NAME) && !session) {
-        response.cookies.delete(SESSION_COOKIE_NAME);
+        response.cookies.set(SESSION_COOKIE_NAME, "", { ...SESSION_COOKIE_OPTIONS, maxAge: 0 });
     }
 
     return response;
@@ -41,6 +47,48 @@ function clearInvalidSession(
 
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
+    if (pathname === "/mockServiceWorker.js" && process.env.NODE_ENV === "production") {
+        return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
+
+    const authLink =
+        pathname === authLinkPaths.reset || pathname === "/reset-password"
+            ? "reset"
+            : pathname === authLinkPaths.verify || pathname === "/verify-email"
+              ? "verify"
+              : null;
+    if (authLink && request.method === "GET" && request.nextUrl.searchParams.has("token")) {
+        const url = request.nextUrl.clone();
+        url.pathname = authLinkPaths[authLink];
+        const values = url.searchParams.getAll("token");
+        const token = authLinkIdSchema.safeParse(values.length === 1 ? values[0] : undefined);
+        url.search = "";
+        const requestId = crypto.randomUUID();
+        if (token.success) url.searchParams.set("solicitud", requestId);
+        const response = NextResponse.redirect(url, 303);
+        response.headers.set("Cache-Control", "private, no-store");
+        response.headers.set("Referrer-Policy", "no-referrer");
+        if (token.success) {
+            response.cookies.set({
+                ...authLinkCookie(authLink),
+                value: [requestId, token.data].join("."),
+                maxAge: 1800,
+            });
+        }
+        return response;
+    }
+    if (authLink && pathname !== authLinkPaths[authLink]) {
+        const url = request.nextUrl.clone();
+        url.pathname = authLinkPaths[authLink];
+        return NextResponse.redirect(url, 307);
+    }
+    if (pathname.startsWith("/eventos/")) {
+        const headers = new Headers(request.headers);
+        headers.delete(EVENT_RETURN_PATH_HEADER);
+        const next = eventReturnPath(pathname);
+        if (next) headers.set(EVENT_RETURN_PATH_HEADER, next);
+        return NextResponse.next({ request: { headers } });
+    }
     const session = readSession(request);
 
     if (GUEST_ROUTES.has(pathname)) {
@@ -52,7 +100,7 @@ export async function proxy(request: NextRequest) {
             } catch (error) {
                 const response = NextResponse.next();
                 if (error instanceof BackendApiError && error.status === 401)
-                    response.cookies.delete(SESSION_COOKIE_NAME);
+                    response.cookies.set(SESSION_COOKIE_NAME, "", { ...SESSION_COOKIE_OPTIONS, maxAge: 0 });
                 return response;
             }
         }
@@ -69,7 +117,7 @@ export async function proxy(request: NextRequest) {
         return clearInvalidSession(response, request, session);
     }
 
-    if (pathname === "/cuenta/ajustes" && !session) {
+    if (pathname.startsWith("/cuenta/") && !session) {
         const loginUrl = new URL("/iniciar-sesion", request.url);
         loginUrl.searchParams.set("next", pathname);
         return clearInvalidSession(NextResponse.redirect(loginUrl), request, session);
@@ -113,7 +161,13 @@ export const config = {
         "/iniciar-sesion",
         "/registro",
         "/recuperar-contrasena",
-        "/cuenta/ajustes",
+        "/restablecer-contrasena",
+        "/verificar-correo",
+        "/reset-password",
+        "/verify-email",
+        "/mockServiceWorker.js",
+        "/cuenta/:path*",
         "/organizador/:path*",
+        "/eventos/:path*",
     ],
 };

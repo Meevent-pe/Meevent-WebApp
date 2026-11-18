@@ -17,23 +17,22 @@ type VerificationState =
     | { status: "connection-error" };
 
 interface VerifyEmailViewProps {
-    token?: string;
+    requestId?: string;
 }
 
-export function VerifyEmailView({ token }: VerifyEmailViewProps) {
+export function VerifyEmailView({ requestId }: VerifyEmailViewProps) {
     const started = useRef(false);
     const [attempt, setAttempt] = useState(0);
     const [state, setState] = useState<VerificationState>(
-        token ? { status: "loading" } : { status: "invalid" }
+        requestId ? { status: "loading" } : { status: "invalid" }
     );
 
     useEffect(() => {
-        if (!token || started.current) return;
+        if (!requestId || started.current) return;
 
         started.current = true;
-        void verifyEmailAction({ token })
+        void verifyEmailAction(requestId)
             .then((result) => {
-                window.history.replaceState({}, "", "/verificar-correo");
                 if (result.success) {
                     setState({ status: "success", redirectTo: result.redirectTo });
                     return;
@@ -46,14 +45,13 @@ export function VerifyEmailView({ token }: VerifyEmailViewProps) {
                 );
             })
             .catch(() => {
-                window.history.replaceState({}, "", "/verificar-correo");
                 setState({ status: "connection-error" });
             });
-    }, [token, attempt]);
+    }, [requestId, attempt]);
 
     if (state.status === "loading") {
         return (
-            <main className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-white px-4 py-10 text-[#1a1c1e]">
+            <main id="contenido-principal" tabIndex={-1} className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-white px-4 py-10 text-[#1a1c1e]">
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-[rgba(184,10,55,0.05)] to-transparent" />
                 <div className="pointer-events-none absolute -top-32 right-[-10rem] size-[34rem] rounded-full bg-[rgba(253,140,157,0.18)] blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-56 left-[-12rem] size-[32rem] rounded-full bg-[rgba(253,140,157,0.16)] blur-3xl" />

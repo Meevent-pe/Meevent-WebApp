@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { resetPasswordAction } from "@/features/auth/actions/auth.actions";
 import { PasswordInput } from "@/features/auth/components/password-input";
 import {
-    resetPasswordSchema,
+    resetPasswordFormSchema,
     type ResetPasswordFormValues,
 } from "@/features/auth/schemas/auth.schemas";
 import { FormAlert } from "@/shared/components/forms/form-alert";
@@ -17,7 +17,7 @@ import { FormField } from "@/shared/components/forms/form-field";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
 import type { ActionResult } from "@/shared/types/action-result.types";
 
-export function ResetPasswordForm({ token }: { token?: string }) {
+export function ResetPasswordForm({ requestId }: { requestId?: string }) {
     const router = useRouter();
     const [result, setResult] = useState<ActionResult | null>(null);
     const {
@@ -26,15 +26,14 @@ export function ResetPasswordForm({ token }: { token?: string }) {
         setError,
         formState: { errors, isSubmitting },
     } = useForm<ResetPasswordFormValues>({
-        resolver: zodResolver(resetPasswordSchema),
+        resolver: zodResolver(resetPasswordFormSchema),
         defaultValues: {
-            token: token ?? "",
             password: "",
             confirmPassword: "",
         },
     });
 
-    if (!token) {
+    if (!requestId) {
         return (
             <div className="space-y-5">
                 <FormAlert type="error" message="El enlace no contiene un token de recuperación." />
@@ -54,7 +53,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
         setResult(null);
         let actionResult: ActionResult;
         try {
-            actionResult = await resetPasswordAction(values);
+            actionResult = await resetPasswordAction(requestId, values);
         } catch {
             setResult({
                 success: false,
@@ -73,10 +72,8 @@ export function ResetPasswordForm({ token }: { token?: string }) {
     });
 
     return (
-        <form onSubmit={onSubmit} className="w-full space-y-5" noValidate>
+        <form method="post" onSubmit={onSubmit} className="w-full space-y-5" noValidate>
             <fieldset disabled={isSubmitting} className="space-y-5">
-                <input type="hidden" {...register("token")} />
-
                 <FormField
                     id="newPassword"
                     label="Nueva contraseña"
