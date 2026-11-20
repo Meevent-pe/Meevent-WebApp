@@ -29,6 +29,7 @@ export async function accountPasswordAction(input: unknown): Promise<ActionResul
         });
         await createSession(response.accessToken);
         revalidatePath("/cuenta/ajustes");
+        if (session.role === "ORGANIZER") revalidatePath("/organizador/ajustes");
         return {
             success: true,
             message: "Contraseña guardada. Las sesiones anteriores quedaron revocadas.",
@@ -50,6 +51,7 @@ export async function linkGoogleAction(input: unknown): Promise<ActionResult> {
         });
         await createSession(response.accessToken);
         revalidatePath("/cuenta/ajustes");
+        if (session.role === "ORGANIZER") revalidatePath("/organizador/ajustes");
         return {
             success: true,
             message:
