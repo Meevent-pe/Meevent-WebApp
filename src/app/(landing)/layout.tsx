@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
-import { GoogleAnalytics } from "@next/third-parties/google";
 
 import { Toaster } from "@/shared/components/ui/sonner";
-import { ClarityAnalytics } from "./_components/ClarityAnalytics";
+import { AttendeeFooter } from "@/shared/components/attendee/attendee-footer";
 
 export const metadata: Metadata = {
     title: "Meevent – Descubre eventos confiables en Perú",
     description:
-        "Encuentra los mejores planes con reseñas reales y un ranking de organizadores que no miente. No vuelvas a desperdiciar un fin de semana en un mal evento.",
+        "Descubre próximos eventos en Perú, explora por categoría o ciudad y encuentra tus entradas.",
     metadataBase: new URL("https://www.meevent.com.pe"),
     openGraph: {
         title: "Meevent – Descubre eventos confiables en Perú",
         description:
-            "Encuentra los mejores planes con reseñas reales y un ranking de organizadores que no miente.",
+            "Descubre próximos eventos en Perú, explora por categoría o ciudad y encuentra tus entradas.",
         url: "https://www.meevent.com.pe",
         siteName: "Meevent",
         images: [
@@ -30,7 +29,7 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "Meevent – Descubre eventos confiables en Perú",
         description:
-            "Encuentra los mejores planes con reseñas reales y un ranking de organizadores que no miente.",
+            "Descubre próximos eventos en Perú, explora por categoría o ciudad y encuentra tus entradas.",
         images: ["/og/og-image.png"],
     },
 };
@@ -43,9 +42,8 @@ export default function LandingLayout({
     return (
         <>
             {children}
+            <AttendeeFooter />
             <Toaster position="top-center" />
-            <GoogleAnalytics gaId="G-9WYFY4774T" />
-            <ClarityAnalytics />
         </>
     );
 }

@@ -4,7 +4,6 @@ import { useActionState, useEffect, useState } from "react";
 import { registerEarlyAccess, FormState } from "@/app/(landing)/_actions/earlyAccess";
 import { Input } from "@/shared/components/ui/input";
 import { toast } from "sonner";
-import { sendGAEvent } from "@next/third-parties/google";
 import { EarlyAccessButton } from "./EarlyAccessButton";
 
 const initialState: FormState = {
@@ -30,13 +29,6 @@ export const EarlyAccessForm = () => {
 
     useEffect(() => {
         if (state.success) {
-            sendGAEvent("event", "generate_lead", {
-                value: "early_access_form",
-                label: "registro_exitoso",
-            });
-
-            console.log("✅ Intento de envío a GA4 ejecutado");
-
             toast.custom(
                 () => (
                     <div className="flex w-full items-center justify-center gap-4 rounded-3xl border border-gray-100 bg-white p-4 shadow-2xl xl:max-w-300 xl:px-10">
@@ -97,6 +89,10 @@ export const EarlyAccessForm = () => {
             onSubmit={handleSubmit}
             className="flex flex-col gap-4"
         >
+            <div hidden>
+                <label htmlFor="companyWebsite">Sitio web de la empresa</label>
+                <input id="companyWebsite" name="companyWebsite" tabIndex={-1} autoComplete="off" />
+            </div>
             <fieldset className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-6">
                 <legend className="sr-only">Formulario de acceso anticipado</legend>
 
@@ -111,6 +107,7 @@ export const EarlyAccessForm = () => {
                         placeholder="Nombre"
                         disabled={isPending}
                         autoComplete="name"
+                        maxLength={120}
                         onChange={() => setNameError("")}
                         className={`h-auto w-full rounded-2xl border-2 bg-white p-4 text-black transition-all outline-none xl:w-60 xl:px-6 ${
                             nameError || serverNameError
@@ -139,6 +136,7 @@ export const EarlyAccessForm = () => {
                         placeholder="Correo"
                         disabled={isPending}
                         autoComplete="email"
+                        maxLength={254}
                         onChange={() => setEmailError("")}
                         className={`h-auto w-full rounded-2xl border-2 bg-white p-4 text-black transition-all outline-none xl:w-80 xl:px-6 ${
                             emailError || serverEmailError
@@ -159,6 +157,11 @@ export const EarlyAccessForm = () => {
                     <EarlyAccessButton variant="form" type="submit" disabled={isPending} />
                 </div>
             </fieldset>
+            {state.message && !state.success && !state.errors && (
+                <p role="alert" className="text-sm font-medium text-white">
+                    {state.message}
+                </p>
+            )}
         </form>
     );
 };

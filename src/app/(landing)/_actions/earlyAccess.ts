@@ -1,7 +1,9 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 
 import { db } from "@/app/(landing)/_lib/firebase-admin";
 
@@ -14,84 +16,74 @@ export type FormState = {
     };
 };
 
-type FormErrors = NonNullable<FormState["errors"]>;
+const leadSchema = z.object({
+    name: z
+        .string()
+        .trim()
+        .min(3, "Ingresa al menos 3 caracteres.")
+        .max(120, "Usa hasta 120 caracteres."),
+    email: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .max(254, "Usa hasta 254 caracteres.")
+        .pipe(z.email("Introduce un correo electrónico válido.")),
+});
 
-type ErrorWithCode = { code?: string | number };
+const accepted: FormState = {
+    success: true,
+    message: "¡Registro exitoso! Te avisaremos pronto.",
+};
 
 export async function registerEarlyAccess(
     _prevState: FormState,
     formData: FormData
 ): Promise<FormState> {
-    const name = (formData.get("name") as string)?.trim();
-    const email = (formData.get("email") as string)?.toLowerCase().trim();
+    if (formData.get("companyWebsite")) return accepted;
 
-    const errors: FormErrors = {};
-    if (!name || name.length < 3) {
-        errors.name = ["El nombre debe tener al menos 3 caracteres."];
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email || !emailRegex.test(email)) {
-        errors.email = ["Introduce un correo electrónico válido."];
-    }
-
-    if (Object.keys(errors).length > 0) {
+    const parsed = leadSchema.safeParse({
+        name: formData.get("name"),
+        email: formData.get("email"),
+    });
+    if (!parsed.success) {
         return {
             success: false,
             message: "Revisa los campos del formulario.",
-            errors,
+            errors: z.flattenError(parsed.error).fieldErrors,
         };
     }
 
     try {
-        if (!db) {
-            return { success: false, message: "Base de datos no disponible." };
-        }
+        if (!db) return { success: false, message: "Inténtalo nuevamente en unos momentos." };
 
-        const leadRef = db.collection("leads").doc(email);
-        const counterRef = db.collection("stats").doc("leadsCounter");
+        const { name, email } = parsed.data;
+        const leads = db.collection("leads");
+        const lead = leads.doc(createHash("sha256").update(email).digest("hex"));
+        const counter = db.collection("stats").doc("leadsCounter");
+        const added = await db.runTransaction(async (transaction) => {
+            if ((await transaction.get(lead)).exists) return false;
 
-        const batch = db.batch();
+            // Los registros creados antes del cambio usaban otro identificador.
+            const existing = await transaction.get(leads.where("email", "==", email).limit(1));
+            if (!existing.empty) return false;
 
-        batch.create(leadRef, {
-            name,
-            email,
-            createdAt: FieldValue.serverTimestamp(),
+            transaction.create(lead, { name, email, createdAt: FieldValue.serverTimestamp() });
+            transaction.set(
+                counter,
+                { total: FieldValue.increment(1), lastUpdated: FieldValue.serverTimestamp() },
+                { merge: true }
+            );
+            return true;
         });
 
-        batch.set(
-            counterRef,
-            {
-                total: FieldValue.increment(1),
-                lastUpdated: FieldValue.serverTimestamp(),
-            },
-            { merge: true }
-        );
-
-        await batch.commit();
-        revalidatePath("/");
-        return {
-            success: true,
-            message: "¡Registro exitoso! Te avisaremos pronto.",
-        };
-    } catch (error: unknown) {
-        const code = hasCodeError(error) ? error.code : undefined;
-
-        if (code === 6 || code === "already-exists") {
-            return {
-                success: false,
-                message: "Este correo ya está registrado.",
-            };
-        }
-
-        console.error("EarlyAccess Error:", error);
+        if (added) revalidatePath("/");
+        return accepted;
+    } catch {
+        console.error("No se pudo registrar una solicitud de acceso anticipado.");
 
         return {
             success: false,
             message: "Error al registrar. Inténtalo más tarde.",
         };
     }
-}
-
-function hasCodeError(error: unknown): error is ErrorWithCode {
-    return typeof error === "object" && error !== null && "code" in error;
 }
