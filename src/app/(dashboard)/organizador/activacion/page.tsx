@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { ScreenSkeleton } from "@/shared/components/ui/screen-skeleton";
 import { getSession } from "@/features/auth/session.server";
 import { authApi } from "@/features/auth/server/auth-api.server";
 import { AuthCard } from "@/features/auth/components/auth-card";
@@ -15,6 +17,23 @@ export default async function OrganizerOnboardingPage() {
     if (!session) redirect("/iniciar-sesion?next=/organizador/activacion");
     if (session.role === "ORGANIZER") redirect("/organizador/resumen");
     if (session.role !== "ATTENDEE") redirect("/");
+    return (
+        <Suspense
+            fallback={
+                <AuthCard
+                    title="Activa tu perfil"
+                    description="Revisa las condiciones para organizar eventos en Meevent."
+                >
+                    <ScreenSkeleton label="Cargando condiciones…" kind="form" />
+                </AuthCard>
+            }
+        >
+            <OrganizerActivation />
+        </Suspense>
+    );
+}
+
+async function OrganizerActivation() {
     let versions;
     try {
         versions = await authApi.legalVersions();
@@ -37,7 +56,12 @@ export default async function OrganizerOnboardingPage() {
         <AuthCard
             title="De una idea a un gran evento"
             description="Activa tu perfil de organizador y empieza desde tu propio dashboard."
+            animatedBackground
         >
+            <p className="mb-5 text-center text-sm leading-6 text-neutral-600">
+                Tu cuenta sigue siendo la misma. Conservas tus métodos de acceso y tus funciones de
+                asistente.
+            </p>
             <OrganizerOnboardingForm version={versions.organizer_legal_version} />
             <Link
                 href="/cuenta/ajustes"

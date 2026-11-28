@@ -1,4 +1,28 @@
+import { formatISO, isValid, parseISO, subYears } from "date-fns";
 import { z } from "zod";
+
+const limaDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+});
+
+function organizerBirthDateCutoff(years: number, now: Date) {
+    const parts = limaDate.formatToParts(now);
+    const get = (type: Intl.DateTimeFormatPartTypes) =>
+        parts.find((part) => part.type === type)?.value;
+    const today = parseISO(`${get("year")}-${get("month")}-${get("day")}`);
+    return formatISO(subYears(today, years), { representation: "date" });
+}
+
+export function latestOrganizerBirthDate(now = new Date()) {
+    return organizerBirthDateCutoff(18, now);
+}
+
+export function earliestOrganizerBirthDate(now = new Date()) {
+    return organizerBirthDateCutoff(100, now);
+}
 
 export const organizerOnboardingSchema = z.object({
     acceptedOrganizerLegal: z.boolean().refine(Boolean, "Acepta las condiciones de organizador"),
@@ -11,31 +35,18 @@ export const organizerProfileSchema = z.object({
     dni: z.string().regex(/^\d{8}$/, "El DNI debe tener 8 dígitos"),
     birthDate: z.string().refine((value) => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-        const date = new Date(`${value}T12:00:00Z`);
-        if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value)
-            return false;
-        const parts = new Intl.DateTimeFormat("en-CA", {
-            timeZone: "America/Lima",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-        }).formatToParts(new Date());
-        const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-        const age =
-            part("year") -
-            date.getUTCFullYear() -
-            (part("month") < date.getUTCMonth() + 1 ||
-            (part("month") === date.getUTCMonth() + 1 && part("day") < date.getUTCDate())
-                ? 1
-                : 0);
-        return age >= 18;
-    }, "Ingresa una fecha válida: debes ser mayor de 18 años"),
+        return (
+            isValid(parseISO(value)) &&
+            value >= earliestOrganizerBirthDate() &&
+            value <= latestOrganizerBirthDate()
+        );
+    }, "Ingresa una fecha válida: debes tener entre 18 y 100 años"),
     contactPhone: z
         .string()
         .regex(/^\+[1-9]\d{7,14}$/, "Usa formato internacional, por ejemplo +51912345678"),
     ruc: z
         .string()
         .refine((value) => value === "" || /^\d{11}$/.test(value), "El RUC debe tener 11 dígitos"),
-    bio: z.string().trim(),
+    bio: z.string().trim().max(1000, "Usa hasta 1000 caracteres."),
 });
 export type OrganizerOnboardingFormValues = z.input<typeof organizerOnboardingSchema>;

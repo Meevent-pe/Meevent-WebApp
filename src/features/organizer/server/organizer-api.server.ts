@@ -13,6 +13,29 @@ import type {
 import { backendRequest } from "@/shared/services/backend-client.server";
 
 export const organizerApi = {
+    async payoutAccount(accessToken: string, reveal = false) {
+        return z
+            .object({
+                configured: z.boolean(),
+                lastFour: z
+                    .string()
+                    .regex(/^\d{4}$/)
+                    .nullish()
+                    .transform((value) => value ?? null),
+                account: z
+                    .string()
+                    .nullish()
+                    .transform((value) => value ?? null),
+            })
+            .parse(
+                await backendRequest(
+                    `/organizer/me/payout-account${reveal ? "?reveal=true" : ""}`,
+                    {
+                        headers: { Authorization: `Bearer ${accessToken}` },
+                    }
+                )
+            );
+    },
     async review(accessToken: string) {
         return organizerReviewDtoSchema.parse(
             await backendRequest("/organizer/me/review", {

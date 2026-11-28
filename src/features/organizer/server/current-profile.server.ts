@@ -1,10 +1,11 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "@/features/auth/session.server";
 import { organizerApi } from "@/features/organizer/server/organizer-api.server";
 import { BackendApiError } from "@/shared/services/backend-client.server";
 
-export async function requireOrganizerProfile() {
+export const requireOrganizerProfile = cache(async function requireOrganizerProfile() {
     const session = await getSession();
     if (!session) redirect("/iniciar-sesion?next=/organizador/resumen");
     if (session.role === "ATTENDEE") redirect("/organizador/activacion");
@@ -16,4 +17,4 @@ export async function requireOrganizerProfile() {
             redirect("/iniciar-sesion?next=/organizador/resumen");
         throw error;
     }
-}
+});

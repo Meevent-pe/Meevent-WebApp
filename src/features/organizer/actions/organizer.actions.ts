@@ -13,6 +13,13 @@ import { organizerApi } from "@/features/organizer/server/organizer-api.server";
 import { mapZodValidationError } from "@/shared/lib/map-zod-validation-error";
 import type { ActionResult } from "@/shared/types/action-result.types";
 
+export async function revealOrganizerPayoutAccount() {
+    const session = await getSession();
+    if (!session || session.role !== "ORGANIZER") return null;
+    const response = await organizerApi.payoutAccount(session.accessToken, true).catch(() => null);
+    return response?.account ?? null;
+}
+
 export async function onboardOrganizerAction(input: unknown): Promise<ActionResult> {
     const parsed = organizerOnboardingSchema.safeParse(input);
     if (!parsed.success) {
