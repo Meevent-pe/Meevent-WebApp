@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { OrganizerPanelShell } from "@/features/organizer/components/organizer-panel-shell";
 import { requireOrganizerProfile } from "@/features/organizer/server/current-profile.server";
+import { Toaster } from "@/shared/components/ui/sonner";
 
 export default async function OrganizerPanelLayout({ children }: { children: ReactNode }) {
     const [profile, cookieStore] = await Promise.all([requireOrganizerProfile(), cookies()]);
@@ -23,6 +24,7 @@ export default async function OrganizerPanelLayout({ children }: { children: Rea
                 </p>
             )}
             {children}
+            <Toaster position="top-center" />
         </OrganizerPanelShell>
     );
 }
