@@ -12,6 +12,7 @@ test("API field errors and support reference survive checkout error mapping", ()
         ],
     });
     assert.equal(result.success, false);
+    assert.equal(result.code, "VALIDATION_ERROR");
     assert.equal(result.fieldErrors.buyerDni, "El DNI debe tener ocho dígitos");
     assert.equal(result.fieldErrors.formResponseJson, "Falta una confirmación");
     assert.equal(result.traceId, "synthetic-trace");
@@ -22,6 +23,7 @@ import {
     checkoutStatusSchema,
     signedReturnSchema,
     checkoutMessage,
+    showsPaymentStep,
 } from "../src/features/checkout/schemas.ts";
 const request = {
     captchaToken: "test-only",
@@ -37,6 +39,13 @@ const pending = {
     expiresAt: null,
     fulfillmentBlocked: false,
 };
+
+test("a refunded order with fulfillment blocked reports the completed refund", () => {
+    assert.match(
+        checkoutMessage({ ...pending, status: "REFUNDED", fulfillmentBlocked: true }),
+        /reembolsada/
+    );
+});
 test("registration preserves DNI leading zeroes, uses integer quantities and requires captcha", () => {
     assert.equal(registrationSchema.parse(request).buyerDni, "00000001");
     for (const patch of [
@@ -101,4 +110,12 @@ test("free orders require email confirmation instead of a paid message", () => {
         checkoutMessage({ ...pending, status: "PENDING_VERIFICATION", totalCents: 0 }),
         /correo/
     );
+});
+test("a signed paid response awaiting final confirmation hides the payment step", () => {
+    assert.equal(showsPaymentStep(checkoutStatusSchema.parse(pending)), true);
+    const order = checkoutStatusSchema.parse({ ...pending, awaitingPaymentConfirmation: true });
+    assert.equal(showsPaymentStep(order), false);
+    assert.match(checkoutMessage(order), /confirmación final/);
+    assert.match(checkoutMessage(order), /No vuelvas a pagar/);
+    assert.match(checkoutMessage({ ...order, status: "EXPIRED" }), /confirmación final/);
 });

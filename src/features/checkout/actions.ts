@@ -1,5 +1,6 @@
 "use server";
 import { cookies } from "next/headers";
+import { getSession } from "@/features/auth/session.server";
 import { z } from "zod";
 import { backendRequest, BackendApiError } from "@/shared/services/backend-client.server";
 import {
@@ -13,7 +14,8 @@ import { checkoutCookie, orderHeaders, readCheckout } from "./server";
 import { checkoutFailure } from "./error-result";
 
 function failure(error: unknown) {
-    if (error instanceof BackendApiError) return checkoutFailure(error.payload);
+    if (error instanceof BackendApiError && error.status < 500)
+        return { ...checkoutFailure(error.payload), retryAfterSeconds: error.retryAfterSeconds };
     if (error instanceof z.ZodError)
         return {
             success: false as const,
@@ -30,10 +32,12 @@ export async function registerForEvent(slug: string, input: unknown) {
     try {
         if (!/^[a-z0-9-]{1,120}$/.test(slug)) throw new Error("Invalid slug");
         const data = registrationSchema.parse(input);
+        const session = await getSession();
         const order = registrationResponseSchema.parse(
             await backendRequest(`/public/events/${encodeURIComponent(slug)}/register`, {
                 method: "POST",
                 body: data,
+                headers: session ? { Authorization: `Bearer ${session.accessToken}` } : undefined,
                 signal: AbortSignal.timeout(25000),
             })
         );
@@ -75,6 +79,18 @@ export async function initCheckout(number: string) {
 export async function refreshCheckout(number: string) {
     try {
         return { success: true as const, order: await readCheckout(number) };
+    } catch (error) {
+        return failure(error);
+    }
+}
+export async function resendOrderVerification(number: string) {
+    try {
+        orderNumberSchema.parse(number);
+        await backendRequest(`/public/orders/${number}/verification-email`, {
+            method: "POST",
+            headers: await orderHeaders(number),
+        });
+        return { success: true as const };
     } catch (error) {
         return failure(error);
     }
