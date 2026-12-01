@@ -17,7 +17,7 @@ Las variables de Google Maps y Cloudinary siguen el contrato documentado en los 
 - Entradas: creación, edición, eliminación y desactivación. Precio expresado explícitamente en céntimos PEN. Después de la primera publicación solo se modifica el cupo; las condiciones y preguntas permanecen bloqueadas incluso si se retira el evento.
 - Formulario opcional: hasta cinco preguntas, texto, número, selección única/múltiple y confirmación. Respuestas paginadas de compras confirmadas, sin incorporar datos de identidad del comprador.
 - Cambios de un evento publicado: propuesta privada basada en la versión observada, historial, envío separado con reconocimiento de impacto y retiro. El backend valida los plazos, la clasificación esencial y las transiciones.
-- Landing `/events/[slug]`: contenido informativo, cancelación y pausa de actualización. Durante una actualización se ocultan los detalles anteriores que podrían quedar desactualizados. No hay botón de compra.
+- Landing `/eventos/[slug]`: contenido informativo, cancelación y pausa de actualización. Durante una actualización se ocultan los detalles anteriores que podrían quedar desactualizados. No hay botón de compra.
 
 `PENDING` permite editar la configuración inicial; `IN_REVIEW` la bloquea. Solicitar publicación no publica inmediatamente. Las aprobaciones y decisiones internas siguen siendo operaciones del equipo de Meevent; no se crea un panel administrativo.
 

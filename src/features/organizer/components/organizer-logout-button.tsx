@@ -20,7 +20,7 @@ export function OrganizerLogoutButton({ compact = false }: { compact?: boolean }
                 setError(result.message);
                 return;
             }
-            router.replace("/login");
+            router.replace("/iniciar-sesion");
             router.refresh();
         });
     }

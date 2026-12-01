@@ -19,7 +19,7 @@ export function ForgotPasswordView() {
                     ? "Asistentes disfrutando de un evento"
                     : "Asistente disfrutando de un evento"
             }
-            backHref="/login"
+            backHref="/iniciar-sesion"
         >
             <div className="flex w-full flex-1 flex-col items-center gap-10 pb-2">
                 <h1 className="shrink-0 text-center text-[32px] leading-10 font-medium tracking-[-0.035em]">

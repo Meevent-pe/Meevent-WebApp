@@ -121,7 +121,7 @@ export function Checkout({
             setOrder(value);
             if (value.status !== "PENDING" || value.fulfillmentBlocked) setForm(undefined);
             if (!resultView && (value.status !== "PENDING" || value.fulfillmentBlocked))
-                router.replace(`/checkout/${value.orderNumber}/result`);
+                router.replace(`/pago/${value.orderNumber}/resultado`);
         },
         [resultView, router]
     );

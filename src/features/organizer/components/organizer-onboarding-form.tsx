@@ -27,7 +27,7 @@ export function OrganizerOnboardingForm({ version }: { version: string }) {
                         });
                         setResult(response);
                         if (response.success) {
-                            router.replace(response.redirectTo ?? "/organizer/dashboard");
+                            router.replace(response.redirectTo ?? "/organizador/resumen");
                             router.refresh();
                         }
                     } catch {

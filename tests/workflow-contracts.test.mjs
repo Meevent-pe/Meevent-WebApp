@@ -266,9 +266,9 @@ test("unchanged Lima instants are not proposed as date changes", () => {
 });
 test("public page links to registration without initiating payments on render", () => {
     const source = readFileSync(
-        new URL("../src/app/events/[slug]/page.tsx", import.meta.url),
+        new URL("../src/app/eventos/[slug]/page.tsx", import.meta.url),
         "utf8"
     );
-    assert.match(source, /\/register/);
+    assert.match(source, /\/inscripcion/);
     assert.doesNotMatch(source, /payments\/init|formToken|createOrder/);
 });

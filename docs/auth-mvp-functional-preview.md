@@ -4,31 +4,31 @@ Rama: `feat/auth-mvp-functional-preview`, creada desde `dev`.
 
 ## Alcance
 
-Interfaz temporal para ejercitar los contratos del backend de autenticación. No cambia la landing, no implementa compra de entradas ni completa todas las pantallas del frontend. Punto de entrada: `/auth-preview`.
+Interfaz temporal para ejercitar los contratos del backend de autenticación. No cambia la landing, no implementa compra de entradas ni completa todas las pantallas del frontend. Punto de entrada: `/vista-previa-acceso`.
 
 ## Preparación
 
 - Usar Node 22.18+ (verificado con Node 24) y las dependencias del proyecto.
 - Copiar `.env.example` a la configuración local y definir `API_URL=http://localhost:8080/api/v1`. La URL del backend es exclusiva del servidor.
-- Backend con las migraciones y cambios de las cinco ramas de autenticación incorporados. Configurar correo y las URLs de verificación/recuperación hacia este frontend (`/verify-email?token=...`, `/reset-password?token=...`).
+- Backend con las migraciones y cambios de las cinco ramas de autenticación incorporados. Configurar correo y las URLs de verificación/recuperación hacia este frontend (`/verificar-correo?token=...`, `/restablecer-contrasena?token=...`).
 - Para Google, configurar `NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID`, el cliente correspondiente en el backend y los orígenes autorizados de Google. Sin cliente, la UI informa que no está configurado.
 - `NEXT_PUBLIC_ENABLE_MOCKS=false`: los mocks de navegador antiguos no implementan estos contratos ni interceptan las llamadas del servidor Next.
-- Ejecutar `npm run dev` y abrir `http://localhost:3000/auth-preview`.
+- Ejecutar `npm run dev` y abrir `http://localhost:3000/vista-previa-acceso`.
 
 ## Pantallas y contratos
 
 | Pantalla                              | Comportamiento                                                                                                                                                           |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/register`                           | Selección asistente/organizador, registro simple con contraseña o registro explícito con Google. Versiones de `GET /public/legal/versions`, aceptaciones independientes. |
-| `/login`                              | Contraseña o `POST /auth/google/login`. Google no crea ni vincula cuentas al iniciar sesión.                                                                             |
-| `/verify-email`                       | Token de un uso; establece cookie con el JWT nuevo y dirige según rol.                                                                                                   |
-| `/resend-verification`                | Solicita reenvío; respuesta genérica, cooldown y límites a cargo del backend.                                                                                            |
-| `/forgot-password`, `/reset-password` | Recuperación genérica y contraseña nueva con la política actual.                                                                                                         |
-| `/account/settings`                   | Métodos de `GET /account/login-methods`; establecer/cambiar contraseña, vincular Google y cerrar sesión actual o todas.                                                  |
-| `/organizer/onboarding`               | Una cuenta asistente acepta condiciones y activa organizador; consume `{profile, accessToken}` sin forzar otro login.                                                    |
-| `/organizer/dashboard`                | Admite perfiles incompletos y muestra los campos pendientes.                                                                                                             |
-| `/organizer/profile`                  | Lee y edita nombre legal/público, DNI, nacimiento, teléfono E.164, RUC opcional y descripción.                                                                           |
-| `/organizer/events/new`               | Consulta `profileComplete`; si faltan datos presenta enlace al perfil y no muestra el formulario. La API sigue siendo la autoridad.                                      |
+| `/registro`                           | Selección asistente/organizador, registro simple con contraseña o registro explícito con Google. Versiones de `GET /public/legal/versions`, aceptaciones independientes. |
+| `/iniciar-sesion`                              | Contraseña o `POST /auth/google/login`. Google no crea ni vincula cuentas al iniciar sesión.                                                                             |
+| `/verificar-correo`                       | Token de un uso; establece cookie con el JWT nuevo y dirige según rol.                                                                                                   |
+| `/reenviar-verificacion`                | Solicita reenvío; respuesta genérica, cooldown y límites a cargo del backend.                                                                                            |
+| `/recuperar-contrasena`, `/restablecer-contrasena` | Recuperación genérica y contraseña nueva con la política actual.                                                                                                         |
+| `/cuenta/ajustes`                   | Métodos de `GET /cuenta/login-methods`; establecer/cambiar contraseña, vincular Google y cerrar sesión actual o todas.                                                  |
+| `/organizador/activacion`               | Una cuenta asistente acepta condiciones y activa organizador; consume `{profile, accessToken}` sin forzar otro login.                                                    |
+| `/organizador/resumen`                | Admite perfiles incompletos y muestra los campos pendientes.                                                                                                             |
+| `/organizador/perfil`                  | Lee y edita nombre legal/público, DNI, nacimiento, teléfono E.164, RUC opcional y descripción.                                                                           |
+| `/organizador/eventos/nuevo`               | Consulta `profileComplete`; si faltan datos presenta enlace al perfil y no muestra el formulario. La API sigue siendo la autoridad.                                      |
 
 Registro local envía `account` anidado únicamente para organizador y espera un mensaje sin JWT. Registro Google usa endpoints explícitos y devuelve JWT. Ciudad, teléfono y nacimiento no se inventan ni se exigen en el registro simple.
 
@@ -75,4 +75,4 @@ Registro local envía `account` anidado únicamente para organizador y espera un
 
 No equivalen a una validación end-to-end de los escenarios manuales anteriores. No se han probado envíos de correo ni autenticación Google real en esta tarea.
 
-Resultados en esta rama: 14/14 pruebas, TypeScript sin errores y build de producción exitoso con acceso a Google Fonts. Lint sin errores, con una advertencia en el worker MSW ajeno a estos cambios. Smoke HTTP sobre la compilación: `/auth-preview`, `/login`, `/register` y `/resend-verification` responden 200; configuración, dashboard, perfil y creación de eventos sin cookie responden 307 hacia login. El 200 de registro sin backend corresponde a su mensaje de indisponibilidad, no a un registro realizado.
+Resultados en esta rama: 14/14 pruebas, TypeScript sin errores y build de producción exitoso con acceso a Google Fonts. Lint sin errores, con una advertencia en el worker MSW ajeno a estos cambios. Smoke HTTP sobre la compilación: `/vista-previa-acceso`, `/iniciar-sesion`, `/registro` y `/reenviar-verificacion` responden 200; configuración, dashboard, perfil y creación de eventos sin cookie responden 307 hacia login. El 200 de registro sin backend corresponde a su mensaje de indisponibilidad, no a un registro realizado.

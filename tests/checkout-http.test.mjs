@@ -22,13 +22,13 @@ test(
         );
         const order = await created.json();
         assert.ok(order.orderNumber);
-        const path = `/checkout/${order.orderNumber}`;
+        const path = `/pago/${order.orderNumber}`;
         const headers = {
             Cookie: `meevent_checkout_${order.orderNumber}=${order.checkoutAccessToken}; meevent_checkout_event_${order.orderNumber}=qa-published`,
         };
-        const withoutAccess = await (await fetch(`${base}${path}/result`)).text();
+        const withoutAccess = await (await fetch(`${base}${path}/resultado`)).text();
         assert.ok(!withoutAccess.includes("Pago confirmado."));
-        const pending = await fetch(`${base}${path}/result`, { headers, redirect: "manual" });
+        const pending = await fetch(`${base}${path}/resultado`, { headers, redirect: "manual" });
         assert.equal(pending.status, 307);
         assert.ok(pending.headers.get("location").endsWith(path));
         const checkout = await (await fetch(`${base}${path}`, { headers })).text();
@@ -38,7 +38,7 @@ test(
         await fetch(`http://127.0.0.1:38431/api/v1/__qa/paid/${order.orderNumber}`, {
             method: "POST",
         });
-        const result = await (await fetch(`${base}${path}/result`, { headers })).text();
+        const result = await (await fetch(`${base}${path}/resultado`, { headers })).text();
         assert.ok(result.includes("Resultado de tu compra"));
         assert.ok(result.includes("Pago confirmado."));
         assert.ok(!result.includes("Abrir pago seguro con Izipay"));

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { SESSION_COOKIE_NAME } from "@/features/auth/constants/auth-cookies";
-import { getAuthenticatedHome } from "@/features/auth/lib/auth-navigation";
+import { getAuthenticatedHome, journeyReturnPath } from "@/features/auth/lib/auth-navigation";
 import { accountApi } from "@/features/auth/server/account-api.server";
 import { BackendApiError } from "@/shared/services/backend-client.server";
 import {
@@ -10,9 +10,8 @@ import {
     type SessionClaims,
 } from "@/features/auth/lib/session-claims";
 
-const GUEST_ROUTES = new Set(["/login", "/register", "/forgot-password"]);
-const ORGANIZER_ONBOARDING_ROUTE = "/organizer/onboarding";
-const ORGANIZER_DASHBOARD_ROUTE = "/organizer/dashboard";
+const GUEST_ROUTES = new Set(["/iniciar-sesion", "/registro", "/recuperar-contrasena"]);
+const ORGANIZER_ONBOARDING_ROUTE = "/organizador/activacion";
 
 function readSession(request: NextRequest): SessionClaims | null {
     const accessToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -58,21 +57,27 @@ export async function proxy(request: NextRequest) {
             }
         }
         const response = session
-            ? NextResponse.redirect(new URL(getAuthenticatedHome(session.role), request.url))
+            ? NextResponse.redirect(
+                  new URL(
+                      journeyReturnPath(request.nextUrl.searchParams.get("next")) ??
+                          getAuthenticatedHome(session.role),
+                      request.url
+                  )
+              )
             : NextResponse.next();
 
         return clearInvalidSession(response, request, session);
     }
 
-    if (pathname === "/account/settings" && !session) {
-        const loginUrl = new URL("/login", request.url);
+    if (pathname === "/cuenta/ajustes" && !session) {
+        const loginUrl = new URL("/iniciar-sesion", request.url);
         loginUrl.searchParams.set("next", pathname);
         return clearInvalidSession(NextResponse.redirect(loginUrl), request, session);
     }
 
     if (pathname === ORGANIZER_ONBOARDING_ROUTE) {
         if (!session) {
-            const loginUrl = new URL("/login", request.url);
+            const loginUrl = new URL("/iniciar-sesion", request.url);
             loginUrl.searchParams.set("next", ORGANIZER_ONBOARDING_ROUTE);
 
             return clearInvalidSession(NextResponse.redirect(loginUrl), request, session);
@@ -83,10 +88,10 @@ export async function proxy(request: NextRequest) {
         }
     }
 
-    if (pathname.startsWith("/organizer/") && pathname !== ORGANIZER_ONBOARDING_ROUTE) {
+    if (pathname.startsWith("/organizador/") && pathname !== ORGANIZER_ONBOARDING_ROUTE) {
         if (!session) {
-            const loginUrl = new URL("/login", request.url);
-            loginUrl.searchParams.set("next", ORGANIZER_DASHBOARD_ROUTE);
+            const loginUrl = new URL("/iniciar-sesion", request.url);
+            loginUrl.searchParams.set("next", pathname);
 
             return clearInvalidSession(NextResponse.redirect(loginUrl), request, session);
         }
@@ -104,5 +109,11 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/login", "/register", "/forgot-password", "/account/settings", "/organizer/:path*"],
+    matcher: [
+        "/iniciar-sesion",
+        "/registro",
+        "/recuperar-contrasena",
+        "/cuenta/ajustes",
+        "/organizador/:path*",
+    ],
 };

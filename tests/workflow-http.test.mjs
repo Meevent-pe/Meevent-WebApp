@@ -20,21 +20,21 @@ async function page(path, authenticated = true) {
 }
 const options = { skip: !base };
 test("organizer routes require a session", options, async () => {
-    const response = await page("/organizer/events", false);
+    const response = await page("/organizador/eventos", false);
     assert.ok([307, 308].includes(response.status));
-    assert.match(response.location, /login/);
+    assert.match(response.location, /iniciar-sesion/);
 });
 test(
     "draft, published, review, profile and answers render using real server clients",
     options,
     async () => {
         for (const [path, expected] of [
-            ["/organizer/events", "Borrador QA"],
-            ["/organizer/events/1", "Guardar cambios"],
-            ["/organizer/events/2", "Cambios del evento publicado"],
-            ["/organizer/events/5", "Revisión activa"],
-            ["/organizer/profile", "Responsable QA"],
-            ["/organizer/events/2/responses", "Taller"],
+            ["/organizador/eventos", "Borrador QA"],
+            ["/organizador/eventos/1", "Guardar cambios"],
+            ["/organizador/eventos/2", "Cambios del evento publicado"],
+            ["/organizador/eventos/5", "Revisión activa"],
+            ["/organizador/perfil", "Responsable QA"],
+            ["/organizador/eventos/2/respuestas", "Taller"],
         ]) {
             const response = await page(path);
             assert.equal(response.status, 200, path);
@@ -44,14 +44,14 @@ test(
     }
 );
 test("unknown event and public slug return 404", options, async () => {
-    assert.equal((await page("/organizer/events/999")).status, 404);
-    assert.equal((await page("/events/missing", false)).status, 404);
+    assert.equal((await page("/organizador/eventos/999")).status, 404);
+    assert.equal((await page("/eventos/missing", false)).status, 404);
 });
 test(
     "public pause hides superseded description, location and ticket conditions",
     options,
     async () => {
-        const response = await page("/events/qa-paused", false);
+        const response = await page("/eventos/qa-paused", false);
         assert.equal(response.status, 200);
         assert.ok(!response.html.includes("Información aprobada del evento"));
         assert.ok(!response.html.includes("Dirección anterior que debe ocultarse"));
@@ -59,8 +59,8 @@ test(
     }
 );
 test("public cancellation explains the reason without checkout", options, async () => {
-    const response = await page("/events/qa-cancelled", false);
+    const response = await page("/eventos/qa-cancelled", false);
     assert.equal(response.status, 200);
     assert.ok(response.html.includes("Cancelación QA"));
-    assert.ok(!response.html.includes('href="/checkout'));
+    assert.ok(!response.html.includes('href="/pago'));
 });

@@ -123,16 +123,16 @@ export async function eventWorkflowAction(eventId: number, input: unknown): Prom
                 await workflowRequest(session.accessToken, eventId, "", "DELETE");
                 break;
         }
-        revalidatePath(`/organizer/events/${eventId}`);
-        revalidatePath("/organizer/events");
-        revalidatePath(`/events/${current.slug}`);
+        revalidatePath(`/organizador/eventos/${eventId}`);
+        revalidatePath("/organizador/eventos");
+        revalidatePath(`/eventos/${current.slug}`);
         return {
             success: true,
             message:
                 command.kind === "submit-change"
                     ? "Cambio enviado a revisión; si es esencial, las ventas quedan pausadas."
                     : "Operación realizada correctamente.",
-            ...(command.kind === "delete" ? { redirectTo: "/organizer/events" } : {}),
+            ...(command.kind === "delete" ? { redirectTo: "/organizador/eventos" } : {}),
         };
     } catch (error) {
         return mapEventError(
@@ -160,11 +160,11 @@ export async function createDraftAction(input: unknown): Promise<ActionResult> {
                 body: parsed.data,
             })
         );
-        revalidatePath("/organizer/events");
+        revalidatePath("/organizador/eventos");
         return {
             success: true,
             message: "Borrador creado.",
-            redirectTo: `/organizer/events/${event.id}`,
+            redirectTo: `/organizador/eventos/${event.id}`,
         };
     } catch (error) {
         return mapEventError(error, "No se pudo crear el borrador.");

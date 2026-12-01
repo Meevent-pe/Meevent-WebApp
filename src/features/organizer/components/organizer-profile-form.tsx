@@ -273,7 +273,7 @@ export function OrganizerProfileForm({
                 )}
                 {profile.profileComplete && (
                     <Link
-                        href="/organizer/events/new"
+                        href="/organizador/eventos/nuevo"
                         className="text-meevent-primary mt-4 inline-block text-sm font-semibold hover:underline"
                     >
                         Crear mi evento →

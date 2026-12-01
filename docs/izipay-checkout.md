@@ -13,12 +13,12 @@ Esta entrega continúa la gestión de eventos con registro invitado y pago media
 
 La interfaz muestra tres etapas: datos/entradas, pago y resultado. Antes de crear la reserva se revisan cantidades, correo de entrega y DNI; se pueden corregir sin reservar stock. Los errores de la API se muestran junto al campo correspondiente y conservan la referencia de soporte.
 
-Los resultados de pago, inscripción gratuita, vencimiento y devolución se presentan en `/checkout/[orderNumber]/result`. La pantalla consulta el estado real antes de mostrar una confirmación; abrir una URL de resultado no confirma pagos. Se conserva solamente el slug del evento en una cookie adicional para volver a él. La pantalla de pago incluye tiempo restante y cierra el formulario al vencer o cambiar de estado.
+Los resultados de pago, inscripción gratuita, vencimiento y devolución se presentan en `/pago/[orderNumber]/resultado`. La pantalla consulta el estado real antes de mostrar una confirmación; abrir una URL de resultado no confirma pagos. Se conserva solamente el slug del evento en una cookie adicional para volver a él. La pantalla de pago incluye tiempo restante y cierra el formulario al vencer o cambiar de estado.
 
-1. `/events/[slug]` muestra Reservar entradas solo si el backend permite ventas.
-2. `/events/[slug]/register` permite seleccionar cantidades, declarar nombre/correo/DNI/teléfono opcional y responder preguntas del evento. Turnstile es obligatorio. El precio mostrado es orientativo; Java calcula y reserva el importe definitivo.
+1. `/eventos/[slug]` muestra Reservar entradas solo si el backend permite ventas.
+2. `/eventos/[slug]/inscripcion` permite seleccionar cantidades, declarar nombre/correo/DNI/teléfono opcional y responder preguntas del evento. Turnstile es obligatorio. El precio mostrado es orientativo; Java calcula y reserva el importe definitivo.
 3. El servidor de Next registra la orden y guarda el acceso invitado en cookie HttpOnly, Secure en producción y SameSite=Lax, con vigencia de 24 horas. No expone ese acceso en URLs, props, localStorage ni sessionStorage.
-4. `/checkout/[orderNumber]` consulta estado/importe con esa cookie. El comprador abre Izipay sobre la misma reserva; si falló la inicialización anterior, no se crea otra orden.
+4. `/pago/[orderNumber]` consulta estado/importe con esa cookie. El comprador abre Izipay sobre la misma reserva; si falló la inicialización anterior, no se crea otra orden.
 5. Izipay controla los campos de tarjeta. El retorno firmado se remite a Java. Solo después de que Java confirme el pago se anuncia la entrega por correo. La IPN puede completar el pago aunque el usuario cierre el navegador.
 6. La pantalla consulta el estado hasta quince veces cada cuatro segundos y permite una consulta manual posterior. Reserva expirada, pago bloqueado, devolución y PAID_OVERSOLD tienen mensajes distintos; no anuncian entradas válidas si no se pueden entregar.
 

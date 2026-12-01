@@ -40,7 +40,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                 <FormAlert type="error" message="El enlace no contiene un token de recuperación." />
                 <p className="text-center text-sm">
                     <Link
-                        href="/forgot-password"
+                        href="/recuperar-contrasena"
                         className="text-meevent-primary font-medium hover:underline"
                     >
                         Solicitar un nuevo enlace
@@ -69,7 +69,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
             return;
         }
 
-        router.replace("/login?passwordReset=success");
+        router.replace("/iniciar-sesion?passwordReset=success");
     });
 
     return (

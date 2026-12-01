@@ -94,7 +94,7 @@ export function EventCreateForm() {
             return;
         }
 
-        router.replace(actionResult.redirectTo ?? "/organizer/events");
+        router.replace(actionResult.redirectTo ?? "/organizador/eventos");
         router.refresh();
     });
 
@@ -117,7 +117,7 @@ export function EventCreateForm() {
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <Link
-                    href="/organizer/events"
+                    href="/organizador/eventos"
                     className={cn(buttonVariants({ variant: "outline", size: "lg" }), "sm:w-auto")}
                 >
                     Cancelar

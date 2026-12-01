@@ -81,7 +81,7 @@ export function AccountSettingsForm({
             const response = await logoutAction(all);
             setSessionResult(response);
             if (response.success) {
-                router.replace("/login");
+                router.replace("/iniciar-sesion");
                 router.refresh();
             }
         } catch {

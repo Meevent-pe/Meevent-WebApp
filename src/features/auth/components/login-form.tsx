@@ -81,7 +81,7 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
         <div className="flex min-h-0 flex-1 flex-col">
             <form
                 method="post"
-                action="/login"
+                action="/iniciar-sesion"
                 onSubmit={onSubmit}
                 className="flex flex-col"
                 noValidate
@@ -114,7 +114,7 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
                                 Contraseña
                             </label>
                             <Link
-                                href="/forgot-password"
+                                href="/recuperar-contrasena"
                                 className="text-[#4b4b4b] underline underline-offset-2"
                             >
                                 ¿Olvidaste tu contraseña?
@@ -163,7 +163,7 @@ export function LoginForm({ initialMessage, redirectTo }: LoginFormProps) {
 
             <p className="mt-auto pt-6 text-center text-sm leading-none text-black">
                 ¿No tienes una cuenta?{" "}
-                <Link href="/register" className="text-[#f2405c]">
+                <Link href="/registro" className="text-[#f2405c]">
                     Regístrate
                 </Link>
             </p>

@@ -28,7 +28,7 @@ export async function accountPasswordAction(input: unknown): Promise<ActionResul
                 : { google_id_token: value.googleIdToken }),
         });
         await createSession(response.accessToken);
-        revalidatePath("/account/settings");
+        revalidatePath("/cuenta/ajustes");
         return {
             success: true,
             message: "Contraseña guardada. Las sesiones anteriores quedaron revocadas.",
@@ -49,7 +49,7 @@ export async function linkGoogleAction(input: unknown): Promise<ActionResult> {
             current_password: parsed.data.currentPassword,
         });
         await createSession(response.accessToken);
-        revalidatePath("/account/settings");
+        revalidatePath("/cuenta/ajustes");
         return {
             success: true,
             message:

@@ -17,7 +17,7 @@ export function CheckoutShell({
                     meevent
                 </Link>
                 {event && (
-                    <Link href={`/events/${event.slug}`} className="text-sm underline">
+                    <Link href={`/eventos/${event.slug}`} className="text-sm underline">
                         Volver al evento
                     </Link>
                 )}

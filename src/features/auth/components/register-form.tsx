@@ -262,7 +262,7 @@ export function RegisterForm({ versions, onRegistered, onGoogleRegistered }: Reg
 
             <p className="mt-auto pt-4 text-center text-sm">
                 ¿Ya tienes una cuenta?{" "}
-                <Link href="/login" className="text-[#f2405c] underline underline-offset-2">
+                <Link href="/iniciar-sesion" className="text-[#f2405c] underline underline-offset-2">
                     Iniciar sesión
                 </Link>
             </p>

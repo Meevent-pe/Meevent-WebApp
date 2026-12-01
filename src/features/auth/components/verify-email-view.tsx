@@ -33,7 +33,7 @@ export function VerifyEmailView({ token }: VerifyEmailViewProps) {
         started.current = true;
         void verifyEmailAction({ token })
             .then((result) => {
-                window.history.replaceState({}, "", "/verify-email");
+                window.history.replaceState({}, "", "/verificar-correo");
                 if (result.success) {
                     setState({ status: "success", redirectTo: result.redirectTo });
                     return;
@@ -46,7 +46,7 @@ export function VerifyEmailView({ token }: VerifyEmailViewProps) {
                 );
             })
             .catch(() => {
-                window.history.replaceState({}, "", "/verify-email");
+                window.history.replaceState({}, "", "/verificar-correo");
                 setState({ status: "connection-error" });
             });
     }, [token, attempt]);

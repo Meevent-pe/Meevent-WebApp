@@ -7,19 +7,19 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/shared/lib/utils";
 
 const NAVIGATION_ITEMS = [
-    { href: "/account/settings", label: "Acceso", icon: Settings },
+    { href: "/cuenta/ajustes", label: "Acceso", icon: Settings },
     {
-        href: "/organizer/dashboard",
+        href: "/organizador/resumen",
         label: "Dashboard",
         icon: LayoutDashboard,
     },
     {
-        href: "/organizer/events",
+        href: "/organizador/eventos",
         label: "Eventos",
         icon: CalendarDays,
     },
     {
-        href: "/organizer/profile",
+        href: "/organizador/perfil",
         label: "Perfil",
         icon: UserRound,
     },

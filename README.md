@@ -2,7 +2,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Meevent authentication frontend
 
-Start at `/login` or `/register`. Account settings live at `/account/settings`; attendees can activate an organizer profile from there. See [Meevent UI implementation](docs/auth-meevent-ui.md) and [backend setup and functional scenarios](docs/auth-mvp-functional-preview.md). `/auth-preview` remains a diagnostic route, not the main navigation.
+Start at `/iniciar-sesion` or `/registro`. Account settings live at `/cuenta/ajustes`; attendees can activate an organizer profile from there. See [Meevent UI implementation](docs/auth-meevent-ui.md) and [backend setup and functional scenarios](docs/auth-mvp-functional-preview.md). `/vista-previa-acceso` remains a diagnostic route, not the main navigation.
 
 ## Getting Started
 

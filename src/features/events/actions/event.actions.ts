@@ -52,8 +52,8 @@ async function getOrganizerSession(): Promise<OrganizerAuthorization> {
 }
 
 function revalidateEventPaths(eventId: number) {
-    revalidatePath("/organizer/events");
-    revalidatePath(`/organizer/events/${eventId}`);
+    revalidatePath("/organizador/eventos");
+    revalidatePath(`/organizador/eventos/${eventId}`);
 }
 
 export async function createEventAction(input: unknown): Promise<ActionResult> {
@@ -72,12 +72,12 @@ export async function createEventAction(input: unknown): Promise<ActionResult> {
             toEventCreateRequestDto(parsed.data),
             authorization.session.accessToken
         );
-        revalidatePath("/organizer/events");
+        revalidatePath("/organizador/eventos");
 
         return {
             success: true,
             message: "El evento fue creado correctamente como borrador.",
-            redirectTo: "/organizer/events?created=1",
+            redirectTo: "/organizador/eventos?created=1",
         };
     } catch (error) {
         return mapEventError(error, "No se pudo crear el evento.");

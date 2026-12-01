@@ -6,14 +6,14 @@ import { BackendApiError } from "@/shared/services/backend-client.server";
 
 export async function requireOrganizerProfile() {
     const session = await getSession();
-    if (!session) redirect("/login?next=/organizer/dashboard");
-    if (session.role === "ATTENDEE") redirect("/organizer/onboarding");
+    if (!session) redirect("/iniciar-sesion?next=/organizador/resumen");
+    if (session.role === "ATTENDEE") redirect("/organizador/activacion");
     if (session.role !== "ORGANIZER") redirect("/");
     try {
         return await organizerApi.getCurrent(session.accessToken);
     } catch (error) {
         if (error instanceof BackendApiError && error.status === 401)
-            redirect("/login?next=/organizer/dashboard");
+            redirect("/iniciar-sesion?next=/organizador/resumen");
         throw error;
     }
 }

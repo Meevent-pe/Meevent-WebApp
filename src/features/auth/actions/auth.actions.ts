@@ -183,5 +183,5 @@ export async function logoutAction(all = false): Promise<ActionResult> {
             );
     }
     await deleteSession();
-    return { success: true, message: "Sesión cerrada.", redirectTo: "/login" };
+    return { success: true, message: "Sesión cerrada.", redirectTo: "/iniciar-sesion" };
 }

@@ -85,7 +85,7 @@ export function RegistrationForm({
                         });
                         if (result.success) {
                             setSubmitted(true);
-                            router.push(`/checkout/${result.orderNumber}`);
+                            router.push(`/pago/${result.orderNumber}`);
                         } else {
                             setMessage(result.message);
                             setFieldErrors(result.fieldErrors);

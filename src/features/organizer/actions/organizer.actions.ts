@@ -44,7 +44,7 @@ export async function onboardOrganizerAction(input: unknown): Promise<ActionResu
         return {
             success: true,
             message: "Tu perfil de organizador fue creado correctamente.",
-            redirectTo: "/organizer/dashboard",
+            redirectTo: "/organizador/resumen",
         };
     } catch (error) {
         return mapOrganizerError(error, "No se pudo crear el perfil de organizador.");
@@ -62,7 +62,7 @@ export async function updateOrganizerProfileAction(input: unknown): Promise<Acti
             { ...parsed.data, ruc: parsed.data.ruc || undefined },
             session.accessToken
         );
-        revalidatePath("/organizer", "layout");
+        revalidatePath("/organizador", "layout");
         return {
             success: true,
             message: Object.keys(parsed.data).some((field) => field !== "bio")
@@ -80,7 +80,7 @@ export async function submitOrganizerReviewAction(): Promise<ActionResult> {
         return { success: false, message: "Inicia sesión como organizador." };
     try {
         await organizerApi.submitReview(session.accessToken);
-        revalidatePath("/organizer", "layout");
+        revalidatePath("/organizador", "layout");
         return {
             success: true,
             message: "Identidad enviada a revisión. Espera la decisión de Meevent.",
