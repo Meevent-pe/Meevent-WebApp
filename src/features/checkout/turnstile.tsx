@@ -1,6 +1,8 @@
 "use client";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
+import { JourneyNotice } from "@/shared/components/ui/journey-notice";
+import { Spinner } from "@/shared/components/ui/spinner";
 
 type Turnstile = {
     render: (element: HTMLElement, config: Record<string, unknown>) => string;
@@ -14,7 +16,9 @@ declare global {
 export function TurnstileChallenge({ onToken }: { onToken: (token: string) => void }) {
     const host = useRef<HTMLDivElement>(null);
     const callback = useRef(onToken);
-    callback.current = onToken;
+    useEffect(() => {
+        callback.current = onToken;
+    }, [onToken]);
     const [loaded, setLoaded] = useState(false);
     const [error, setError] = useState("");
     const key = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -38,9 +42,10 @@ export function TurnstileChallenge({ onToken }: { onToken: (token: string) => vo
     }, [loaded, key]);
     if (!key)
         return (
-            <p role="alert">
-                El registro no está disponible: falta configurar la verificación de seguridad.
-            </p>
+            <JourneyNotice tone="error">
+                La verificación de seguridad no está disponible en este momento. Vuelve a intentarlo
+                más tarde.
+            </JourneyNotice>
         );
     return (
         <>
@@ -49,8 +54,13 @@ export function TurnstileChallenge({ onToken }: { onToken: (token: string) => vo
                 onReady={() => setLoaded(true)}
                 onError={() => setError("No se pudo cargar la verificación de seguridad.")}
             />
-            <div ref={host} />
-            {error && <p role="alert">{error}</p>}
+            {!loaded && !error && (
+                <p role="status" className="flex items-center gap-2 text-sm text-neutral-600">
+                    <Spinner aria-hidden="true" /> Cargando verificación de seguridad…
+                </p>
+            )}
+            <div ref={host} className="max-w-full" />
+            {error && <JourneyNotice tone="error">{error}</JourneyNotice>}
         </>
     );
 }
