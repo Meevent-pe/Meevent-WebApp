@@ -9,7 +9,8 @@ export class BackendApiError extends Error {
     constructor(
         public readonly status: number,
         public readonly payload: ApiErrorDto,
-        public readonly retryAfterSeconds?: number
+        public readonly retryAfterSeconds?: number,
+        public readonly responseBody?: unknown
     ) {
         super(payload.message);
         this.name = "BackendApiError";
@@ -52,10 +53,10 @@ function isApiErrorDto(value: unknown): value is ApiErrorDto {
     return typeof candidate.code === "string" && typeof candidate.message === "string";
 }
 
-export async function backendRequest<T>(
+async function backendFetch(
     endpoint: string,
     options: BackendRequestOptions = {}
-): Promise<T> {
+) {
     const headers = new Headers(options.headers);
 
     if (options.body !== undefined && !headers.has("Content-Type")) {
@@ -70,9 +71,8 @@ export async function backendRequest<T>(
         signal: options.signal ?? AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
     });
 
-    const payload = await parseResponse(response);
-
     if (!response.ok) {
+        const payload = await parseResponse(response);
         const apiError: ApiErrorDto = isApiErrorDto(payload)
             ? payload
             : {
@@ -84,9 +84,18 @@ export async function backendRequest<T>(
         throw new BackendApiError(
             response.status,
             apiError,
-            Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined
+            Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+            payload
         );
     }
 
-    return payload as T;
+    return response;
+}
+
+export async function backendRequest<T>(endpoint: string, options: BackendRequestOptions = {}) {
+    return (await parseResponse(await backendFetch(endpoint, options))) as T;
+}
+
+export function backendDownload(endpoint: string, token: string) {
+    return backendFetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
 }
