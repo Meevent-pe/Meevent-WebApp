@@ -87,7 +87,7 @@ export function OrganizerProfileForm({
                 >
                     <AccountSection
                         title="Tu organización"
-                        description="Así te identificarán las personas que asistan a tus eventos."
+                        description="Define la identidad de tu organización en Meevent."
                         icon={<Building2 className="size-5" />}
                     >
                         <div className="space-y-5">
@@ -112,7 +112,7 @@ export function OrganizerProfileForm({
                             <FormField
                                 id="displayName"
                                 label="Nombre público"
-                                hint="El nombre que quieres mostrar en Meevent."
+                                hint="Visible para el público en Meevent cuando se apruebe tu perfil."
                                 error={errors.displayName?.message}
                             >
                                 <Input
