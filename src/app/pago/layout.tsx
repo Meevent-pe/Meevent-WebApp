@@ -1,11 +1,17 @@
-export default function CheckoutLayout({ children }: { children: React.ReactNode }) {
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { AttendeeFooter } from "@/shared/components/attendee/attendee-footer";
+
+export const metadata: Metadata = {
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+};
+
+export default function CheckoutLayout({ children }: { children: ReactNode }) {
     return (
         <>
-            <link
-                rel="stylesheet"
-                href="https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic.css"
-            />
             {children}
+            <AttendeeFooter />
         </>
     );
 }
