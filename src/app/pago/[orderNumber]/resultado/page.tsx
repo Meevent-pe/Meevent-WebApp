@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CheckoutShell } from "@/features/checkout/checkout-shell";
+import { CheckoutUnavailable } from "@/features/checkout/checkout-unavailable";
 import { Checkout } from "@/features/checkout/payment-form";
-import { orderNumberSchema } from "@/features/checkout/schemas";
+import { orderNumberSchema, showsPaymentStep } from "@/features/checkout/schemas";
 import { readCheckout, readCheckoutEvent } from "@/features/checkout/server";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -19,26 +19,22 @@ export default async function CheckoutResultPage({
     if (!orderNumberSchema.safeParse(number).success) notFound();
     let order;
     try {
-        order = await readCheckout(number);
+        order = await readCheckout(number, true);
     } catch {
         return (
-            <CheckoutShell step={3}>
-                <h1 className="text-xl font-semibold">No pudimos consultar el resultado</h1>
-                <p>
-                    Abre la compra en el navegador donde hiciste la reserva y vuelve a consultar. Si
-                    ya pagaste, conserva el número de orden y contacta a Meevent.
-                </p>
-                <p className="font-mono">{number}</p>
-                <Link className="underline" href={`/pago/${number}`}>
-                    Consultar mi compra
-                </Link>
-            </CheckoutShell>
+            <CheckoutUnavailable
+                title="No pudimos consultar el resultado"
+                description="Abre la compra en el navegador donde hiciste la reserva. Si ya pagaste, conserva el número de orden al contactar a Meevent."
+                retryHref={`/pago/${number}/resultado`}
+                orderNumber={number}
+            />
         );
     }
-    if (order.status === "PENDING" && !order.fulfillmentBlocked) redirect(`/pago/${number}`);
+    if (showsPaymentStep(order)) redirect(`/pago/${number}`);
+    const event = order.summary?.event ?? (await readCheckoutEvent(number));
     return (
-        <CheckoutShell step={3} event={await readCheckoutEvent(number)}>
-            <Checkout initial={order} resultView />
+        <CheckoutShell step={3} paymentRequired={order.totalCents > 0} event={event}>
+            <Checkout initial={order} event={event} resultView />
         </CheckoutShell>
     );
 }

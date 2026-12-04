@@ -1,8 +1,9 @@
 import { readCheckout, readCheckoutEvent } from "@/features/checkout/server";
-import { orderNumberSchema } from "@/features/checkout/schemas";
+import { orderNumberSchema, showsPaymentStep } from "@/features/checkout/schemas";
 import { Checkout } from "@/features/checkout/payment-form";
 import { notFound, redirect } from "next/navigation";
 import { CheckoutShell } from "@/features/checkout/checkout-shell";
+import { CheckoutUnavailable } from "@/features/checkout/checkout-unavailable";
 export const dynamic = "force-dynamic";
 export const metadata = {
     title: "Tu compra | Meevent",
@@ -18,24 +19,22 @@ export default async function CheckoutPage({
     if (!orderNumberSchema.safeParse(number).success) notFound();
     let order;
     try {
-        order = await readCheckout(number);
+        order = await readCheckout(number, true);
     } catch {
         return (
-            <main className="mx-auto max-w-2xl space-y-4 p-8">
-                <h1 className="text-xl font-semibold">No se pudo consultar tu compra</h1>
-                <p>
-                    Abre esta página en el navegador donde creaste la reserva. Si el acceso expiró y
-                    ya pagaste, contacta a Meevent con el número de orden.
-                </p>
-                <p>{number}</p>
-            </main>
+            <CheckoutUnavailable
+                title="No se pudo consultar tu compra"
+                description="Abre esta página en el navegador donde creaste la reserva. Si ya pagaste, conserva el número de orden al contactar a Meevent."
+                retryHref={`/pago/${number}`}
+                orderNumber={number}
+            />
         );
     }
-    if (order.status !== "PENDING" || order.fulfillmentBlocked)
-        redirect(`/pago/${number}/resultado`);
+    if (!showsPaymentStep(order)) redirect(`/pago/${number}/resultado`);
+    const event = order.summary?.event ?? (await readCheckoutEvent(number));
     return (
-        <CheckoutShell step={2} event={await readCheckoutEvent(number)}>
-            <Checkout initial={order} />
+        <CheckoutShell step={2} event={event}>
+            <Checkout initial={order} event={event} />
         </CheckoutShell>
     );
 }
