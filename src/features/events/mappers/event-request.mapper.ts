@@ -22,18 +22,27 @@ function representsSameInstant(localValue: string, apiValue: string | null) {
 }
 
 export function toEventCreateRequestDto(values: EventFormValues): EventCreateRequestDto {
+    const description = values.description.trim();
+    const venueName = values.venueName.trim();
+    const address = values.address.trim();
     return {
         title: values.title.trim(),
-        description: values.description.trim(),
-        bannerUrl: values.bannerUrl,
-        startsAt: toPeruOffsetDateTime(values.startsAt),
-        endsAt: toPeruOffsetDateTime(values.endsAt),
-        timezone: "America/Lima",
-        venueName: values.venueName.trim(),
-        address: values.address.trim(),
-        cityId: values.cityId,
-        latitude: normalizeCoordinate(values.latitude),
-        longitude: normalizeCoordinate(values.longitude),
+        ...(description ? { description } : {}),
+        ...(values.bannerUrl ? { bannerUrl: values.bannerUrl } : {}),
+        ...(values.startsAt ? { startsAt: toPeruOffsetDateTime(values.startsAt) } : {}),
+        ...(values.endsAt ? { endsAt: toPeruOffsetDateTime(values.endsAt) } : {}),
+        ...(values.startsAt || values.endsAt || values.salesOpenAt || values.salesCloseAt
+            ? { timezone: "America/Lima" }
+            : {}),
+        ...(venueName ? { venueName } : {}),
+        ...(address ? { address } : {}),
+        ...(venueName || address || values.locationConfirmed ? { cityId: values.cityId } : {}),
+        ...(values.locationConfirmed
+            ? {
+                  latitude: normalizeCoordinate(values.latitude),
+                  longitude: normalizeCoordinate(values.longitude),
+              }
+            : {}),
         ...(values.salesOpenAt ? { salesOpenAt: toPeruOffsetDateTime(values.salesOpenAt) } : {}),
         ...(values.salesCloseAt ? { salesCloseAt: toPeruOffsetDateTime(values.salesCloseAt) } : {}),
     };

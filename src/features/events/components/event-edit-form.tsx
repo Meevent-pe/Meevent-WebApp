@@ -2,7 +2,8 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useForm } from "react-hook-form";
 
 import {
@@ -25,6 +26,7 @@ import { FormAlert } from "@/shared/components/forms/form-alert";
 import { SubmitButton } from "@/shared/components/forms/submit-button";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
 import type { ActionResult } from "@/shared/types/action-result.types";
+import { useEventConfigurationSave } from "@/features/organizer/components/event-configuration-save";
 
 function toEventFormValues(event: EventResponseDto): EventFormValues {
     const hasCoordinates = event.latitude !== null && event.longitude !== null;
@@ -49,15 +51,21 @@ function toEventFormValues(event: EventResponseDto): EventFormValues {
 export function EventEditForm({
     event,
     proposal = false,
+    formId,
 }: {
     event: EventResponseDto;
     proposal?: boolean;
+    formId?: string;
 }) {
     const router = useRouter();
     const [result, setResult] = useState<ActionResult | null>(null);
     const [bannerFile, setBannerFile] = useState<File | null>(null);
     const [uploadingBanner, setUploadingBanner] = useState(false);
     const [reason, setReason] = useState("");
+    const inFlight = useRef(false);
+    const formElement = useRef<HTMLFormElement>(null);
+    const configuration = useEventConfigurationSave();
+    const reportSaveState = configuration?.setDetails;
     const form = useForm<EventFormValues>({
         resolver: zodResolver(proposal ? eventUpdateSchema : eventDraftUpdateSchema),
         defaultValues: toEventFormValues(event),
@@ -67,15 +75,14 @@ export function EventEditForm({
         setValue,
         setError,
         clearErrors,
-        formState: { isSubmitting },
+        reset,
+        formState: { isSubmitting, isDirty },
     } = form;
 
     function handleBannerChange(file: File | null) {
         setBannerFile(file);
-        if (file) {
-            setValue("bannerUrl", event.bannerUrl ?? "", { shouldValidate: false });
-            clearErrors("bannerUrl");
-        }
+        setValue("bannerUrl", event.bannerUrl ?? "", { shouldValidate: false });
+        clearErrors("bannerUrl");
     }
 
     function handleBannerError(message: string | null) {
@@ -83,56 +90,96 @@ export function EventEditForm({
         else clearErrors("bannerUrl");
     }
 
-    const onSubmit = handleSubmit(async (values) => {
+    async function saveEvent(values: EventFormValues) {
+        if (inFlight.current || (!isDirty && !bannerFile)) return;
+        inFlight.current = true;
         setResult(null);
         let bannerUrl = values.bannerUrl;
 
-        if (bannerFile && bannerUrl === (event.bannerUrl ?? "")) {
-            setUploadingBanner(true);
-            try {
-                const uploadedBanner = await uploadEventBanner(bannerFile);
-                bannerUrl = uploadedBanner.secureUrl;
-                setValue("bannerUrl", bannerUrl, { shouldValidate: false });
-            } catch (error) {
-                const message =
-                    error instanceof Error
-                        ? error.message
-                        : "No se pudo subir el banner del evento.";
-                setError("bannerUrl", { type: "server", message });
-                setResult({ success: false, message });
-                return;
-            } finally {
-                setUploadingBanner(false);
+        try {
+            if (bannerFile && bannerUrl === (event.bannerUrl ?? "")) {
+                setUploadingBanner(true);
+                try {
+                    const uploadedBanner = await uploadEventBanner(bannerFile);
+                    bannerUrl = uploadedBanner.secureUrl;
+                    setValue("bannerUrl", bannerUrl, { shouldValidate: false });
+                } catch (error) {
+                    const message =
+                        error instanceof Error
+                            ? error.message
+                            : "No se pudo subir el banner del evento.";
+                    setError("bannerUrl", { type: "server", message });
+                    setResult({ success: false, message });
+                    if (formId) toast.error(message);
+                    return;
+                } finally {
+                    setUploadingBanner(false);
+                }
             }
-        }
 
-        const actionResult = proposal
-            ? await proposeEventChangeAction(event.id, event.contentVersion, reason, {
-                  ...values,
-                  bannerUrl,
-              })
-            : await updateEventAction(event.id, { ...values, bannerUrl });
-        setResult(actionResult);
-        if (!actionResult.success) {
-            applyActionFieldErrors(actionResult.fieldErrors, setError);
-            return;
-        }
+            const actionResult = proposal
+                ? await proposeEventChangeAction(event.id, event.contentVersion, reason, {
+                      ...values,
+                      bannerUrl,
+                  })
+                : await updateEventAction(event.id, { ...values, bannerUrl });
+            if (!actionResult.success) {
+                setResult(actionResult);
+                applyActionFieldErrors(actionResult.fieldErrors, setError);
+                if (formId) toast.error(actionResult.message);
+                return;
+            }
 
-        setBannerFile(null);
-        router.refresh();
-    });
+            setBannerFile(null);
+            reset({ ...values, bannerUrl });
+            if (formId && configuration?.visibility) await configuration.saveVisibility(true);
+            else toast.success(actionResult.message);
+            router.refresh();
+        } finally {
+            inFlight.current = false;
+        }
+    }
     const pending = isSubmitting || uploadingBanner;
+    const dirty = isDirty || Boolean(bannerFile);
+    useEffect(() => {
+        if (formId) reportSaveState?.({ dirty, pending });
+    }, [dirty, formId, pending, reportSaveState]);
+
+    function revealValidationErrors() {
+        if (!formId) return;
+        const trigger = formElement.current
+            ?.closest("[data-slot=accordion-item]")
+            ?.querySelector<HTMLButtonElement>("[data-slot=accordion-trigger]");
+        if (trigger?.getAttribute("aria-expanded") === "false") trigger.click();
+        trigger?.scrollIntoView({ block: "nearest" });
+        toast.error("Revisa los campos marcados en Datos del evento.");
+    }
 
     return (
-        <form onSubmit={onSubmit} className="space-y-6" noValidate>
+        <form
+            id={formId}
+            ref={formElement}
+            onSubmit={(event) => void handleSubmit(saveEvent, revealValidationErrors)(event)}
+            className="mx-auto max-w-6xl space-y-6"
+            noValidate
+        >
             {!proposal && (
-                <p className="text-sm text-neutral-600">
-                    Puedes guardar el borrador por etapas. Los campos vacíos aún no configurados se
-                    omiten; dejar vacío un dato existente no lo elimina.
+                <p className="text-xs leading-5 text-neutral-600">
+                    Puedes guardar el borrador por etapas. Si dejas un campo vacío, se conserva el
+                    dato guardado.
                 </p>
             )}
+            <EventFormFields
+                form={form}
+                bannerFile={bannerFile}
+                currentBannerUrl={event.bannerUrl}
+                disabled={pending || Boolean(formId && configuration?.savingVisibility)}
+                onBannerChange={handleBannerChange}
+                onBannerError={handleBannerError}
+            />
+
             {proposal ? (
-                <label className="block space-y-2 text-sm">
+                <label className="block max-w-2xl space-y-2 text-sm">
                     Motivo de la propuesta
                     <textarea
                         required
@@ -142,36 +189,32 @@ export function EventEditForm({
                         className="block w-full rounded-lg border p-3"
                     />
                     <span className="text-neutral-600">
-                        Guardar no cambia la información pública. Debes enviar la propuesta por
-                        separado.
+                        Después de guardar, envía la propuesta a revisión desde esta sección.
                     </span>
                 </label>
             ) : null}
-            <EventFormFields
-                form={form}
-                bannerFile={bannerFile}
-                currentBannerUrl={event.bannerUrl}
-                disabled={pending}
-                onBannerChange={handleBannerChange}
-                onBannerError={handleBannerError}
-            />
 
             {result ? (
-                <FormAlert
-                    type={result.success ? "success" : "error"}
-                    message={result.message}
-                    traceId={result.traceId}
-                />
+                <FormAlert type="error" message={result.message} traceId={result.traceId} />
             ) : null}
 
-            <div className="flex justify-end sm:min-w-52">
-                <SubmitButton
-                    pending={pending}
-                    pendingLabel={uploadingBanner ? "Subiendo banner..." : "Guardando cambios..."}
-                >
-                    {proposal ? "Guardar propuesta privada" : "Guardar cambios"}
-                </SubmitButton>
-            </div>
+            {!formId && (
+                <div className="flex flex-col gap-2 border-t border-neutral-200 pt-4 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+                    {!proposal && !pending && !isDirty && !bannerFile && !result && (
+                        <p className="text-xs text-neutral-600">No hay cambios por guardar.</p>
+                    )}
+                    <SubmitButton
+                        pending={pending}
+                        disabled={!dirty || (proposal && !reason.trim())}
+                        pendingLabel={
+                            uploadingBanner ? "Subiendo banner..." : "Guardando cambios..."
+                        }
+                        className="bg-meevent-ink hover:bg-meevent-ink/90 sm:w-auto"
+                    >
+                        {proposal ? "Guardar propuesta privada" : "Guardar cambios"}
+                    </SubmitButton>
+                </div>
+            )}
         </form>
     );
 }

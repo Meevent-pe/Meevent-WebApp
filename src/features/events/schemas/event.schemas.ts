@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { trustedCloudinaryImage } from "../../../shared/lib/cloudinary-image.ts";
 
 const optionalDateTimeSchema = z.string().trim();
 
@@ -9,7 +10,15 @@ const eventFormObjectSchema = z.object({
         .min(3, "El título debe tener al menos 3 caracteres")
         .max(180, "El título no puede superar los 180 caracteres"),
     description: z.string().trim().max(2000, "La descripción no puede superar los 2000 caracteres"),
-    bannerUrl: z.union([z.literal(""), z.url("La URL del banner no es válida")]),
+    bannerUrl: z.union([
+        z.literal(""),
+        z
+            .string()
+            .refine(
+                (value) => trustedCloudinaryImage(value) !== null,
+                "Usa un banner subido a Meevent"
+            ),
+    ]),
     startsAt: z.string().min(1, "Selecciona la fecha y hora de inicio"),
     endsAt: z.string().min(1, "Selecciona la fecha y hora de fin"),
     venueName: z
@@ -118,15 +127,37 @@ export const eventUpdateSchema = eventFormObjectSchema
     .superRefine(validateRequiredEventFields);
 
 // Drafts may be completed incrementally; publication performs the completeness check.
-export const eventDraftUpdateSchema = eventFormObjectSchema
-    .extend({
-        startsAt: z.string(),
-        endsAt: z.string(),
-        venueName: z.string().trim().max(180),
-        address: z.string().trim().max(255),
-        locationConfirmed: z.boolean(),
-    })
-    .superRefine((values, context) => validateEventRelations(values, context, false));
+const eventDraftObjectSchema = eventFormObjectSchema.extend({
+    startsAt: z.string(),
+    endsAt: z.string(),
+    venueName: z.string().trim().max(180),
+    address: z.string().trim().max(255),
+    locationConfirmed: z.boolean(),
+});
+
+export const eventDraftUpdateSchema = eventDraftObjectSchema.superRefine((values, context) =>
+    validateEventRelations(values, context, false)
+);
+
+export const eventDraftCreateSchema = eventDraftObjectSchema.superRefine((values, context) => {
+    validateEventRelations(values, context, true);
+    for (const name of ["startsAt", "endsAt", "salesOpenAt", "salesCloseAt"] as const) {
+        if (values[name] && Number.isNaN(parsePeruDateTime(values[name]).getTime())) {
+            context.addIssue({
+                code: "custom",
+                path: [name],
+                message: "Selecciona una fecha y hora válidas",
+            });
+        }
+    }
+    if (values.endsAt && !values.startsAt && parsePeruDateTime(values.endsAt) <= new Date()) {
+        context.addIssue({
+            code: "custom",
+            path: ["endsAt"],
+            message: "La fecha de fin debe estar en el futuro",
+        });
+    }
+});
 
 export const eventCreateSchema = eventFormObjectSchema
     .superRefine((values, context) => validateEventRelations(values, context, true))

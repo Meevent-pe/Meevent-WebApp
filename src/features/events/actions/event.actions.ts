@@ -11,6 +11,7 @@ import {
 } from "@/features/events/mappers/event-request.mapper";
 import {
     eventCreateSchema,
+    eventDraftCreateSchema,
     eventDraftUpdateSchema,
     eventUpdateSchema,
 } from "@/features/events/schemas/event.schemas";
@@ -56,8 +57,12 @@ function revalidateEventPaths(eventId: number) {
     revalidatePath(`/organizador/eventos/${eventId}`);
 }
 
-export async function createEventAction(input: unknown): Promise<ActionResult> {
-    const parsed = eventCreateSchema.safeParse(input);
+export async function createEventAction(
+    input: unknown,
+    intention: "draft" | "continue"
+): Promise<ActionResult> {
+    const complete = intention === "continue";
+    const parsed = (complete ? eventCreateSchema : eventDraftCreateSchema).safeParse(input);
     if (!parsed.success) {
         return mapZodValidationError(parsed.error);
     }
@@ -68,7 +73,7 @@ export async function createEventAction(input: unknown): Promise<ActionResult> {
     }
 
     try {
-        await eventApi.create(
+        const event = await eventApi.create(
             toEventCreateRequestDto(parsed.data),
             authorization.session.accessToken
         );
@@ -77,7 +82,9 @@ export async function createEventAction(input: unknown): Promise<ActionResult> {
         return {
             success: true,
             message: "El evento fue creado correctamente como borrador.",
-            redirectTo: "/organizador/eventos?created=1",
+            redirectTo: complete
+                ? "/organizador/eventos/" + event.id + "#entradas"
+                : "/organizador/eventos?created=1",
         };
     } catch (error) {
         return mapEventError(error, "No se pudo crear el evento.");
