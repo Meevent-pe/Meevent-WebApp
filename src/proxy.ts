@@ -11,6 +11,10 @@ import {
 import { accountApi } from "@/features/auth/server/account-api.server";
 import { BackendApiError } from "@/shared/services/backend-client.server";
 import {
+    verificationCookieName,
+    verificationTokenSchema,
+} from "@/features/checkout/order-verification";
+import {
     isSessionExpired,
     readSessionClaims,
     type SessionClaims,
@@ -18,6 +22,7 @@ import {
 
 const GUEST_ROUTES = new Set(["/iniciar-sesion", "/registro", "/recuperar-contrasena"]);
 const ORGANIZER_ONBOARDING_ROUTE = "/organizador/activacion";
+const ORDER_VERIFICATION_ROUTE = "/pedidos/verificar";
 
 function readSession(request: NextRequest): SessionClaims | null {
     const accessToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -80,6 +85,38 @@ export async function proxy(request: NextRequest) {
     if (authLink && pathname !== authLinkPaths[authLink]) {
         const url = request.nextUrl.clone();
         url.pathname = authLinkPaths[authLink];
+        return NextResponse.redirect(url, 307);
+    }
+    if (
+        (pathname === ORDER_VERIFICATION_ROUTE || pathname === "/orders/verify") &&
+        request.method === "GET" &&
+        request.nextUrl.searchParams.has("token")
+    ) {
+        const url = request.nextUrl.clone();
+        url.pathname = ORDER_VERIFICATION_ROUTE;
+        const values = url.searchParams.getAll("token");
+        const token = verificationTokenSchema.safeParse(
+            values.length === 1 ? values[0] : undefined
+        );
+        url.search = "";
+        const requestId = crypto.randomUUID();
+        if (token.success) url.searchParams.set("request", requestId);
+        const response = NextResponse.redirect(url, 303);
+        response.headers.set("Cache-Control", "private, no-store");
+        response.headers.set("Referrer-Policy", "no-referrer");
+        if (token.success)
+            response.cookies.set(verificationCookieName(requestId), token.data, {
+                httpOnly: true,
+                sameSite: "lax",
+                secure: process.env.NODE_ENV === "production",
+                path: ORDER_VERIFICATION_ROUTE,
+                maxAge: 1800,
+            });
+        return response;
+    }
+    if (pathname === "/orders/verify") {
+        const url = request.nextUrl.clone();
+        url.pathname = ORDER_VERIFICATION_ROUTE;
         return NextResponse.redirect(url, 307);
     }
     if (pathname.startsWith("/eventos/")) {
@@ -169,5 +206,7 @@ export const config = {
         "/cuenta/:path*",
         "/organizador/:path*",
         "/eventos/:path*",
+        "/pedidos/verificar",
+        "/orders/verify",
     ],
 };
