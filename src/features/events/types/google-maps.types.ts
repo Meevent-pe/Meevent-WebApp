@@ -29,6 +29,7 @@ export interface GoogleMapMouseEvent {
 
 export interface GoogleAdvancedMarker {
     position: MapCoordinates | GoogleLatLng | null;
+    map: GoogleMapInstance | null;
     addListener(eventName: string, handler: () => void): GoogleMapsListener;
 }
 
@@ -64,10 +65,16 @@ export interface GooglePlaceAutocompleteElement extends HTMLElement {
 export interface GoogleGeocoderResult {
     formatted_address: string;
     address_components: GoogleAddressComponent[];
+    geometry: { location: GoogleLatLng };
+    partial_match?: boolean;
 }
 
 export interface GoogleGeocoder {
-    geocode(request: { location: MapCoordinates }): Promise<{ results: GoogleGeocoderResult[] }>;
+    geocode(
+        request:
+            | { location: MapCoordinates }
+            | { address: string; componentRestrictions: { country: string } }
+    ): Promise<{ results: GoogleGeocoderResult[] }>;
 }
 
 interface GoogleMapsLibrary {
@@ -79,6 +86,10 @@ interface GoogleMapsLibrary {
             mapId: string;
             mapTypeControl?: boolean;
             streetViewControl?: boolean;
+            disableDefaultUI?: boolean;
+            gestureHandling?: "none" | "cooperative";
+            keyboardShortcuts?: boolean;
+            zoomControl?: boolean;
         }
     ) => GoogleMapInstance;
 }

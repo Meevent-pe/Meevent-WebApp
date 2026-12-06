@@ -1,9 +1,11 @@
 export const EVENT_BANNER_MAX_BYTES = 5 * 1024 * 1024;
 export const EVENT_BANNER_MIN_WIDTH = 1200;
-export const EVENT_BANNER_MIN_HEIGHT = 675;
+export const EVENT_BANNER_MIN_HEIGHT = 600;
+export const EVENT_BANNER_MIN_SIZE_LABEL = `${EVENT_BANNER_MIN_WIDTH} × ${EVENT_BANNER_MIN_HEIGHT} px`;
+export const EVENT_BANNER_ASPECT_RATIO = 2;
 export const EVENT_BANNER_MAX_DIMENSION = 6000;
 export const EVENT_BANNER_MIN_ASPECT_RATIO = 3 / 2;
-export const EVENT_BANNER_MAX_ASPECT_RATIO = 2;
+export const EVENT_BANNER_MAX_ASPECT_RATIO = EVENT_BANNER_ASPECT_RATIO;
 
 export const EVENT_BANNER_ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 

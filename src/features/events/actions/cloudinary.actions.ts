@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { getSession } from "@/features/auth/session.server";
 import {
@@ -18,7 +18,7 @@ function signCloudinaryParams(params: Record<string, string>, secret: string) {
         .map(([key, value]) => `${key}=${value}`)
         .join("&");
 
-    return createHash("sha1").update(`${serialized}${secret}`).digest("hex");
+    return createHash("sha256").update(`${serialized}${secret}`).digest("hex");
 }
 
 export async function getEventBannerUploadSignatureAction(): Promise<CloudinarySignatureResult> {
@@ -30,7 +30,10 @@ export async function getEventBannerUploadSignatureAction(): Promise<CloudinaryS
     try {
         // El JWT se decodifica localmente solo para mantener la sesión. Spring Boot
         // valida su firma y el rol ORGANIZER antes de autorizar una subida externa.
-        await organizerApi.getCurrent(session.accessToken);
+        const review = await organizerApi.review(session.accessToken);
+        if (review.status === "REVOKED") {
+            return { success: false, message: "Tu perfil de organizador tiene el acceso revocado." };
+        }
     } catch {
         return {
             success: false,
@@ -46,7 +49,7 @@ export async function getEventBannerUploadSignatureAction(): Promise<CloudinaryS
         overwrite: "false",
         tags: "event-banner",
         timestamp: String(Math.floor(Date.now() / 1000)),
-        unique_filename: "true",
+        public_id: randomUUID(),
         upload_preset: env.CLOUDINARY_UPLOAD_PRESET,
     };
 

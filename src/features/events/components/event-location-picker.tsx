@@ -71,7 +71,7 @@ export function EventLocationPicker({
         mapsConfigured ? "loading" : "error"
     );
     const [mapMessage, setMapMessage] = useState(
-        mapsConfigured ? "" : "Falta configurar la clave o el Map ID de Google Maps."
+        mapsConfigured ? "" : "El mapa no está disponible. Puedes ingresar los datos manualmente."
     );
 
     useEffect(() => {
@@ -253,7 +253,7 @@ export function EventLocationPicker({
                 if (!cancelled) {
                     setMapState("error");
                     setMapMessage(
-                        "No se pudo cargar Google Maps. Revisa la clave, las APIs y los dominios autorizados."
+                        "No se pudo cargar el mapa. Puedes ingresar los datos manualmente."
                     );
                 }
             }
@@ -272,19 +272,24 @@ export function EventLocationPicker({
 
     return (
         <div className="space-y-4">
-            <FormField
-                id="place-search"
-                label="Buscar ubicación"
-                hint="Busca un recinto en Perú o selecciona un punto directamente en el mapa."
-            >
-                <div
+            <div hidden={mapState === "error"}>
+                <FormField
                     id="place-search"
-                    ref={autocompleteElementRef}
-                    className="min-h-10 [&>gmp-place-autocomplete]:w-full"
-                />
-            </FormField>
+                    label="Buscar ubicación"
+                    hint="Busca un recinto en Perú o selecciona un punto en el mapa."
+                >
+                    <div
+                        id="place-search"
+                        ref={autocompleteElementRef}
+                        className="min-h-10 [color-scheme:light] [&>gmp-place-autocomplete]:w-full"
+                    />
+                </FormField>
+            </div>
 
-            <div className="relative h-72 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100 sm:h-80">
+            <div
+                hidden={mapState === "error"}
+                className="relative h-56 overflow-hidden rounded-sm border border-neutral-200 bg-neutral-100 sm:h-64"
+            >
                 <div ref={mapElementRef} className="h-full w-full" aria-label="Mapa del evento" />
                 {mapState === "loading" ? (
                     <div className="absolute inset-0 flex items-center justify-center gap-2 bg-neutral-100 text-sm text-neutral-600">
@@ -292,15 +297,17 @@ export function EventLocationPicker({
                         Cargando mapa...
                     </div>
                 ) : null}
-                {mapState === "error" ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-100 px-6 text-center text-sm text-neutral-600">
-                        <MapPin className="size-5" aria-hidden="true" />
-                        {mapMessage}
-                    </div>
-                ) : null}
             </div>
 
-            {mapState !== "error" && mapMessage ? (
+            {mapState === "error" ? (
+                <p
+                    role="status"
+                    className="flex items-start gap-2 rounded-sm bg-neutral-100 px-3 py-2.5 text-sm text-neutral-700"
+                >
+                    <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    {mapMessage}
+                </p>
+            ) : mapMessage ? (
                 <p className="text-xs text-neutral-500" role="status">
                     {mapMessage}
                 </p>
@@ -327,7 +334,7 @@ export function EventLocationPicker({
                             onChange({ ...value, cityId: Number(event.target.value) })
                         }
                         className={cn(
-                            "border-input h-9 w-full rounded-md border bg-white px-3 text-sm shadow-xs outline-none",
+                            "border-input h-9 w-full rounded-sm border bg-white px-3 text-sm shadow-xs outline-none",
                             "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
                             errors?.cityId && "border-destructive"
                         )}
@@ -351,7 +358,7 @@ export function EventLocationPicker({
                             onChange={(event) =>
                                 onChange({ ...value, address: event.target.value })
                             }
-                            placeholder="Dirección proporcionada por Google Maps"
+                            placeholder="Ej. Av. José Díaz, Lima"
                             aria-invalid={!!errors?.address}
                             disabled={disabled}
                         />
@@ -362,7 +369,13 @@ export function EventLocationPicker({
             <p className="text-xs text-neutral-500">
                 Coordenadas: {value.latitude.toFixed(7)}, {value.longitude.toFixed(7)}
             </p>
-            <details className="rounded-lg border p-3 text-sm">
+            <details
+                className="rounded-sm border p-3 text-sm"
+                open={
+                    mapState === "error" ||
+                    Boolean(errors?.latitude || errors?.longitude || errors?.locationConfirmed)
+                }
+            >
                 <summary className="cursor-pointer">Ingresar coordenadas manualmente</summary>
                 <p className="my-3 text-neutral-600">
                     Si el mapa no está disponible, indica y confirma las coordenadas del lugar en

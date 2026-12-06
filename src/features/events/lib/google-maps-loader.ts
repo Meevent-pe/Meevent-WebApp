@@ -29,7 +29,7 @@ export function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
         const script = document.createElement("script");
         const params = new URLSearchParams({
             key: apiKey,
-            v: "weekly",
+            v: "quarterly",
             loading: "async",
             language: "es",
             region: "PE",
@@ -37,6 +37,7 @@ export function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
         });
         script.src = `https://maps.googleapis.com/maps/api/js?${params}`;
         script.async = true;
+        script.referrerPolicy = "strict-origin-when-cross-origin";
         script.onerror = () => {
             googleMapsPromise = null;
             reject(new Error("No se pudo cargar Google Maps."));
