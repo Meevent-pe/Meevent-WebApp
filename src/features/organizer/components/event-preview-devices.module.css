@@ -1,0 +1,102 @@
+.display {
+    display: grid;
+    flex: 1;
+    min-height: 19rem;
+    place-items: center;
+    padding: 1rem 1.25rem;
+    background:
+        radial-gradient(ellipse at 52% 65%, var(--color-rose-50), transparent 75%),
+        var(--color-neutral-50);
+}
+
+.display[data-device="desktop"] {
+    min-height: 15.5rem;
+    padding: 1.25rem 1.5rem 2.25rem;
+}
+
+.device {
+    position: relative;
+    max-width: 30rem;
+    min-width: 0;
+    border: 1px solid #48454b;
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.38rem 0.4rem;
+    background: linear-gradient(150deg, #343139, #18171b 72%);
+    box-shadow: 0 15px 24px -13px rgb(48 24 32 / 45%);
+}
+
+.screen {
+    aspect-ratio: 16 / 10;
+    border-radius: 0.25rem;
+}
+
+.device::before {
+    position: absolute;
+    top: 0.22rem;
+    left: 50%;
+    width: 0.17rem;
+    height: 0.17rem;
+    border-radius: 50%;
+    background: #737079;
+    content: "";
+    translate: -50%;
+}
+
+.device[data-device="desktop"]::after {
+    position: absolute;
+    inset: calc(100% - 1px) -3% auto;
+    height: 0.6rem;
+    border-radius: 0.15rem 0.15rem 46% 46% / 0.15rem 0.15rem 80% 80%;
+    background: linear-gradient(180deg, #aeabb0, #56535a 65%, #29272d);
+    box-shadow: 0 10px 16px -6px rgb(48 24 32 / 55%);
+    content: "";
+}
+
+.device[data-device="tablet"] {
+    max-width: 12.75rem;
+    border-radius: 1rem;
+    padding: 0.65rem 0.43rem 0.48rem;
+}
+
+.device[data-device="tablet"] .screen {
+    aspect-ratio: 4 / 5;
+    border-radius: 0.47rem;
+}
+
+.device[data-device="mobile"] {
+    max-width: 8.75rem;
+    border-radius: 1.15rem;
+    padding: 0.35rem;
+}
+
+.device[data-device="mobile"] .screen {
+    aspect-ratio: 9 / 18;
+    border-radius: 0.8rem;
+}
+
+.device[data-device="mobile"]::before {
+    z-index: 1;
+    top: 0.54rem;
+    width: 1.65rem;
+    height: 0.28rem;
+    border-radius: 1rem;
+    background: #201e23;
+    pointer-events: none;
+}
+
+@container (min-width: 56rem) {
+    .display[data-device="desktop"] {
+        min-height: 19rem;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .device {
+        transition: transform 300ms ease-out;
+    }
+
+    section:hover > .display .device,
+    section:focus-within > .display .device {
+        transform: translateY(-0.25rem);
+    }
+}
