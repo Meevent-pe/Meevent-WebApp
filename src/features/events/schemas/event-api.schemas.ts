@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { trustedCloudinaryImage } from "../../../shared/lib/cloudinary-image.ts";
 
 export const eventResponseDtoSchema = z.object({
     id: z.number().int().positive(),
     slug: z.string().min(1),
     title: z.string(),
     description: z.string().nullable(),
-    bannerUrl: z.string().nullable(),
+    bannerUrl: z.string().nullable().transform(trustedCloudinaryImage),
     status: z.enum(["DRAFT", "PUBLISHED", "CANCELLED", "CLOSED"]),
     startsAt: z.string().nullable(),
     endsAt: z.string().nullable(),
@@ -55,7 +56,7 @@ export const eventPageDtoSchema = z
     }));
 
 export const cloudinaryUploadResponseSchema = z.object({
-    secure_url: z.url(),
+    secure_url: z.string().refine((value) => trustedCloudinaryImage(value) !== null),
     public_id: z.string().min(1),
     resource_type: z.literal("image"),
     width: z.number().int().positive(),

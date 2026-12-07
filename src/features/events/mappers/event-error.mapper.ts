@@ -19,7 +19,7 @@ const API_TO_FORM_FIELD: Record<string, string> = {
 };
 
 export function mapEventError(error: unknown, fallbackMessage: string): ActionResult {
-    if (!(error instanceof BackendApiError)) {
+    if (!(error instanceof BackendApiError) || error.status >= 500) {
         return { success: false, message: fallbackMessage };
     }
 
@@ -34,6 +34,7 @@ export function mapEventError(error: unknown, fallbackMessage: string): ActionRe
 
     return {
         success: false,
+        code: error.payload.code,
         message:
             error.payload.code === "ACCESS_DENIED"
                 ? "Tu sesión no tiene permisos para gestionar eventos."

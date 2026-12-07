@@ -9,16 +9,16 @@ export type ReviewStatus =
 
 export interface EventCreateRequestDto {
     title: string;
-    description: string | null;
-    bannerUrl: string;
-    startsAt: string;
-    endsAt: string;
-    timezone: "America/Lima";
-    venueName: string;
-    address: string;
-    cityId: number;
-    latitude: number;
-    longitude: number;
+    description?: string | null;
+    bannerUrl?: string;
+    startsAt?: string;
+    endsAt?: string;
+    timezone?: "America/Lima";
+    venueName?: string;
+    address?: string;
+    cityId?: number;
+    latitude?: number;
+    longitude?: number;
     salesOpenAt?: string;
     salesCloseAt?: string;
 }

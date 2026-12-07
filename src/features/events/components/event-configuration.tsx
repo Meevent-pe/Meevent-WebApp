@@ -1,210 +1,37 @@
 "use client";
-import { useState } from "react";
+
+import { ClipboardList, Pencil, Plus, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
+import { toast } from "sonner";
+
 import { eventWorkflowAction } from "@/features/events/actions/workflow.actions";
+import { Field } from "@/features/events/components/workflow-controls";
 import {
     configurationEditable,
+    formFieldsSchema,
     type FormField,
-    type TicketType,
 } from "@/features/events/schemas/workflow.schemas";
 import type { EventResponseDto } from "@/features/events/types/event-api.types";
-import { toPeruDateTimeInput } from "@/features/events/lib/event-date-time";
-import { MutationForm, Field } from "@/features/events/components/workflow-controls";
-import { Input } from "@/shared/components/ui/input";
 import { Button } from "@/shared/components/ui/button";
-import { workflowLabel } from "@/features/events/lib/workflow-labels";
+import { Input } from "@/shared/components/ui/input";
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from "@/shared/components/ui/sheet";
+import { Textarea } from "@/shared/components/ui/textarea";
+import { Spinner } from "@/shared/components/ui/spinner";
 
-function TicketEditor({ event, ticket }: { event: EventResponseDto; ticket?: TicketType }) {
-    const initial = configurationEditable(event);
-    const blocked =
-        event.reviewStatus === "IN_REVIEW" ||
-        event.deletedAt !== null ||
-        ["CANCELLED", "CLOSED"].includes(event.status) ||
-        event.situation === "FINISHED";
-    return (
-        <div className="space-y-4 rounded-lg border p-4">
-            {ticket && (
-                <p className="text-sm">
-                    {ticket.isActive
-                        ? workflowLabel(ticket.salesStatus)
-                        : "Desactivada (sin reactivación)"}{" "}
-                    · Cupo: {ticket.quantityTotal} · Disponible: {ticket.quantityAvailable}
-                </p>
-            )}
-            <MutationForm
-                submit={ticket ? "Guardar entrada" : "Añadir tipo de entrada"}
-                disabled={blocked || (!ticket && !initial)}
-                action={async (data) => {
-                    const start = String(data.get("salesStartAt") ?? "");
-                    const end = String(data.get("salesEndAt") ?? "");
-                    return eventWorkflowAction(event.id, {
-                        kind: ticket ? "update-ticket" : "create-ticket",
-                        ...(ticket ? { id: ticket.id } : {}),
-                        data: {
-                            name: initial ? String(data.get("name")) : ticket?.name,
-                            description: initial
-                                ? String(data.get("description"))
-                                : (ticket?.description ?? ""),
-                            priceCents: initial
-                                ? Number(data.get("priceCents"))
-                                : ticket?.priceCents,
-                            quantityTotal: Number(data.get("quantityTotal")),
-                            maxPerOrder: initial
-                                ? Number(data.get("maxPerOrder"))
-                                : ticket?.maxPerOrder,
-                            ...(start
-                                ? {
-                                      salesStartAt: `${start.length === 16 ? start + ":00" : start}-05:00`,
-                                  }
-                                : {}),
-                            ...(end
-                                ? { salesEndAt: `${end.length === 16 ? end + ":00" : end}-05:00` }
-                                : {}),
-                        },
-                    });
-                }}
-            >
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label="Nombre">
-                        <Input
-                            name="name"
-                            required
-                            minLength={3}
-                            maxLength={100}
-                            defaultValue={ticket?.name ?? ""}
-                            disabled={!initial}
-                        />
-                    </Field>
-                    <Field label="Precio en céntimos PEN (0 = gratis)">
-                        <Input
-                            name="priceCents"
-                            type="number"
-                            required
-                            min={0}
-                            max={100000}
-                            step={1}
-                            defaultValue={ticket?.priceCents ?? 0}
-                            disabled={!initial}
-                        />
-                    </Field>
-                    <Field label="Cupo total">
-                        <Input
-                            name="quantityTotal"
-                            type="number"
-                            required
-                            min={1}
-                            max={5000}
-                            step={1}
-                            defaultValue={ticket?.quantityTotal ?? 100}
-                        />
-                    </Field>
-                    <Field label="Máximo por orden">
-                        <Input
-                            name="maxPerOrder"
-                            type="number"
-                            required
-                            min={1}
-                            max={10}
-                            step={1}
-                            defaultValue={ticket?.maxPerOrder ?? 2}
-                            disabled={!initial}
-                        />
-                    </Field>
-                    <Field label="Apertura opcional (Lima)">
-                        <Input
-                            name="salesStartAt"
-                            type="datetime-local"
-                            defaultValue={toPeruDateTimeInput(ticket?.salesStartAt ?? null)}
-                            disabled={!initial}
-                        />
-                    </Field>
-                    <Field label="Cierre opcional (Lima)">
-                        <Input
-                            name="salesEndAt"
-                            type="datetime-local"
-                            defaultValue={toPeruDateTimeInput(ticket?.salesEndAt ?? null)}
-                            disabled={!initial}
-                        />
-                    </Field>
-                </div>
-                <Field label="Descripción">
-                    <Input
-                        name="description"
-                        maxLength={255}
-                        defaultValue={ticket?.description ?? ""}
-                        disabled={!initial}
-                    />
-                </Field>
-                {!initial && (
-                    <p className="text-sm">
-                        Después de la primera publicación solo se modifica el cupo. La API comprueba
-                        los compromisos existentes.
-                    </p>
-                )}
-                {initial && ticket && (
-                    <p className="text-xs text-neutral-600">
-                        Para conservar una ventana configurada, no vacíes su fecha.
-                    </p>
-                )}
-            </MutationForm>
-            {ticket && !blocked && (
-                <div className="flex flex-wrap gap-3">
-                    {ticket.isActive && (
-                        <MutationForm
-                            submit="Desactivar"
-                            confirm="Esta entrada no podrá reactivarse. ¿Continuar?"
-                            action={() =>
-                                eventWorkflowAction(event.id, {
-                                    kind: "deactivate-ticket",
-                                    id: ticket.id,
-                                })
-                            }
-                        />
-                    )}
-                    {initial && (
-                        <MutationForm
-                            submit="Eliminar tipo"
-                            confirm="¿Eliminar este tipo sin compromisos?"
-                            action={() =>
-                                eventWorkflowAction(event.id, {
-                                    kind: "delete-ticket",
-                                    id: ticket.id,
-                                })
-                            }
-                        />
-                    )}
-                </div>
-            )}
-        </div>
-    );
-}
-export function TicketConfiguration({
-    event,
-    tickets,
-}: {
-    event: EventResponseDto;
-    tickets: TicketType[];
-}) {
-    return (
-        <section className="space-y-4 rounded-xl border bg-white p-5">
-            <h2 className="text-lg font-semibold">Tipos de entrada</h2>
-            <p className="text-sm text-neutral-600">
-                Configuración del evento. Los importes se expresan en céntimos PEN: S/ 25.50
-                equivale a 2550 céntimos.
-            </p>
-            {tickets.map((ticket) => (
-                <TicketEditor key={JSON.stringify(ticket)} event={event} ticket={ticket} />
-            ))}
-            {configurationEditable(event) && (
-                <details>
-                    <summary className="cursor-pointer font-medium">Añadir entrada</summary>
-                    <div className="mt-3">
-                        <TicketEditor event={event} />
-                    </div>
-                </details>
-            )}
-        </section>
-    );
-}
+const questionTypes = {
+    text: "Texto",
+    number: "Número",
+    select: "Selección única",
+    multiselect: "Selección múltiple",
+    checkbox: "Confirmación",
+} satisfies Record<FormField["type"], string>;
 
 export function EventQuestions({
     event,
@@ -213,146 +40,357 @@ export function EventQuestions({
     event: EventResponseDto;
     questions: FormField[];
 }) {
-    const [fields, setFields] = useState<FormField[]>(questions);
+    const id = useId();
+    const toastId = `event-questions-${event.id}`;
+    const router = useRouter();
+    const heading = useRef<HTMLHeadingElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const [fields, setFields] = useState(questions);
+    const [draft, setDraft] = useState<FormField>();
+    const [pending, start] = useTransition();
+    const inFlight = useRef(false);
     const editable = configurationEditable(event);
-    const update = (index: number, patch: Partial<FormField>) =>
-        setFields((current) => current.map((f, i) => (i === index ? { ...f, ...patch } : f)));
+    const isExisting = Boolean(draft && fields.some(({ key }) => key === draft.key));
+    const hasOptions = draft?.type === "select" || draft?.type === "multiselect";
+
+    function openEditor(e: MouseEvent<HTMLButtonElement>, field?: FormField) {
+        trigger.current = e.currentTarget;
+        setDraft(
+            field ?? {
+                key: "pregunta_" + crypto.randomUUID().replaceAll("-", ""),
+                label: "",
+                type: "text",
+                required: false,
+            }
+        );
+    }
+
+    function update(patch: Partial<FormField>) {
+        setDraft((value) => value && { ...value, ...patch });
+    }
+
+    function apply(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        if (!draft || !editable) return;
+        const edited = hasOptions
+            ? { ...draft, options: draft.options?.filter((option) => option.trim()) }
+            : draft;
+        const next = isExisting
+            ? fields.map((field) => (field.key === draft.key ? edited : field))
+            : [...fields, edited];
+        const parsed = formFieldsSchema.safeParse(next);
+        if (!parsed.success) {
+            toast.error(
+                parsed.error.issues
+                    .map(({ message, path }) =>
+                        path.at(-1) === "label" ? "Escribe el texto de la pregunta." : message
+                    )
+                    .join(" "),
+                { id: toastId }
+            );
+            return;
+        }
+        save(
+            parsed.data,
+            isExisting ? "Guardaste los cambios en la pregunta." : "Agregaste la pregunta."
+        );
+    }
+
+    function save(next: FormField[], success: string) {
+        if (!editable || inFlight.current) return;
+        inFlight.current = true;
+        start(async () => {
+            try {
+                const response = await eventWorkflowAction(event.id, {
+                    kind: "save-form",
+                    data: next,
+                });
+                if (!response.success) {
+                    toast.error(response.message, {
+                        id: toastId,
+                        description:
+                            response.traceId && `Código de seguimiento: ${response.traceId}`,
+                    });
+                    return;
+                }
+                setFields(next);
+                setDraft(undefined);
+                toast.success(success, { id: toastId, description: undefined });
+                router.refresh();
+            } catch {
+                toast.error("No se pudieron guardar las preguntas. Vuelve a intentarlo.", {
+                    id: toastId,
+                    description: undefined,
+                });
+            } finally {
+                inFlight.current = false;
+            }
+        });
+    }
+
     return (
-        <section className="space-y-4 rounded-xl border bg-white p-5">
-            <h2 className="text-lg font-semibold">Formulario del evento</h2>
-            <p className="text-sm text-neutral-600">
-                Opcional, hasta cinco preguntas por compra. Después de la primera publicación no se
-                puede añadir, modificar ni eliminar preguntas, incluso si se retira el evento.
-            </p>
-            <p className="text-sm">
-                No solicites DNI, teléfono ni datos privados innecesarios. Meevent revisará la
-                finalidad de las preguntas.
-            </p>
-            <MutationForm
-                submit="Guardar preguntas"
-                disabled={!editable}
-                action={() => eventWorkflowAction(event.id, { kind: "save-form", data: fields })}
+        <section aria-labelledby={id} className="space-y-4">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1">
+                    <h2
+                        ref={heading}
+                        id={id}
+                        tabIndex={-1}
+                        className="text-lg font-semibold tracking-tight"
+                    >
+                        Preguntas de inscripción
+                    </h2>
+                    <p className="text-sm text-neutral-600">
+                        {editable
+                            ? "Opcional. Puedes agregar hasta cinco preguntas por compra."
+                            : "Las preguntas están en modo de solo lectura."}
+                    </p>
+                </div>
+                {editable && (
+                    <Button
+                        className="bg-meevent-ink hover:bg-meevent-ink/90"
+                        disabled={pending || fields.length >= 5}
+                        onClick={openEditor}
+                    >
+                        <Plus className="size-4" aria-hidden="true" /> Agregar pregunta
+                    </Button>
+                )}
+            </header>
+            {fields.length ? (
+                <div className="overflow-hidden rounded-md border border-neutral-200 bg-white">
+                    <table className="w-full table-fixed text-left text-sm">
+                        <caption className="sr-only">
+                            Preguntas configuradas para este evento
+                        </caption>
+                        <thead className="border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-600">
+                            <tr>
+                                <th scope="col" className="px-3 py-3 font-semibold sm:px-4">
+                                    Pregunta
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="hidden w-36 px-2 py-3 text-center font-semibold lg:table-cell"
+                                >
+                                    Tipo
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="hidden w-28 px-2 py-3 text-center font-semibold lg:table-cell"
+                                >
+                                    Respuesta
+                                </th>
+                                {editable && (
+                                    <th scope="col" className="w-20">
+                                        <span className="sr-only">Acciones</span>
+                                    </th>
+                                )}
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-neutral-100">
+                            {fields.map((field) => {
+                                const requirement = field.required ? "Obligatoria" : "Opcional";
+                                return (
+                                    <tr key={field.key} className="hover:bg-neutral-50/70">
+                                        <th
+                                            scope="row"
+                                            className="px-3 py-3 font-medium wrap-anywhere sm:px-4"
+                                        >
+                                            {field.label}
+                                            <span className="mt-1 block text-xs font-normal text-neutral-600 lg:hidden">
+                                                {questionTypes[field.type]} · {requirement}
+                                            </span>
+                                        </th>
+                                        <td className="hidden px-2 py-3 text-center lg:table-cell">
+                                            {questionTypes[field.type]}
+                                        </td>
+                                        <td className="hidden px-2 py-3 text-center lg:table-cell">
+                                            {requirement}
+                                        </td>
+                                        {editable && (
+                                            <td className="px-1 text-center">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="size-8 p-0"
+                                                    aria-label={"Editar " + field.label}
+                                                    disabled={pending}
+                                                    onClick={(e) => openEditor(e, field)}
+                                                >
+                                                    <Pencil className="size-4" aria-hidden="true" />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="size-8 p-0 text-neutral-600 hover:text-red-700"
+                                                    aria-label={"Quitar " + field.label}
+                                                    disabled={pending}
+                                                    onClick={() => {
+                                                        save(
+                                                            fields.filter(
+                                                                ({ key }) => key !== field.key
+                                                            ),
+                                                            "Quitaste la pregunta."
+                                                        );
+                                                        heading.current?.focus();
+                                                    }}
+                                                >
+                                                    <Trash2 className="size-4" aria-hidden="true" />
+                                                </Button>
+                                            </td>
+                                        )}
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            ) : (
+                <p className="flex items-center gap-3 rounded-md border border-dashed border-neutral-200 bg-white px-4 py-5 text-sm text-neutral-700">
+                    <ClipboardList
+                        className="text-meevent-ink size-5 shrink-0"
+                        aria-hidden="true"
+                    />
+                    Aún no hay preguntas adicionales.
+                </p>
+            )}
+            <Sheet
+                open={Boolean(draft)}
+                onOpenChange={(open) => {
+                    if (!open && !inFlight.current) setDraft(undefined);
+                }}
             >
-                {fields.length === 0 && <p className="text-sm">Sin preguntas adicionales.</p>}
-                {fields.map((field, index) => (
-                    <div key={index} className="space-y-3 rounded-lg border p-4">
-                        <Field label={`Pregunta ${index + 1}`}>
-                            <Input
-                                value={field.label}
-                                required
-                                maxLength={250}
-                                onChange={(e) => update(index, { label: e.target.value })}
-                            />
-                        </Field>
-                        <Field label="Clave única (minúsculas, números y guion bajo)">
-                            <Input
-                                value={field.key}
-                                required
-                                pattern="[a-z][a-z0-9_]{0,49}"
-                                onChange={(e) => update(index, { key: e.target.value })}
-                            />
-                        </Field>
-                        <Field label="Tipo">
-                            <select
-                                className="w-full rounded-md border p-2"
-                                value={field.type}
-                                onChange={(e) =>
-                                    update(index, {
-                                        type: e.target.value as FormField["type"],
-                                        options: [],
-                                        minValue: null,
-                                        maxValue: null,
-                                    })
-                                }
+                {draft && (
+                    <SheetContent
+                        side="right"
+                        showCloseButton={false}
+                        className="w-full gap-0 sm:max-w-xl"
+                        onCloseAutoFocus={(e) => {
+                            e.preventDefault();
+                            const button = trigger.current;
+                            (button?.isConnected && !button.disabled
+                                ? button
+                                : heading.current
+                            )?.focus();
+                        }}
+                    >
+                        <SheetHeader className="border-b border-neutral-200 px-4 py-4 sm:px-6">
+                            <SheetTitle className="text-xl tracking-tight">
+                                {isExisting ? "Editar pregunta" : "Agregar pregunta"}
+                            </SheetTitle>
+                            <SheetDescription>
+                                Evita solicitar datos privados innecesarios.
+                            </SheetDescription>
+                        </SheetHeader>
+                        <form onSubmit={apply} className="flex min-h-0 flex-1 flex-col">
+                            <fieldset
+                                disabled={pending}
+                                className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6"
                             >
-                                <option value="text">Texto</option>
-                                <option value="number">Número</option>
-                                <option value="select">Selección única</option>
-                                <option value="multiselect">Selección múltiple</option>
-                                <option value="checkbox">Confirmación</option>
-                            </select>
-                        </Field>
-                        {(field.type === "select" || field.type === "multiselect") && (
-                            <Field label="Opciones (una por línea)">
-                                <textarea
-                                    className="w-full rounded-md border p-2"
-                                    value={(field.options ?? []).join("\n")}
-                                    onChange={(e) =>
-                                        update(index, { options: e.target.value.split("\n") })
-                                    }
-                                />
-                            </Field>
-                        )}
-                        {field.type === "number" && (
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                {(["minValue", "maxValue"] as const).map((key) => (
-                                    <Field
-                                        key={key}
-                                        label={
-                                            key === "minValue"
-                                                ? "Mínimo opcional"
-                                                : "Máximo opcional"
+                                <Field label="Pregunta">
+                                    <Input
+                                        value={draft.label}
+                                        required
+                                        maxLength={250}
+                                        placeholder="Ej. ¿Tienes alguna restricción alimentaria?"
+                                        onChange={(e) => update({ label: e.target.value })}
+                                    />
+                                </Field>
+                                <Field label="Tipo de respuesta">
+                                    <select
+                                        className="border-input h-9 w-full max-w-xs rounded-md border bg-white px-2"
+                                        value={draft.type}
+                                        onChange={(e) =>
+                                            update({
+                                                type: e.target.value as FormField["type"],
+                                                options: [],
+                                                minValue: null,
+                                                maxValue: null,
+                                            })
                                         }
                                     >
-                                        <Input
-                                            type="number"
-                                            step="any"
-                                            min={-1e9}
-                                            max={1e9}
-                                            value={field[key] ?? ""}
+                                        {Object.entries(questionTypes).map(([type, label]) => (
+                                            <option key={type} value={type}>
+                                                {label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </Field>
+                                {hasOptions && (
+                                    <Field label="Opciones (una por línea)">
+                                        <Textarea
+                                            rows={4}
+                                            value={(draft.options ?? []).join("\n")}
                                             onChange={(e) =>
-                                                update(index, {
-                                                    [key]:
-                                                        e.target.value === ""
-                                                            ? null
-                                                            : Number(e.target.value),
-                                                })
+                                                update({ options: e.target.value.split("\n") })
                                             }
                                         />
                                     </Field>
-                                ))}
-                            </div>
-                        )}
-                        <label className="flex items-center gap-2 text-sm">
-                            <input
-                                type="checkbox"
-                                checked={field.required}
-                                onChange={(e) => update(index, { required: e.target.checked })}
-                            />
-                            Obligatoria
-                            {field.type === "checkbox" ? " (el comprador debe marcar true)" : ""}
-                        </label>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() =>
-                                setFields((current) => current.filter((_, i) => i !== index))
-                            }
-                        >
-                            Quitar pregunta
-                        </Button>
-                    </div>
-                ))}
-                {editable && fields.length < 5 && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                            setFields((current) => [
-                                ...current,
-                                {
-                                    key: `pregunta_${Date.now()}`,
-                                    label: "",
-                                    type: "text",
-                                    required: false,
-                                },
-                            ])
-                        }
-                    >
-                        Añadir pregunta
-                    </Button>
+                                )}
+                                {draft.type === "number" && (
+                                    <div className="grid max-w-sm gap-3 sm:grid-cols-2">
+                                        {(["minValue", "maxValue"] as const).map((key) => (
+                                            <Field
+                                                key={key}
+                                                label={
+                                                    key === "minValue"
+                                                        ? "Mínimo (opcional)"
+                                                        : "Máximo (opcional)"
+                                                }
+                                            >
+                                                <Input
+                                                    type="number"
+                                                    step="any"
+                                                    min={-1e9}
+                                                    max={1e9}
+                                                    value={draft[key] ?? ""}
+                                                    onChange={(e) =>
+                                                        update({
+                                                            [key]:
+                                                                e.target.value === ""
+                                                                    ? null
+                                                                    : e.target.valueAsNumber,
+                                                        })
+                                                    }
+                                                />
+                                            </Field>
+                                        ))}
+                                    </div>
+                                )}
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        className="accent-meevent-ink size-4"
+                                        checked={draft.required}
+                                        onChange={(e) => update({ required: e.target.checked })}
+                                    />
+                                    Respuesta obligatoria
+                                </label>
+                            </fieldset>
+                            <footer className="flex flex-wrap justify-end gap-2 border-t border-neutral-200 px-4 py-3 sm:px-6">
+                                <Button
+                                    variant="outline"
+                                    disabled={pending}
+                                    onClick={() => setDraft(undefined)}
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    disabled={pending}
+                                    className="bg-meevent-ink hover:bg-meevent-ink/90"
+                                >
+                                    {pending && <Spinner aria-hidden="true" />}
+                                    {pending
+                                        ? "Guardando…"
+                                        : isExisting
+                                          ? "Aplicar cambios"
+                                          : "Agregar pregunta"}
+                                </Button>
+                            </footer>
+                        </form>
+                    </SheetContent>
                 )}
-            </MutationForm>
+            </Sheet>
         </section>
     );
 }

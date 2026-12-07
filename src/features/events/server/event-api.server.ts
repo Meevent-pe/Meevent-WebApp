@@ -24,11 +24,17 @@ export const eventApi = {
         return eventResponseDtoSchema.parse(response) satisfies EventResponseDto;
     },
 
-    async list(accessToken: string, page = 0, size = 20, status?: EventStatus) {
+    async list(
+        accessToken: string,
+        page = 0,
+        size = 20,
+        status?: EventStatus,
+        sort = "startsAt,desc"
+    ) {
         const params = new URLSearchParams({
             page: String(page),
             size: String(size),
-            sort: "startsAt,desc",
+            sort,
         });
         if (status) {
             params.set("status", status);
