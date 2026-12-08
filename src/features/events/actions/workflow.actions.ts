@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/features/auth/session.server";
+import { admissionsApi } from "@/features/admissions/server/admissions-api.server";
 import { mapEventError } from "@/features/events/mappers/event-error.mapper";
 import { eventApi } from "@/features/events/server/event-api.server";
 import { workflowRequest } from "@/features/events/server/workflow-api.server";
@@ -11,6 +12,48 @@ import {
     ticketInputSchema,
 } from "@/features/events/schemas/workflow.schemas";
 import type { ActionResult } from "@/shared/types/action-result.types";
+import { resultsApi } from "@/features/organizer/server/results-api.server";
+
+export type EventWorkflowResult = ActionResult & {
+    ticketCounts?: { paidWeb: number; freeWeb: number; external: number };
+};
+
+const blockingOrderStatuses = [
+    "PENDING",
+    "PENDING_VERIFICATION",
+    "PAID",
+    "PAID_OVERSOLD",
+    "REFUNDED",
+];
+
+export async function readEventLifecycleActivity(eventId: number) {
+    if (!Number.isSafeInteger(eventId) || eventId <= 0) return null;
+    const session = await getSession();
+    if (!session || session.role !== "ORGANIZER") return null;
+
+    const token = session.accessToken;
+    try {
+        const [orders, sales] = await Promise.all([
+            Promise.all(
+                blockingOrderStatuses.map((status) =>
+                    admissionsApi.orders(token, eventId, new URLSearchParams({ status, size: "1" }))
+                )
+            ),
+            resultsApi.sales(token, eventId),
+        ]);
+        // Each page holds one record, so the page count is also the order count.
+        const [pending, verifying, paid, paidOversold, refunded] = orders.map(
+            ({ page }) => page.totalPages
+        );
+        return {
+            reservations: pending + verifying,
+            purchases: paid + paidOversold + refunded,
+            externalTickets: sales.door.tickets,
+        };
+    } catch {
+        return null;
+    }
+}
 
 const commandSchema = z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("create-ticket"), data: ticketInputSchema }),
@@ -32,7 +75,10 @@ const commandSchema = z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("withdraw-change"), id: z.number().int().positive() }),
     z.object({ kind: z.enum(["unpublish", "delete"]) }),
 ]);
-export async function eventWorkflowAction(eventId: number, input: unknown): Promise<ActionResult> {
+export async function eventWorkflowAction(
+    eventId: number,
+    input: unknown
+): Promise<EventWorkflowResult> {
     if (!Number.isSafeInteger(eventId) || eventId <= 0)
         return { success: false, message: "Identificador inválido." };
     const parsed = commandSchema.safeParse(input);
@@ -41,9 +87,10 @@ export async function eventWorkflowAction(eventId: number, input: unknown): Prom
     const session = await getSession();
     if (!session || session.role !== "ORGANIZER")
         return { success: false, message: "Inicia sesión como organizador." };
+    const command = parsed.data;
+    const lifecycleAction = command.kind === "unpublish" || command.kind === "delete";
     try {
         const current = await eventApi.getById(eventId, session.accessToken);
-        const command = parsed.data;
         const initial = configurationEditable(current);
         if (["create-ticket", "delete-ticket", "save-form"].includes(command.kind) && !initial)
             return {
@@ -123,9 +170,12 @@ export async function eventWorkflowAction(eventId: number, input: unknown): Prom
                 await workflowRequest(session.accessToken, eventId, "", "DELETE");
                 break;
         }
-        revalidatePath(`/organizador/eventos/${eventId}`);
-        revalidatePath("/organizador/eventos");
-        revalidatePath(`/eventos/${current.slug}`);
+        // The lifecycle dialog refreshes after acknowledgment so it can display the outcome.
+        if (!lifecycleAction) {
+            revalidatePath(`/organizador/eventos/${eventId}`);
+            revalidatePath("/organizador/eventos");
+            revalidatePath(`/eventos/${current.slug}`);
+        }
         return {
             success: true,
             message:
@@ -135,38 +185,23 @@ export async function eventWorkflowAction(eventId: number, input: unknown): Prom
             ...(command.kind === "delete" ? { redirectTo: "/organizador/eventos" } : {}),
         };
     } catch (error) {
-        return mapEventError(
+        const result = mapEventError(
             error,
             "No se pudo completar la operación. Vuelve a cargar el estado actual."
         );
-    }
-}
-
-export async function createDraftAction(input: unknown): Promise<ActionResult> {
-    const parsed = z.object({ title: z.string().trim().min(3).max(180) }).safeParse(input);
-    if (!parsed.success)
-        return { success: false, message: "El título debe tener de 3 a 180 caracteres." };
-    const session = await getSession();
-    if (!session || session.role !== "ORGANIZER")
-        return { success: false, message: "Inicia sesión como organizador." };
-    try {
-        const { backendRequest } = await import("@/shared/services/backend-client.server");
-        const { eventResponseDtoSchema } =
-            await import("@/features/events/schemas/event-api.schemas");
-        const event = eventResponseDtoSchema.parse(
-            await backendRequest("/organizer/events", {
-                method: "POST",
-                headers: { Authorization: `Bearer ${session.accessToken}` },
-                body: parsed.data,
-            })
-        );
-        revalidatePath("/organizador/eventos");
-        return {
-            success: true,
-            message: "Borrador creado.",
-            redirectTo: `/organizador/eventos/${event.id}`,
-        };
-    } catch (error) {
-        return mapEventError(error, "No se pudo crear el borrador.");
+        if (!lifecycleAction) return result;
+        const response = { success: false, message: result.message, code: result.code };
+        if (result.code !== "EVENT_HAS_ORDERS") return response;
+        const sales = await resultsApi.sales(session.accessToken, eventId).catch(() => null);
+        return sales
+            ? {
+                  ...response,
+                  ticketCounts: {
+                      paidWeb: sales.web.paidTickets,
+                      freeWeb: sales.web.freeTickets,
+                      external: sales.door.tickets,
+                  },
+              }
+            : response;
     }
 }

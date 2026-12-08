@@ -36,11 +36,13 @@ export const ticketSchema = z.object({
     effectiveSalesStartAt: z.string().nullable(),
     effectiveSalesEndAt: z.string().nullable(),
 });
+export const MAX_TICKET_PRICE_CENTS = 100_000;
+
 export const ticketInputSchema = z
     .object({
         name: z.string().trim().min(3).max(100),
         description: z.string().max(255),
-        priceCents: z.number().int().min(0).max(100000),
+        priceCents: z.number().int().min(0).max(MAX_TICKET_PRICE_CENTS),
         quantityTotal: z.number().int().min(1).max(5000),
         maxPerOrder: z.number().int().min(1).max(10),
         salesStartAt: z.iso.datetime({ offset: true }).optional(),

@@ -13,9 +13,15 @@ import {
     answersPageSchema,
 } from "../src/features/events/schemas/workflow.schemas.ts";
 import { publicEventSchema } from "../src/features/events/schemas/public-event.schemas.ts";
-import { toEventUpdateRequestDto } from "../src/features/events/mappers/event-request.mapper.ts";
+import {
+    toEventCreateRequestDto,
+    toEventUpdateRequestDto,
+} from "../src/features/events/mappers/event-request.mapper.ts";
 import { toPeruDateTimeInput } from "../src/features/events/lib/event-date-time.ts";
-import { eventDraftUpdateSchema } from "../src/features/events/schemas/event.schemas.ts";
+import {
+    eventDraftCreateSchema,
+    eventDraftUpdateSchema,
+} from "../src/features/events/schemas/event.schemas.ts";
 
 const draft = {
     id: 1,
@@ -77,6 +83,49 @@ test("draft updates omit absent dates, banner and unconfirmed default coordinate
         salesCloseAt: "",
     });
     assert.deepEqual(toEventUpdateRequestDto(values, draft), { title: "Nuevo título" });
+});
+test("draft creation saves partial data without inserting default location or blank dates", () => {
+    const values = {
+        title: "Mi evento",
+        description: "",
+        bannerUrl: "",
+        startsAt: "",
+        endsAt: "",
+        venueName: "",
+        address: "",
+        cityId: 1,
+        latitude: -12,
+        longitude: -77,
+        locationConfirmed: false,
+        salesOpenAt: "",
+        salesCloseAt: "",
+    };
+    assert.deepEqual(toEventCreateRequestDto(eventDraftCreateSchema.parse(values)), {
+        title: "Mi evento",
+    });
+    assert.deepEqual(
+        toEventCreateRequestDto(
+            eventDraftCreateSchema.parse({
+                ...values,
+                description: "En preparación",
+                startsAt: "2099-12-15T21:00",
+                venueName: "Patio",
+                cityId: 2,
+            })
+        ),
+        {
+            title: "Mi evento",
+            description: "En preparación",
+            startsAt: "2099-12-15T21:00:00-05:00",
+            timezone: "America/Lima",
+            venueName: "Patio",
+            cityId: 2,
+        }
+    );
+    assert.equal(
+        eventDraftCreateSchema.safeParse({ ...values, startsAt: "fecha inválida" }).success,
+        false
+    );
 });
 test("minimal draft accepts nullable content and preserves backend workflow fields", () => {
     assert.equal(eventResponseDtoSchema.parse(draft).description, null);
@@ -266,7 +315,7 @@ test("unchanged Lima instants are not proposed as date changes", () => {
 });
 test("public page links to registration without initiating payments on render", () => {
     const source = readFileSync(
-        new URL("../src/app/eventos/[slug]/page.tsx", import.meta.url),
+        new URL("../src/features/events/components/public-event-view.tsx", import.meta.url),
         "utf8"
     );
     assert.match(source, /\/inscripcion/);
