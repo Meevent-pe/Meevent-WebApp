@@ -39,20 +39,29 @@ export async function GET(
         const status = url.searchParams.get("status");
         if (status && !organizerOrderStatus.safeParse(status).success)
             return new Response("Elige un estado de pedido válido.", { status: 400 });
-        const query = status ? `?${new URLSearchParams({ status })}` : "";
+        const channel = url.searchParams.get("channel");
+        if (channel && channel !== "WEB" && channel !== "ASSISTED")
+            return new Response("Elige un canal de pedido válido.", { status: 400 });
+        const search = url.searchParams.get("search")?.trim();
+        if (search && search.length > 150)
+            return new Response("La búsqueda admite hasta 150 caracteres.", { status: 400 });
+        const query = new URLSearchParams();
+        if (channel) query.set("channel", channel);
+        if (status) query.set("status", status);
+        if (search) query.set("search", search);
         download = {
-            endpoint: `/organizer/events/${key}/orders.csv${query}`,
+            endpoint: `/organizer/events/${key}/orders.csv${query.size ? `?${query}` : ""}`,
             mime: "text/csv",
             filename: `ordenes-evento-${key}.csv`,
         };
     }
-    if (scope === "results" && segments.length === 1) {
+    if ((scope === "results" || scope === "sales-results") && segments.length === 1) {
         const from = url.searchParams.get("from") ?? "";
         const to = url.searchParams.get("to") ?? "";
         const month = /^\d{4}-(?:0[1-9]|1[0-2])$/;
         if (month.test(from) && month.test(to))
             download = {
-                endpoint: `/organizer/results.csv?${new URLSearchParams({ from, to })}`,
+                endpoint: `/organizer/${scope}.csv?${new URLSearchParams({ from, to })}`,
                 mime: "text/csv",
                 filename: `resultados-${from}-${to}.csv`,
             };

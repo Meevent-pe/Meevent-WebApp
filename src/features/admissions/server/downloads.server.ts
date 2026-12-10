@@ -29,7 +29,7 @@ export async function displayDownload(file: Download, token: string) {
             },
         });
     } catch (error) {
-        if (error instanceof BackendApiError)
+        if (error instanceof BackendApiError && error.status < 500)
             return new Response(error.payload.message, {
                 status: error.status,
                 headers: privateHeaders,
