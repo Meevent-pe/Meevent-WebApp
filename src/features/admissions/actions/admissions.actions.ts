@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSession } from "@/features/auth/session.server";
+import { payoutCciError, payoutCciPattern } from "@/features/organizer/lib/payout-cci";
 import {
     accountRequest,
     admissionsApi,
@@ -11,6 +12,7 @@ import {
     orderPath,
     refundPath,
 } from "../server/admissions-api.server";
+import { refundErrors } from "@/features/admissions/lib/refunds";
 import { BackendApiError } from "@/shared/services/backend-client.server";
 import { saleLimits, type AssistedSale, type Sale, type Scan } from "../contracts";
 import { amountInCents, soles } from "../lib/view";
@@ -20,10 +22,12 @@ type Result<T> =
     | { data?: never; error: string; retryAfterSeconds?: number };
 const idSchema = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const orderSchema = z.string().regex(/^[a-zA-Z0-9-]{1,80}$/);
+const qrSchema = z.string().trim().min(1).max(256);
 
 async function run<T>(
     ownerOnly: boolean,
-    operation: (token: string) => Promise<T>
+    operation: (token: string) => Promise<T>,
+    messages?: Readonly<Record<string, string>>
 ): Promise<Result<T>> {
     const session = await getSession();
     if (!session) return { error: "Vuelve a iniciar sesión para continuar." };
@@ -41,7 +45,10 @@ async function run<T>(
                 return {
                     error: "La operación no pudo confirmarse. Si reintentas, usa los mismos datos.",
                 };
-            return { error: error.payload.message, retryAfterSeconds: error.retryAfterSeconds };
+            return {
+                error: messages?.[error.payload.code] ?? error.payload.message,
+                retryAfterSeconds: error.retryAfterSeconds,
+            };
         }
         if (error instanceof z.ZodError)
             return { error: error.issues[0]?.message ?? "Revisa los datos." };
@@ -51,12 +58,12 @@ async function run<T>(
 
 export async function scanTicket(eventId: number, value: string): Promise<Result<Scan>> {
     return run(false, (token) =>
-        admissionsApi.scan(
-            token,
-            idSchema.parse(eventId),
-            z.string().trim().min(1).max(256).parse(value)
-        )
+        admissionsApi.scan(token, qrSchema.parse(value), idSchema.parse(eventId))
     );
+}
+
+export async function scanTicketByQr(value: string): Promise<Result<Scan>> {
+    return run(true, (token) => admissionsApi.scan(token, qrSchema.parse(value)));
 }
 
 export async function saveCheckInStaff(
@@ -105,7 +112,9 @@ export async function recordSale(eventId: number, details: unknown) {
         true,
         async (
             token
-        ): Promise<{ assisted: false; sale: Sale } | { assisted: true; sale: AssistedSale }> => {
+        ): Promise<
+            { assisted: false } | { assisted: true; sale: Pick<AssistedSale, "id" | "orderNumber"> }
+        > => {
             const id = idSchema.parse(eventId);
             const values = z
                 .object({
@@ -165,8 +174,10 @@ export async function recordSale(eventId: number, details: unknown) {
                           ),
                       };
             revalidatePath(`/organizador/eventos/${eventId}`);
-            revalidatePath(`/organizador/eventos/${eventId}/ventas-externas`);
-            return result;
+            revalidatePath(`/organizador/eventos/${eventId}/pedidos`);
+            if (!result.assisted) return { assisted: false };
+            const { id: saleId, orderNumber } = result.sale;
+            return { assisted: true, sale: { id: saleId, orderNumber } };
         }
     );
 }
@@ -179,33 +190,35 @@ export async function resendOrder(order: string) {
 }
 
 export async function requestRefund(order: string, change: number, tickets: number[]) {
-    return run(false, async (token) => {
-        const changeId = idSchema.parse(change);
-        const ticketIds = z
-            .array(idSchema)
-            .min(1, "Selecciona al menos una entrada.")
-            .max(100)
-            .parse(tickets);
-        await accountRequest(token, refundPath(orderSchema.parse(order)), "POST", {
-            changeId,
-            ticketIds,
-        });
-        revalidatePath("/cuenta/entradas");
-        revalidatePath(`/cuenta/entradas/${order}/reembolsos`);
-        return true;
-    });
+    return run(
+        false,
+        async (token) => {
+            const changeId = idSchema.parse(change);
+            const ticketIds = z
+                .array(idSchema)
+                .min(1, "Selecciona al menos una entrada.")
+                .max(100)
+                .parse(tickets);
+            await accountRequest(token, refundPath(orderSchema.parse(order)), "POST", {
+                changeId,
+                ticketIds,
+            });
+            revalidatePath("/cuenta/entradas");
+            revalidatePath(`/cuenta/entradas/${order}/reembolsos`);
+            return true;
+        },
+        refundErrors
+    );
 }
 
 export async function savePayoutAccount(value: string) {
     return run(true, async (token) => {
         const payoutAccount = z
             .string()
-            .trim()
-            .min(1, "Ingresa tu cuenta o CCI.")
-            .max(50)
+            .regex(new RegExp(`^${payoutCciPattern}$`), payoutCciError)
             .parse(value);
         await accountRequest(token, "/organizer/me", "PATCH", { payoutAccount });
-        revalidatePath("/organizador/resultados/datos-de-abono");
+        revalidatePath("/organizador/resultados");
         return true;
     });
 }

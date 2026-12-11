@@ -11,15 +11,20 @@ export function pageNumber(value?: string) {
 export const soles = (cents: number) =>
     new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" }).format(cents / 100);
 
-export function displayDate(value: string, timezone = "America/Lima") {
+export function displayDate(
+    value: string,
+    timezone = "America/Lima",
+    format: "standard" | "compact" = "standard"
+) {
     const timestamp = new Date(value);
     const local = !/(?:Z|[+-]\d{2}:\d{2})$/.test(value);
     return Number.isNaN(timestamp.valueOf()) || local
         ? value.replace("T", " ").slice(0, 16)
         : timestamp.toLocaleString("es-PE", {
               timeZone: timezone,
-              dateStyle: "medium",
+              dateStyle: format === "compact" ? "short" : "medium",
               timeStyle: "short",
+              hourCycle: format === "compact" ? "h23" : undefined,
           });
 }
 
@@ -29,7 +34,7 @@ export function amountInCents(value: string) {
     return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
 }
 
-export function checkInWindow(startsAt: string, endsAt: string, now: number) {
+export function checkInWindow(startsAt: string, endsAt: string, now = Date.now()) {
     const hour = 60 * 60 * 1000;
     const opensAt = Date.parse(startsAt) - hour;
     const closesAt = Date.parse(endsAt) + hour;

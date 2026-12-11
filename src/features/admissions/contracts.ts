@@ -18,6 +18,8 @@ export interface AccountTicket {
     eventId: number;
     eventTitle: string;
     eventSlug: string;
+    eventBannerUrl?: string | null;
+    venueName?: string | null;
     startsAt: string;
     timezone: string;
     ticketTypeName: string;
@@ -38,6 +40,7 @@ export interface Scan {
     status: "VALID" | "INVALID" | "ALREADY_USED" | "CANCELLED";
     attendee: { fullName: string; ticketTypeName: string } | null;
     usedAt: string | null;
+    eventTitle?: string | null;
 }
 
 export interface StaffMember {
@@ -146,5 +149,6 @@ export interface Refund {
     amountCents: number;
     status: string;
     ticketIds: number[];
+    createdAt?: string | null;
     confirmedAt: string | null;
 }

@@ -115,7 +115,11 @@ export function JourneyError({
 
 export function AccountJourney({ children }: { children: ReactNode }) {
     return (
-        <main className="meevent-account-ui min-h-screen bg-neutral-50 px-4 py-6 sm:px-8">
+        <main
+            id="contenido-principal"
+            tabIndex={-1}
+            className="meevent-account-ui min-h-screen bg-neutral-50 px-4 py-6 sm:px-8"
+        >
             <div className="mx-auto max-w-5xl space-y-6 sm:space-y-8">
                 <nav
                     className="flex flex-wrap items-center justify-between gap-4 pb-2 text-sm"
@@ -160,14 +164,16 @@ export function Pagination({
     current,
     total,
     filters = {},
+    section,
 }: {
     path: string;
     current: number;
     total: number;
     filters?: Record<string, string>;
+    section?: string;
 }) {
     const href = (page: number) =>
-        `${path}?${new URLSearchParams({ ...filters, page: String(page) })}`;
+        `${path}?${new URLSearchParams({ ...filters, page: String(page) })}${section ? `#${section}` : ""}`;
     if (total <= 1 && current === 0) return null;
     return (
         <nav aria-label="Paginación" className="flex flex-wrap items-center gap-3">

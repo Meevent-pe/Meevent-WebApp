@@ -38,8 +38,8 @@ export const admissionsApi = {
         accountRequest<StaffMember[]>(token, `${eventPath(id)}/check-in-staff`),
     door: (token: string, id: number, query: URLSearchParams) =>
         accountRequest<Page<DoorTicket>>(token, `${eventPath(id)}/door-list?${query}`),
-    sales: (token: string, id: number, page: number) =>
-        accountRequest<Page<Sale>>(token, `${eventPath(id)}/door-sales?page=${page}&size=20`),
+    sales: (token: string, id: number, page: number, size = 20) =>
+        accountRequest<Page<Sale>>(token, `${eventPath(id)}/door-sales?page=${page}&size=${size}`),
     sale: (token: string, id: number, saleId: number) =>
         accountRequest<AssistedSale>(token, `${eventPath(id)}/assisted-sales/${saleId}`),
     orders: async (token: string, id: number, query: URLSearchParams) =>
@@ -49,8 +49,10 @@ export const admissionsApi = {
     refunds: (token: string, order: string) => accountRequest<Refund[]>(token, refundPath(order)),
     eligibility: (token: string, order: string) =>
         accountRequest<RefundEligibility>(token, `${refundPath(order)}/eligibility`),
-    async scan(token: string, id: number, qrCode: string) {
-        const result = await accountRequest<Scan>(token, `${eventPath(id)}/check-in`, "POST", {
+    async scan(token: string, qrCode: string, eventId?: number) {
+        const path =
+            eventId === undefined ? "/organizer/check-in" : `${eventPath(eventId)}/check-in`;
+        return accountRequest<Scan>(token, path, "POST", {
             qrCode,
         }).catch((error: unknown) => {
             if (
@@ -65,6 +67,5 @@ export const admissionsApi = {
             }
             throw error;
         });
-        return result;
     },
 };
