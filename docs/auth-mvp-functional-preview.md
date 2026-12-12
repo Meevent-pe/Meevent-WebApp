@@ -4,7 +4,7 @@ Rama: `feat/auth-mvp-functional-preview`, creada desde `dev`.
 
 ## Alcance
 
-Interfaz temporal para ejercitar los contratos del backend de autenticación. No cambia la landing, no implementa compra de entradas ni completa todas las pantallas del frontend. Punto de entrada: `/vista-previa-acceso`.
+Interfaz de desarrollo para ejercitar los contratos del backend de autenticación desde `/vista-previa-acceso`. En producción esa ruta devuelve 404.
 
 ## Preparación
 

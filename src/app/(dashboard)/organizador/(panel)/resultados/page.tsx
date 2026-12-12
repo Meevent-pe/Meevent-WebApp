@@ -1,19 +1,18 @@
-import { ChartNoAxesCombined, Landmark } from "lucide-react";
-import Link from "next/link";
-import {
-    JourneyHeading,
-    linkStyle,
-    panel,
-    privatePage,
-} from "@/features/admissions/components/journey-ui";
+import { ChartNoAxesCombined } from "lucide-react";
 import { loadJourney, requireJourneySession } from "@/features/admissions/server/access.server";
+import { privatePage } from "@/features/admissions/components/journey-ui";
+import { pageNumber } from "@/features/admissions/lib/view";
+import { OrganizerPeriodSales } from "@/features/organizer/components/organizer-period-sales";
 import { resultsApi } from "@/features/organizer/server/results-api.server";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
+import { organizerApi } from "@/features/organizer/server/organizer-api.server";
+import { PayoutAccountSheet } from "@/features/organizer/components/payout-account-sheet";
+import { ResultsPeriodPicker } from "@/features/organizer/components/results-period-picker";
+import { FormAlert } from "@/shared/components/forms/form-alert";
 
 const path = "/organizador/resultados";
-export const metadata = { ...privatePage, title: "Resultados mensuales | Meevent" };
-const monthPattern = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+export const metadata = { ...privatePage, title: "Resultados generales | Meevent" };
+const monthPattern = /^(?:19[0-9]{2}|[2-9][0-9]{3})-(?:0[1-9]|1[0-2])$/;
+
 function monthIndex(month: string) {
     const [year, number] = month.split("-").map(Number);
     return year * 12 + number;
@@ -22,7 +21,7 @@ function monthIndex(month: string) {
 export default async function ResultsSummary({
     searchParams,
 }: {
-    searchParams: Promise<{ from?: string; to?: string }>;
+    searchParams: Promise<{ from?: string; to?: string; page?: string; cuenta?: string }>;
 }) {
     const { accessToken } = await requireJourneySession(path);
     const today = new Intl.DateTimeFormat("sv-SE", {
@@ -35,99 +34,56 @@ export default async function ResultsSummary({
     const to = typeof query.to === "string" ? query.to : today;
     const length = monthIndex(to) - monthIndex(from);
     const valid = monthPattern.test(from) && monthPattern.test(to) && length >= 0 && length < 12;
-    const report = valid
-        ? await loadJourney(path, () => resultsApi.monthly(accessToken, from, to))
-        : null;
+    const [report, payoutAccount] = await Promise.all([
+        valid
+            ? loadJourney(path, () =>
+                  resultsApi.periodSales(accessToken, from, to, pageNumber(query.page))
+              )
+            : null,
+        organizerApi.payoutAccount(accessToken).catch(() => null),
+    ]);
     return (
         <div className="space-y-6">
-            <JourneyHeading
-                icon={<ChartNoAxesCombined className="size-5" aria-hidden="true" />}
-                title="Resultados mensuales"
-                action={
-                    <Link
-                        href="/organizador/resultados/datos-de-abono"
-                        className={buttonVariants({ variant: "outline" })}
-                    >
-                        <Landmark aria-hidden="true" />
-                        Datos de abono
-                    </Link>
-                }
-            >
-                <p>Compara eventos cuya ventana de ingreso ya cerró.</p>
-            </JourneyHeading>
-            <section className={panel}>
-                <form className="flex flex-wrap items-end gap-3">
-                    <label className="text-sm">
-                        Desde
-                        <Input type="month" name="from" defaultValue={from} required />
-                    </label>
-                    <label className="text-sm">
-                        Hasta
-                        <Input type="month" name="to" defaultValue={to} required />
-                    </label>
-                    <Button type="submit" variant="outline">
-                        Consultar
-                    </Button>
-                </form>
-                {!report && (
-                    <p role="alert">
-                        Selecciona un rango de hasta doce meses en orden cronológico.
-                    </p>
-                )}
-                {report && (
-                    <>
-                        <a
-                            className={linkStyle}
-                            href={`/api/organizer/downloads/results?${new URLSearchParams({ from, to })}`}
-                        >
-                            Descargar resultados en CSV
-                        </a>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
-                                <thead>
-                                    <tr>
-                                        <th className="p-2">Mes</th>
-                                        <th className="p-2">Eventos</th>
-                                        <th className="p-2">Asistencias</th>
-                                        <th className="p-2">Promedio</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {report.months.map((month) => (
-                                        <tr className="border-t" key={month.month}>
-                                            <th className="p-2 font-medium">{month.month}</th>
-                                            <td className="p-2">{month.completedEvents}</td>
-                                            <td className="p-2">{month.totalAttendees}</td>
-                                            <td className="p-2">
-                                                {month.averageAttendance?.toLocaleString("es-PE", {
-                                                    maximumFractionDigits: 2,
-                                                }) ?? "—"}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                        {report.events.length === 0 ? (
-                            <p>No hay eventos con ingreso cerrado para el rango.</p>
-                        ) : (
-                            <ul className="divide-y">
-                                {report.events.map((event) => (
-                                    <li className="py-3" key={event.eventId}>
-                                        <Link
-                                            className={linkStyle}
-                                            href={`/organizador/eventos/${event.eventId}/resultados`}
-                                        >
-                                            {event.title}
-                                        </Link>
-                                        <span className="ml-2 text-sm">
-                                            {event.totalAttendees} asistentes
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </>
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                    <span className="text-meevent-ink grid size-10 shrink-0 place-items-center rounded-lg bg-rose-100/75 sm:size-11">
+                        <ChartNoAxesCombined className="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                        <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
+                            Resultados generales
+                        </h1>
+                        <p className="mt-1 text-sm text-neutral-600">
+                            Recaudación, entradas y cupos de tus eventos, según su fecha de inicio.
+                        </p>
+                    </div>
+                </div>
+                <PayoutAccountSheet
+                    initiallyOpen={query.cuenta === "1"}
+                    summary={
+                        payoutAccount && {
+                            configured: payoutAccount.configured,
+                            lastFour: payoutAccount.lastFour,
+                        }
+                    }
+                />
+            </header>
+            <section className="space-y-5">
+                <ResultsPeriodPicker
+                    from={monthPattern.test(from) ? from : `${today.slice(0, 4)}-01`}
+                    to={monthPattern.test(to) ? to : today}
+                />
+                {report && Array.isArray(report.months) ? (
+                    <OrganizerPeriodSales report={report} filters={{ from, to }} />
+                ) : (
+                    <FormAlert
+                        type="error"
+                        message={
+                            valid
+                                ? "Los resultados de ventas no están disponibles en este momento."
+                                : "Selecciona un rango de hasta doce meses en orden cronológico."
+                        }
+                    />
                 )}
             </section>
         </div>

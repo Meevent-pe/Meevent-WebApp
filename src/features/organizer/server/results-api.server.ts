@@ -2,7 +2,7 @@ import "server-only";
 
 import { accountRequest, eventPath } from "@/features/admissions/server/admissions-api.server";
 
-interface Attendance {
+export interface Attendance {
     eventId: number;
     title: string;
     checkInClosesAt: string | null;
@@ -15,12 +15,13 @@ interface Attendance {
     attendancePercent: number | null;
 }
 
-interface Sales {
+export interface Sales {
     web: {
         confirmedOrders: number;
         paidTickets: number;
         freeTickets: number;
         grossTicketSalesCents: number;
+        estimatedOrganizerNetCents: number;
         blockedPaymentsCents: number;
         pendingRefundsCents: number;
         confirmedRefundsCents: number;
@@ -33,6 +34,8 @@ interface Sales {
         quantityAvailable: number;
         quantityReserved: number;
         quantityPaid: number;
+        quantityDoor: number;
+        isActive?: boolean;
     }[];
 }
 
@@ -62,7 +65,39 @@ interface Month {
     averageAttendance: number | null;
 }
 
+interface PeriodSalesTotals {
+    webGrossCents: number;
+    externalCents: number;
+    webNetCents: number;
+    acquired: number;
+    capacity: number;
+}
+
+export interface PeriodSalesReport {
+    totals: PeriodSalesTotals & {
+        transferredCents: number;
+        commissionCents: number;
+        processingCents: number;
+        confirmedRefundsCents: number;
+    };
+    months: { month: string; webGrossCents: number; externalCents: number }[];
+    events: (PeriodSalesTotals & {
+        eventId: number;
+        title: string;
+        startsAt: string;
+        transferredCents: number | null;
+    })[];
+    page: number;
+    totalEvents: number;
+    totalPages: number;
+}
+
 export const resultsApi = {
+    periodSales: (token: string, from: string, to: string, page: number) =>
+        accountRequest<PeriodSalesReport>(
+            token,
+            `/organizer/sales-results?${new URLSearchParams({ from, to, page: String(page) })}`
+        ),
     sales: (token: string, id: number) =>
         accountRequest<Sales>(token, `${eventPath(id)}/sales-summary`),
     attendance: (token: string, id: number) =>

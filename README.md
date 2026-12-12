@@ -2,7 +2,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Meevent authentication frontend
 
-Start at `/iniciar-sesion` or `/registro`. Account settings live at `/cuenta/ajustes`; attendees can activate an organizer profile from there. See [Meevent UI implementation](docs/auth-meevent-ui.md) and [backend setup and functional scenarios](docs/auth-mvp-functional-preview.md). `/vista-previa-acceso` remains a diagnostic route, not the main navigation.
+Start at `/iniciar-sesion` or `/registro`. Account settings live at `/cuenta/ajustes`; attendees can activate an organizer profile from there. See [Meevent UI implementation](docs/auth-meevent-ui.md) and [backend setup and functional scenarios](docs/auth-mvp-functional-preview.md). `/vista-previa-acceso` está disponible en desarrollo.
 
 ## Getting Started
 
@@ -21,6 +21,8 @@ pnpm dev
 # or
 bun dev
 ```
+
+Para usar MSW en desarrollo, ejecuta `pnpm exec msw init public` y configura `NEXT_PUBLIC_ENABLE_MOCKS=true` en `.env.local`.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 

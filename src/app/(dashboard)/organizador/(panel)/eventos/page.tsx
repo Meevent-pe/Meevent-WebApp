@@ -1,36 +1,49 @@
-import { CalendarDays, MapPin, Plus, Settings } from "lucide-react";
+import {
+    ArrowRight,
+    BarChart3,
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    MapPin,
+    Plus,
+    ScanLine,
+    Ticket,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { getSession } from "@/features/auth/session.server";
 import { eventApi } from "@/features/events/server/event-api.server";
-import type { EventStatus } from "@/features/events/types/event-api.types";
+import type { EventResponseDto, EventStatus } from "@/features/events/types/event-api.types";
+import { workflowLabel } from "@/features/events/lib/workflow-labels";
+import { EventListStatusSelect } from "@/features/organizer/components/event-list-status-select";
 import { FormAlert } from "@/shared/components/forms/form-alert";
-import { buttonVariants } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import {
+    Empty,
+    EmptyContent,
+    EmptyDescription,
+    EmptyHeader,
+    EmptyMedia,
+    EmptyTitle,
+} from "@/shared/components/ui/empty";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 
 export const metadata: Metadata = {
-    title: "Eventos | Meevent",
+    title: "Mis eventos | Meevent",
     robots: { index: false, follow: false },
 };
 
-const STATUS_LABELS: Record<EventStatus, string> = {
-    DRAFT: "Borrador",
-    PUBLISHED: "Publicado",
-    CANCELLED: "Cancelado",
-    CLOSED: "Cerrado",
-};
-
-const STATUS_STYLES: Record<EventStatus, string> = {
-    DRAFT: "bg-amber-50 text-amber-700",
-    PUBLISHED: "bg-emerald-50 text-emerald-700",
-    CANCELLED: "bg-red-50 text-red-700",
-    CLOSED: "bg-neutral-100 text-neutral-700",
-};
-
-const STATUS_FILTERS: Array<{ label: string; value?: EventStatus }> = [
+const createEventHref = "/organizador/eventos/nuevo";
+const layoutColumns =
+    "@4xl/events:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,.7fr)_11rem]";
+const statuses: { label: string; value?: EventStatus }[] = [
     { label: "Todos" },
     { label: "Borradores", value: "DRAFT" },
     { label: "Publicados", value: "PUBLISHED" },
@@ -38,9 +51,19 @@ const STATUS_FILTERS: Array<{ label: string; value?: EventStatus }> = [
     { label: "Cerrados", value: "CLOSED" },
 ];
 
-function parseEventStatus(value: string | undefined): EventStatus | undefined {
-    return STATUS_FILTERS.find((filter) => filter.value === value)?.value;
-}
+const badgeColors: Record<EventStatus, string> = {
+    DRAFT: "border-neutral-200 bg-neutral-50 text-neutral-700",
+    PUBLISHED: "border-rose-100 bg-rose-50 text-meevent-ink",
+    CANCELLED: "border-red-100 bg-red-50 text-red-800",
+    CLOSED: "border-neutral-200 bg-neutral-100 text-neutral-700",
+};
+
+const eventDate = new Intl.DateTimeFormat("es-PE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "America/Lima",
+});
+const eventCount = new Intl.NumberFormat("es-PE");
 
 function eventsHref(page: number, status?: EventStatus) {
     const params = new URLSearchParams();
@@ -50,13 +73,155 @@ function eventsHref(page: number, status?: EventStatus) {
     return `/organizador/eventos${query ? `?${query}` : ""}`;
 }
 
-function formatEventDate(value: string | null) {
-    if (!value) return "Fecha por completar";
-    return new Intl.DateTimeFormat("es-PE", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "America/Lima",
-    }).format(new Date(value));
+function EventListRow({ event }: { event: EventResponseDto }) {
+    const href = `/organizador/eventos/${event.id}`;
+    const liveOperations = event.status === "PUBLISHED" && event.situation !== "FINISHED";
+    const reviewVisible = ["PENDING", "IN_REVIEW", "REJECTED", "REVOKED"].includes(
+        event.reviewStatus
+    );
+    const statusDetail = reviewVisible
+        ? event.reviewStatus === "PENDING"
+            ? "Revisión pendiente"
+            : workflowLabel(event.reviewStatus)
+        : liveOperations && event.salesPaused
+          ? "Ventas pausadas"
+          : event.status === "PUBLISHED" && ["ONGOING", "FINISHED"].includes(event.situation)
+            ? workflowLabel(event.situation)
+            : null;
+    const action =
+        event.status === "DRAFT"
+            ? event.editable && !reviewVisible
+                ? "Continuar borrador"
+                : "Revisar estado"
+            : "Administrar";
+    const shortcuts = !event.firstPublishedAt
+        ? []
+        : liveOperations
+          ? [
+                { path: "pedidos", label: "Pedidos", icon: Ticket },
+                { path: "ingreso", label: "Ingreso", icon: ScanLine },
+            ]
+          : [{ path: "resultados", label: "Resultados", icon: BarChart3 }];
+
+    return (
+        <li className="min-w-0">
+            <Card
+                className={cn(
+                    "grid h-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 rounded-lg border-neutral-200 bg-white p-3.5 shadow-none transition-colors @4xl/events:items-center @4xl/events:gap-x-5 @4xl/events:rounded-none @4xl/events:border-0 @4xl/events:px-5 @4xl/events:py-4 @4xl/events:hover:bg-rose-50/25",
+                    layoutColumns
+                )}
+            >
+                <div className="col-span-full flex min-w-0 items-center gap-3 @4xl/events:col-span-1">
+                    <div className="relative grid h-14 w-[5.25rem] shrink-0 place-items-center overflow-hidden rounded-md border border-rose-100 bg-rose-50 @4xl/events:h-16 @4xl/events:w-24">
+                        {event.bannerUrl ? (
+                            <Image
+                                src={event.bannerUrl}
+                                alt=""
+                                fill
+                                sizes="96px"
+                                className="object-cover"
+                            />
+                        ) : (
+                            <CalendarDays className="text-meevent-ink size-5" aria-hidden="true" />
+                        )}
+                    </div>
+                    <div className="min-w-0 space-y-0.5">
+                        <h2 className="text-base leading-snug font-semibold tracking-tight wrap-anywhere text-neutral-950">
+                            <Link
+                                href={href}
+                                className="hover:text-meevent-ink focus-visible:outline-meevent-ink focus-visible:outline-2"
+                            >
+                                {event.title}
+                            </Link>
+                        </h2>
+                        {shortcuts.length > 0 && (
+                            <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                                {shortcuts.map(({ path, label, icon: Icon }) => (
+                                    <Link
+                                        key={path}
+                                        href={`${href}/${path}`}
+                                        prefetch={false}
+                                        aria-label={`${label} de ${event.title}`}
+                                        className="hover:text-meevent-ink focus-visible:outline-meevent-ink inline-flex min-h-7 items-center gap-1 text-xs font-medium text-neutral-600 hover:underline focus-visible:outline-2"
+                                    >
+                                        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                                        {label}
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+                <div className="col-span-full min-w-0 space-y-1.5 text-sm @4xl/events:col-span-1">
+                    <p className="flex items-start gap-2 text-neutral-800">
+                        <CalendarDays
+                            className="text-meevent-ink mt-0.5 size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        {event.startsAt ? (
+                            <time dateTime={event.startsAt}>
+                                {eventDate.format(new Date(event.startsAt))}
+                            </time>
+                        ) : (
+                            "Fecha por completar"
+                        )}
+                    </p>
+                    <p className="flex items-start gap-2 text-neutral-600">
+                        <MapPin
+                            className="text-meevent-ink mt-0.5 size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span className="wrap-anywhere">
+                            {event.venueName ?? event.address ?? "Ubicación por completar"}
+                        </span>
+                    </p>
+                </div>
+                <div className="min-w-0 space-y-1 self-center">
+                    <Badge variant="outline" className={badgeColors[event.status]}>
+                        {workflowLabel(event.status)}
+                    </Badge>
+                    {statusDetail && <p className="text-xs text-neutral-600">{statusDetail}</p>}
+                </div>
+                <Link
+                    href={href}
+                    aria-label={`${action}: ${event.title}`}
+                    className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" }),
+                        "text-meevent-ink self-center border-rose-100 hover:border-rose-200 hover:bg-rose-50 @4xl/events:justify-self-end"
+                    )}
+                >
+                    {action}
+                    <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+                </Link>
+            </Card>
+        </li>
+    );
+}
+
+function EventsListSkeleton() {
+    return (
+        <div aria-busy="true" className="space-y-2.5">
+            <p role="status" className="sr-only">
+                Cargando eventos…
+            </p>
+            <Card aria-hidden="true" className="gap-0 border-neutral-200 bg-white py-0 shadow-none">
+                {[0, 1, 2, 3].map((index) => (
+                    <div
+                        key={index}
+                        className="flex items-center gap-3 border-b border-neutral-100 p-4 last:border-b-0 sm:gap-5"
+                    >
+                        <Skeleton className="h-14 w-20 shrink-0" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                            <Skeleton className="h-4 w-44 max-w-full" />
+                            <Skeleton className="h-3 w-28 max-w-full" />
+                        </div>
+                        <Skeleton className="h-5 w-16 shrink-0 rounded-full" />
+                        <Skeleton className="hidden h-9 w-28 shrink-0 sm:block" />
+                    </div>
+                ))}
+            </Card>
+        </div>
+    );
 }
 
 interface OrganizerEventsPageProps {
@@ -65,206 +230,234 @@ interface OrganizerEventsPageProps {
 
 export default async function OrganizerEventsPage({ searchParams }: OrganizerEventsPageProps) {
     const session = await getSession();
-    if (!session) {
-        redirect("/iniciar-sesion?next=/organizador/eventos");
-    }
+    if (!session) redirect("/iniciar-sesion?next=/organizador/eventos");
 
     const params = await searchParams;
-    const requestedPage = Number.parseInt(params.page ?? "1", 10);
-    const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage - 1 : 0;
-    const status = parseEventStatus(params.status);
-    let eventPage = null;
-    let loadError = "";
-
-    try {
-        eventPage = await eventApi.list(session.accessToken, page, 12, status);
-    } catch {
-        loadError = "No se pudieron cargar tus eventos. Inténtalo nuevamente.";
-    }
+    const status = statuses.find((filter) => filter.value === params.status)?.value;
+    const filters = statuses.map((filter) => ({
+        label: filter.label,
+        href: eventsHref(1, filter.value),
+        active: filter.value === status,
+    }));
 
     return (
-        <div className="space-y-8">
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <p className="text-meevent-primary text-sm font-medium">Organización</p>
-                    <h1 className="mt-1 text-2xl font-semibold tracking-tight text-neutral-950 sm:text-3xl">
-                        Eventos
+        <div className="@container/events min-w-0 space-y-4 sm:space-y-5">
+            <header className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-3">
+                    <span className="text-meevent-ink grid size-8 shrink-0 place-items-center rounded-lg bg-rose-100/75 sm:size-11">
+                        <CalendarDays className="size-4 sm:size-5" aria-hidden="true" />
+                    </span>
+                    <h1 className="text-2xl leading-tight font-semibold tracking-tight text-neutral-950 sm:text-4xl">
+                        Mis eventos
                     </h1>
-                    <p className="mt-2 text-sm leading-6 text-neutral-600">
-                        Crea y revisa los eventos asociados a tu organización.
-                    </p>
                 </div>
                 <Link
-                    href="/organizador/eventos/nuevo"
-                    className={cn(buttonVariants({ size: "lg" }), "w-full sm:w-auto")}
+                    href={createEventHref}
+                    className={cn(
+                        buttonVariants(),
+                        "bg-meevent-ink hover:bg-meevent-ink/90 px-3 sm:px-4"
+                    )}
                 >
                     <Plus className="size-4" aria-hidden="true" />
                     Crear evento
                 </Link>
             </header>
 
-            {params.created === "1" ? (
-                <FormAlert
-                    type="success"
-                    message="El evento fue creado correctamente y quedó guardado como borrador."
-                />
-            ) : null}
+            {params.created === "1" && (
+                <FormAlert type="success" message="Tu evento se guardó como borrador." />
+            )}
 
-            {loadError ? <FormAlert type="error" message={loadError} /> : null}
-
-            <nav
-                className="flex gap-2 overflow-x-auto pb-1"
-                aria-label="Filtrar eventos por estado"
-            >
-                {STATUS_FILTERS.map((filter) => {
-                    const active = filter.value === status || (!filter.value && !status);
-                    return (
+            <div className="hidden min-w-0 border-b border-neutral-200 @lg/events:block">
+                <nav className="flex flex-wrap gap-1" aria-label="Filtrar eventos por estado">
+                    {filters.map(({ label, href, active }) => (
                         <Link
-                            key={filter.label}
-                            href={eventsHref(1, filter.value)}
+                            key={href}
+                            href={href}
+                            scroll={false}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                                "shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
+                                "focus-visible:outline-meevent-ink inline-flex min-h-10 items-center rounded-t-md border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
                                 active
-                                    ? "border-meevent-primary bg-meevent-primary text-white"
-                                    : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+                                    ? "border-meevent-ink text-meevent-ink"
+                                    : "border-transparent text-neutral-700 hover:bg-neutral-100"
                             )}
                         >
-                            {filter.label}
+                            {label}
                         </Link>
-                    );
-                })}
-            </nav>
+                    ))}
+                </nav>
+            </div>
+            <div className="@lg/events:hidden">
+                <EventListStatusSelect current={eventsHref(1, status)} options={filters} />
+            </div>
 
-            {eventPage && eventPage.content.length > 0 ? (
-                <>
-                    <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                        {eventPage.content.map((event) => (
-                            <article
-                                key={event.id}
-                                className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm"
-                            >
-                                <div className="relative aspect-video bg-neutral-100">
-                                    {event.bannerUrl ? (
-                                        <Image
-                                            src={event.bannerUrl}
-                                            alt={`Banner de ${event.title}`}
-                                            fill
-                                            sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
-                                            className="object-cover"
-                                        />
-                                    ) : (
-                                        <div className="flex h-full items-center justify-center text-neutral-400">
-                                            <CalendarDays className="size-8" aria-hidden="true" />
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="space-y-3 p-4">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <h2 className="line-clamp-2 font-semibold text-neutral-950">
-                                            <Link
-                                                href={`/organizador/eventos/${event.id}`}
-                                                className="hover:text-meevent-primary"
-                                            >
-                                                {event.title}
-                                            </Link>
-                                        </h2>
-                                        <span
-                                            className={cn(
-                                                "shrink-0 rounded-full px-2 py-1 text-xs font-medium",
-                                                STATUS_STYLES[event.status]
-                                            )}
-                                        >
-                                            {STATUS_LABELS[event.status]}
-                                        </span>
-                                    </div>
-                                    <div className="space-y-2 text-sm text-neutral-600">
-                                        <p className="flex items-start gap-2">
-                                            <CalendarDays
-                                                className="mt-0.5 size-4 shrink-0"
-                                                aria-hidden="true"
-                                            />
-                                            {formatEventDate(event.startsAt)}
-                                        </p>
-                                        <p className="flex items-start gap-2">
-                                            <MapPin
-                                                className="mt-0.5 size-4 shrink-0"
-                                                aria-hidden="true"
-                                            />
-                                            <span className="line-clamp-2">
-                                                {event.venueName ??
-                                                    event.address ??
-                                                    "Sin ubicación"}
-                                            </span>
-                                        </p>
-                                    </div>
+            <Suspense
+                key={`${params.page ?? ""}-${status ?? ""}`}
+                fallback={<EventsListSkeleton />}
+            >
+                <OrganizerEventList
+                    token={session.accessToken}
+                    requestedPage={params.page}
+                    status={status}
+                />
+            </Suspense>
+        </div>
+    );
+}
+
+async function OrganizerEventList({
+    token,
+    requestedPage,
+    status,
+}: {
+    token: string;
+    requestedPage?: string;
+    status?: EventStatus;
+}) {
+    const pageNumber = Number(requestedPage ?? "1");
+    const page =
+        Number.isSafeInteger(pageNumber) && pageNumber > 0 && pageNumber <= 2147483647
+            ? pageNumber - 1
+            : 0;
+    const eventPage = await eventApi.list(token, page, 10, status).catch(() => null);
+
+    if (!eventPage) {
+        return (
+            <Card className="gap-3 border-neutral-200 bg-white p-4 shadow-none">
+                <FormAlert type="error" message="No se pudieron cargar tus eventos." />
+                <a
+                    href={eventsHref(page + 1, status)}
+                    className={cn(buttonVariants({ variant: "outline" }), "self-start")}
+                >
+                    Reintentar
+                </a>
+            </Card>
+        );
+    }
+
+    const { content, totalElements, totalPages, number, size, first, last } = eventPage;
+    if (content.length === 0) {
+        const outOfRange = totalElements > 0;
+        return (
+            <Empty className="border border-neutral-200 bg-white">
+                <EmptyHeader>
+                    <EmptyMedia variant="icon" className="text-meevent-ink bg-rose-50">
+                        <CalendarDays className="size-5" aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle>
+                        {outOfRange
+                            ? "Esta página no tiene eventos"
+                            : status
+                              ? "No hay eventos con este estado"
+                              : "Aún no tienes eventos"}
+                    </EmptyTitle>
+                    {!outOfRange && !status && (
+                        <EmptyDescription>
+                            Tu primer evento se guardará como borrador hasta que lo publiques.
+                        </EmptyDescription>
+                    )}
+                </EmptyHeader>
+                <EmptyContent>
+                    <Link
+                        href={
+                            outOfRange
+                                ? eventsHref(1, status)
+                                : status
+                                  ? eventsHref(1)
+                                  : createEventHref
+                        }
+                        className={buttonVariants({
+                            variant: status || outOfRange ? "outline" : "default",
+                        })}
+                    >
+                        {outOfRange
+                            ? "Ir a la primera página"
+                            : status
+                              ? "Ver todos los eventos"
+                              : "Crear mi primer evento"}
+                    </Link>
+                </EmptyContent>
+            </Empty>
+        );
+    }
+
+    return (
+        <section aria-label="Listado de eventos" className="min-w-0 space-y-2.5">
+            <p className="px-0.5 text-sm font-medium text-neutral-600">
+                {eventCount.format(totalElements)} {totalElements === 1 ? "evento" : "eventos"}
+            </p>
+            <div className="@4xl/events:overflow-hidden @4xl/events:rounded-lg @4xl/events:border @4xl/events:border-neutral-200 @4xl/events:bg-white">
+                <div
+                    aria-hidden="true"
+                    className={cn(
+                        "hidden gap-5 border-b border-neutral-200 bg-neutral-50 px-5 py-3 text-xs font-semibold text-neutral-600 @4xl/events:grid",
+                        layoutColumns
+                    )}
+                >
+                    <span>Evento</span>
+                    <span>Fecha y ubicación</span>
+                    <span>Estado</span>
+                    <span className="text-right">Acciones</span>
+                </div>
+                <ul className="grid gap-2.5 @2xl/events:grid-cols-2 @4xl/events:grid-cols-1 @4xl/events:gap-0 @4xl/events:divide-y @4xl/events:divide-neutral-200">
+                    {content.map((event) => (
+                        <EventListRow key={event.id} event={event} />
+                    ))}
+                </ul>
+                {totalPages > 1 && (
+                    <nav
+                        aria-label="Paginación de eventos"
+                        className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 @4xl/events:mt-0 @4xl/events:rounded-none @4xl/events:border-0 @4xl/events:border-t @4xl/events:px-5"
+                    >
+                        <p className="text-sm text-neutral-600 tabular-nums">
+                            {eventCount.format(number * size + 1)}–
+                            {eventCount.format(number * size + content.length)} de{" "}
+                            {eventCount.format(totalElements)}
+                        </p>
+                        <div className="flex items-center gap-1.5">
+                            {[
+                                {
+                                    label: "Página anterior",
+                                    Icon: ChevronLeft,
+                                    disabled: first,
+                                    page: number,
+                                },
+                                {
+                                    label: "Página siguiente",
+                                    Icon: ChevronRight,
+                                    disabled: last,
+                                    page: number + 2,
+                                },
+                            ].map(({ label, Icon, disabled, page }) =>
+                                disabled ? (
+                                    <Button
+                                        key={label}
+                                        variant="outline"
+                                        size="sm"
+                                        className="size-9 p-0"
+                                        aria-label={label}
+                                        disabled
+                                    >
+                                        <Icon className="size-4" aria-hidden="true" />
+                                    </Button>
+                                ) : (
                                     <Link
-                                        href={`/organizador/eventos/${event.id}`}
+                                        key={label}
+                                        href={eventsHref(page, status)}
+                                        aria-label={label}
                                         className={cn(
                                             buttonVariants({ variant: "outline", size: "sm" }),
-                                            "w-full"
+                                            "size-9 p-0"
                                         )}
                                     >
-                                        <Settings className="size-4" aria-hidden="true" />
-                                        Administrar evento
+                                        <Icon className="size-4" aria-hidden="true" />
                                     </Link>
-                                </div>
-                            </article>
-                        ))}
-                    </section>
-
-                    {eventPage.totalPages > 1 ? (
-                        <nav className="flex items-center justify-between" aria-label="Paginación">
-                            <Link
-                                href={eventsHref(Math.max(1, eventPage.number), status)}
-                                aria-disabled={eventPage.first}
-                                className={cn(
-                                    buttonVariants({ variant: "outline" }),
-                                    eventPage.first && "pointer-events-none opacity-50"
-                                )}
-                            >
-                                Anterior
-                            </Link>
-                            <span className="text-sm text-neutral-600">
-                                Página {eventPage.number + 1} de {eventPage.totalPages}
-                            </span>
-                            <Link
-                                href={eventsHref(eventPage.number + 2, status)}
-                                aria-disabled={eventPage.last}
-                                className={cn(
-                                    buttonVariants({ variant: "outline" }),
-                                    eventPage.last && "pointer-events-none opacity-50"
-                                )}
-                            >
-                                Siguiente
-                            </Link>
-                        </nav>
-                    ) : null}
-                </>
-            ) : !loadError ? (
-                <section className="rounded-xl border border-dashed border-neutral-300 bg-white px-5 py-12 text-center">
-                    <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
-                        <CalendarDays className="size-5" aria-hidden="true" />
-                    </div>
-                    <h2 className="mt-4 font-semibold text-neutral-950">
-                        {status ? "No hay eventos con este estado" : "Aún no tienes eventos"}
-                    </h2>
-                    <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-neutral-600">
-                        {status
-                            ? "Prueba otro filtro o revisa nuevamente cuando tengas eventos en este estado."
-                            : "Crea tu primer evento. Se guardará como borrador y podrás completar su configuración antes de publicarlo."}
-                    </p>
-                    {status ? (
-                        <Link href="/organizador/eventos" className={cn(buttonVariants(), "mt-5")}>
-                            Ver todos
-                        </Link>
-                    ) : (
-                        <Link href="/organizador/eventos/nuevo" className={cn(buttonVariants(), "mt-5")}>
-                            Crear mi primer evento
-                        </Link>
-                    )}
-                </section>
-            ) : null}
-        </div>
+                                )
+                            )}
+                        </div>
+                    </nav>
+                )}
+            </div>
+        </section>
     );
 }

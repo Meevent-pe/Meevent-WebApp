@@ -22,7 +22,7 @@ Los resultados de pago, inscripción gratuita, vencimiento y devolución se pres
 5. Izipay controla los campos de tarjeta. El retorno firmado se remite a Java. Solo después de que Java confirme el pago se anuncia la entrega por correo. La IPN puede completar el pago aunque el usuario cierre el navegador.
 6. La pantalla consulta el estado hasta quince veces cada cuatro segundos y permite una consulta manual posterior. Reserva expirada, pago bloqueado, devolución y PAID_OVERSOLD tienen mensajes distintos; no anuncian entradas válidas si no se pueden entregar.
 
-Las órdenes gratuitas siguen a confirmación por correo sin abrir Izipay. La verificación del correo usa la ruta existente del backend. No hay reembolsos monetarios automáticos, cuentas de tarjetas guardadas ni conciliador de pagos.
+Las órdenes gratuitas pasan al resultado para confirmar la inscripción por correo. El paso de pago se omite y el SDK y los estilos de Izipay se cargan solo al abrir el formulario de una reserva de pago. La confirmación por correo usa el contrato existente del backend. No hay reembolsos monetarios automáticos, cuentas de tarjetas guardadas ni conciliador de pagos.
 
 La cookie permite volver al checkout únicamente desde el mismo navegador. Una vez vencida o perdida, contactar a Meevent con el número de orden; no se añade recuperación pública por un identificador secuencial. No hay reintento automático de registro después de una respuesta de red ambigua: comprobar el resultado antes de repetir una reserva. El limitador por IP del backend ve la IP del servidor Next; configurar infraestructura/proxies confiables si se despliega más de una instancia, sin confiar en headers de IP arbitrarios.
 
