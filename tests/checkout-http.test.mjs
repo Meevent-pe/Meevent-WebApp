@@ -2,15 +2,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const base = process.env.WORKFLOW_PREVIEW_URL;
+const fixtureApi = process.env.WORKFLOW_FIXTURE_API_URL ?? "http://127.0.0.1:38431/api/v1";
 if (base && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(base))
     throw new Error("Local fixture preview required");
+if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+\/api\/v1$/.test(fixtureApi))
+    throw new Error("Local fixture API required");
 test(
     "checkout review/resultado routes preserve access checks and authoritative payment status",
     { skip: !base },
     async () => {
         // Uses only the explicit synthetic API from docs/api-workflows.md.
         const created = await fetch(
-            "http://127.0.0.1:38431/api/v1/public/events/qa-published/register",
+            fixtureApi + "/public/events/qa-published/register",
             {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -45,7 +48,7 @@ test(
         assert.ok(checkout.includes("Volver al evento"));
         assert.ok(!checkout.includes(order.checkoutAccessToken));
         assert.ok(!checkout.includes("ext/classic.css"));
-        await fetch(`http://127.0.0.1:38431/api/v1/__qa/paid/${order.orderNumber}`, {
+        await fetch(`${fixtureApi}/__qa/paid/${order.orderNumber}`, {
             method: "POST",
         });
         const result = await (await fetch(`${base}${path}/resultado`, { headers })).text();
@@ -63,7 +66,7 @@ test(
     { skip: !base },
     async () => {
         const created = await fetch(
-            "http://127.0.0.1:38431/api/v1/public/events/qa-published/register",
+            fixtureApi + "/public/events/qa-published/register",
             {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },

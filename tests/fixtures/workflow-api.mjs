@@ -687,7 +687,10 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                   )
                 : send(200, rows);
         }
-        if (path === "/organizer/events/2/door-sales") {
+        if (path === "/organizer/events/2/orders/activity") {
+            return send(200, { reservations: 0, purchases: 1, externalTickets: 2 });
+        }
+        if (path === "/organizer/events/2/door-sales" || path === "/organizer/events/2/door-sales/quick") {
             if (request.method === "POST") {
                 if (claims.role !== "ORGANIZER") return error(403, "Requiere organizador");
                 const receipt = doorReceipts.get(body.requestId) ?? {
@@ -699,9 +702,7 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                 doorReceipts.set(body.requestId, receipt);
                 return send(201, receipt);
             }
-            return send(
-                200,
-                pageOf([
+            const sales = [
                     {
                         id: 4,
                         ticketTypeId: 20,
@@ -720,8 +721,15 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                     },
                     ...doorReceipts.values(),
                     ...assistedReceipts.values(),
-                ])
-            );
+            ];
+            if (!path.endsWith("/quick")) return send(200, pageOf(sales));
+            const quick = sales.filter((sale) => !sale.assisted);
+            const number = Number(url.searchParams.get("page") ?? 0);
+            const size = Number(url.searchParams.get("size") ?? 10);
+            return send(200, {
+                content: quick.slice(number * size, (number + 1) * size),
+                page: { number, size, totalElements: quick.length, totalPages: Math.ceil(quick.length / size) },
+            });
         }
         if (path === "/organizer/events/2/assisted-sales" && request.method === "POST") {
             if (claims.role !== "ORGANIZER") return error(403, "Requiere organizador");
@@ -739,7 +747,8 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
             assistedReceipts.set(body.requestId, sale);
             return send(201, sale);
         }
-        if (path === "/organizer/events/2/assisted-sales/4")
+        if (path === "/organizer/events/2/assisted-sales/4" ||
+            path === "/organizer/events/2/assisted-sales/by-order/QA-0002")
             return send(200, {
                 id: 4,
                 orderNumber: "QA-0002",
@@ -1050,12 +1059,14 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
             });
         }
         if (path.startsWith("/public/events/")) {
-            const event = [...events.values()].find((e) => e.slug === path.split("/").at(-1));
+            const unlisted = path === "/public/events/qa-unlisted";
+            const event = unlisted ? published : [...events.values()].find((e) => e.slug === path.split("/").at(-1));
             if (!event || event.deletedAt || !event.firstPublishedAt || !canSee(event, claims))
                 return error(404, "No público");
             return send(200, {
                 ...event,
-                visibility: settingsFor(event.id).visibility,
+                ...(unlisted ? { slug: "qa-unlisted", title: "Evento no listado QA" } : {}),
+                visibility: unlisted ? "UNLISTED" : settingsFor(event.id).visibility,
                 publicationStatus: event.status,
                 startDate: event.startsAt,
                 endDate: event.endsAt,

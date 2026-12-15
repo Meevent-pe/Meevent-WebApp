@@ -14,6 +14,43 @@ function get(path, role, email) {
     });
 }
 
+test("search engines receive public event metadata and a public-only sitemap", { skip: !base }, async () => {
+    const response = await fetch(base + "/eventos/qa-published", {
+        headers: { "User-Agent": "Googlebot" },
+    });
+    assert.equal(response.status, 200);
+    const detail = await response.text();
+    assert.match(detail, /<link rel="canonical" href="[^"]+\/eventos\/qa-published"/);
+    assert.match(detail, /property="og:title" content="Publicado QA \| Meevent"/);
+    const json = detail.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
+    assert.ok(json);
+    const event = JSON.parse(json);
+    assert.equal(event["@type"], "Event");
+    assert.equal(event.name, "Publicado QA");
+    assert.ok(event.startDate);
+    const sitemap = await get("/sitemap.xml");
+    assert.equal(sitemap.status, 200);
+    const xml = await sitemap.text();
+    assert.match(xml, /\/eventos\/qa-published<\/loc>/);
+    assert.doesNotMatch(xml, /qa-invited|qa-unlisted|qa-paused|qa-draft|\/organizador\//);
+
+    const unlisted = await fetch(base + "/eventos/qa-unlisted", {
+        headers: { "User-Agent": "Googlebot" },
+    });
+    assert.equal(unlisted.status, 200);
+    const share = await unlisted.text();
+    assert.ok(/property="og:title" content="Evento no listado QA \| Meevent"/.test(share));
+    assert.ok(/name="robots" content="noindex, nofollow"/.test(share));
+    assert.ok(!share.includes('<script type="application/ld+json">'));
+
+    const retired = await get("/sobre");
+    assert.equal(retired.status, 308);
+    assert.equal(retired.headers.get("location"), "/");
+    const legacyEvent = await get("/events/qa-published");
+    assert.equal(legacyEvent.status, 308);
+    assert.equal(legacyEvent.headers.get("location"), "/eventos/qa-published");
+});
+
 test(
     "the home displays public cards, availability labels and combined filters",
     { skip: !base },
@@ -22,7 +59,7 @@ test(
         assert.equal(page.status, 200);
         const html = await page.text();
         const heading = html.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]*>/g, "");
-        assert.equal(heading, "Encuentra tu próximo evento");
+        assert.equal(heading, "Eventos en Meevent");
         assert.match(html, /Publicado QA/);
         assert.match(html, /Concierto agotado QA/);
         assert.doesNotMatch(html, /Sesión reservada QA/);
@@ -33,10 +70,8 @@ test(
         const soldOutEvent = await (await get("/eventos/qa-sold-out")).text();
         assert.match(soldOutEvent, /Agotado/);
         assert.doesNotMatch(soldOutEvent, /Reservar entradas/);
-        assert.match(
-            await (await get("/?from=2026-12-05&to=2026-12-04")).text(),
-            /Revisa los filtros/
-        );
+        const invalidDates = await (await get("/?from=2026-12-05&to=2026-12-04")).text();
+        assert.ok(invalidDates.includes("La fecha final debe ser igual o posterior a la inicial."));
     }
 );
 

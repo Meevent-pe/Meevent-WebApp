@@ -56,7 +56,7 @@ test(
         assert.equal(response.headers.get("x-frame-options"), "DENY");
         assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/);
         assert.match(response.headers.get("cache-control"), /no-store/);
-        assert.match(response.headers.get("strict-transport-security"), /max-age=31536000/);
+        assert.match(response.headers.get("strict-transport-security"), /max-age=63072000/);
     }
 );
 

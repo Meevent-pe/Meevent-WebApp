@@ -154,7 +154,8 @@ test("only never-published editable drafts allow initial configuration", () => {
     );
 });
 test("new fields are required; an old API must not silently enable editing", () => {
-    const { editable, ...old } = draft;
+    const old = { ...draft };
+    Reflect.deleteProperty(old, "editable");
     assert.equal(eventResponseDtoSchema.safeParse(old).success, false);
 });
 test("identity review parses proposal separately from approved profile", () => {

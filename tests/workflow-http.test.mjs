@@ -64,12 +64,12 @@ test(
         ]) {
             const overview = await page("/organizador/resumen", true, email);
             assert.equal(overview.status, 200);
-            const hero = overview.html
-                .split('aria-labelledby="dashboard-priority-title"')[1]
-                ?.split("</section>")[0];
-            assert.ok(hero, email);
-            assert.ok(hero.includes(expected), expected);
-            assert.ok(hero.includes(action), action);
+            const opening = overview.html.indexOf('aria-labelledby="dashboard-priority-title"');
+            assert.ok(opening >= 0, email);
+            // Next can interleave streamed sections from independent Suspense boundaries.
+            const content = overview.html.slice(opening);
+            assert.ok(content.includes(expected), expected);
+            assert.ok(content.includes(action), action);
             if (email === "dashboard-upcoming@example.test") {
                 assert.match(overview.html, />Próximo<\//);
             }
