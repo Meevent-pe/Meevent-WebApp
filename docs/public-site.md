@@ -19,11 +19,11 @@
 ## Consentimiento y medición
 
 - Mantén `NEXT_PUBLIC_ANALYTICS_ENABLED=false` mientras configuras GA4 y Clarity. En GA4 deshabilita Medición mejorada, Google Signals y las funciones publicitarias. Configura los identificadores públicos `NEXT_PUBLIC_GA4_MEASUREMENT_ID` y `NEXT_PUBLIC_CLARITY_ID`.
-- El banner y el enlace de preferencias se muestran cuando hay al menos un proveedor opcional configurado. El aviso inicial se oculta durante el paso de pago.
+- El enlace de preferencias está disponible en el pie de página. En la primera visita, el aviso informa sobre las cookies necesarias y ofrece consentimiento solo si hay un proveedor opcional habilitado. Cerrar el aviso informativo se guarda por separado. Durante el paso de pago, el aviso se oculta.
 - Tras habilitar la variable y volver a desplegar, comprueba en la pestaña de red que ninguna etiqueta opcional se solicita antes de aceptar y que cada categoría se puede activar o revocar por separado. GA4 usa rutas genéricas y eventos de revisión, reserva y pago confirmado. Clarity se restringe a la portada y enmascara su contenido.
 
 ## Libro de Reclamaciones
 
-- En Azure configura `COMPLAINTS_PROVIDER_NAME`, `COMPLAINTS_PROVIDER_RUC`, `COMPLAINTS_PROVIDER_ADDRESS` y confirma el buzón `COMPLAINTS_RECIPIENT`. El formulario se habilita cuando el proveedor tiene completos esos datos. Requiere Turnstile y el servicio de correo de la API.
-- Comprueba con una hoja de prueba que se persiste el registro, se descarga una constancia y llegan ambos correos. El consumidor recibe la hoja. El buzón interno recibe la referencia para consultar el registro con acceso de operador.
-- Usa la referencia de la hoja para gestionar y documentar la respuesta en el procedimiento de soporte. La API registra y entrega la constancia. La atención y respuesta al consumidor corresponde al proveedor.
+- La ruta directa `/libro-de-reclamaciones` depende de la disponibilidad que devuelve la API. Durante las pruebas se retiró el enlace del footer. Si la API no habilita el formulario, la vista ofrece el contacto de soporte.
+- Prueba el registro en un entorno aislado. La vista muestra el número de hoja y permite descargar e imprimir la constancia. Con la API que incluye el PDF, ambos destinatarios reciben el adjunto. Comprueba la recepción real con el proveedor de correo antes de darla por verificada.
+- La configuración del proveedor y la entrega de correo están documentados en Meevent-WebAPI-prod, en `docs/arquitectura/entorno-local.md`.

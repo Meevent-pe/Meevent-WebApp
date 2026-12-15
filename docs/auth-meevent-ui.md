@@ -1,5 +1,7 @@
 # Autenticación: conservar los diseños existentes
 
+> Registro histórico de una rama de diseño. Para el comportamiento actual, consulta [Recorridos](recorridos/README.md) y [Diseño de interfaz](ui/README.md).
+
 Rama `feat/auth-meevent-ui`, dependiente de `feat/auth-mvp-functional-preview`. No modifica el backend.
 
 ## Corrección visual

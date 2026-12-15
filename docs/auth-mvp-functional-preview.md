@@ -1,5 +1,7 @@
 # Auth MVP: prueba funcional del frontend
 
+> Registro histórico de una rama de autenticación. Para las rutas y permisos de la WebApp actual, consulta [Rutas y vistas](rutas/README.md), [Recorridos](recorridos/README.md) y [Calidad](calidad/README.md).
+
 Rama: `feat/auth-mvp-functional-preview`, creada desde `dev`.
 
 ## Alcance
