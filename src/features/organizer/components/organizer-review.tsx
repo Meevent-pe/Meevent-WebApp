@@ -86,8 +86,9 @@ export function OrganizerReview({
     const router = useRouter();
     const [pending, start] = useTransition();
     const [result, setResult] = useState<ActionResult>();
-    const inReview = review.status === "PENDING";
-    const needsAttention = review.status === "REJECTED" || review.status === "REVOKED";
+    const inReview = review.requestStatus === "PENDING" || review.status === "PENDING";
+    const reason = review.requestStatus === "REJECTED" ? review.requestReason :
+        (review.status === "REJECTED" || review.status === "REVOKED") ? review.reason : null;
     const status = approved
         ? statuses.approved
         : inReview
@@ -121,9 +122,10 @@ export function OrganizerReview({
                     {status.label}
                 </p>
                 <p className="text-sm leading-5 text-neutral-600">{status.description}</p>
-                {needsAttention && review.reason && (
+                {approved && inReview && <p className="text-sm text-neutral-700">Tus cambios están en revisión.</p>}
+                {reason && (
                     <p className="border-l-2 border-rose-200 pl-3 text-sm leading-5 wrap-anywhere text-neutral-700">
-                        {review.reason}
+                        {reason}
                     </p>
                 )}
             </div>
@@ -136,7 +138,11 @@ export function OrganizerReview({
                     />
                     <div className="space-y-1">
                         <p className="font-medium text-neutral-800">
-                            Edición temporalmente bloqueada
+                            {review.editBlockReason === "ORGANIZER_HAS_COMMITMENTS"
+                                ? "La identidad está bloqueada mientras tengas compromisos activos."
+                                : review.editBlockReason === "ORGANIZER_REVIEW_PENDING"
+                                    ? "La identidad está bloqueada durante la revisión."
+                                    : "Edición de identidad temporalmente bloqueada"}
                         </p>
                         {nextReviewDate && !inReview && (
                             <p className="text-xs leading-5 text-neutral-600">
@@ -172,7 +178,7 @@ export function OrganizerReview({
                 </a>
             )}
 
-            {!approved && !inReview && review.canSubmit && (
+            {review.canSubmit && (
                 <Button
                     disabled={pending}
                     className="w-full sm:w-auto lg:w-full"

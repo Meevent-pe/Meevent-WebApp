@@ -18,12 +18,18 @@ export const organizerProfileDtoSchema = z.object({
 
 export type OrganizerProfileDto = z.infer<typeof organizerProfileDtoSchema>;
 
+const organizerReviewStatus = z.enum(["NOT_SUBMITTED", "PENDING", "APPROVED", "REJECTED", "REVOKED"]);
+
 export const organizerReviewDtoSchema = z.object({
-    status: z.enum(["NOT_SUBMITTED", "PENDING", "APPROVED", "REJECTED", "REVOKED"]),
+    status: organizerReviewStatus,
     reason: z.string().nullable(),
     nextUpdateAllowedAt: z.string().nullable(),
     canEditIdentity: z.boolean().optional(),
     canSubmit: z.boolean(),
+    profileApproved: z.boolean().optional(),
+    requestStatus: organizerReviewStatus.nullish(),
+    requestReason: z.string().nullish(),
+    editBlockReason: z.enum(["ORGANIZER_REVIEW_PENDING", "ORGANIZER_HAS_COMMITMENTS", "ORGANIZER_UPDATE_COOLDOWN"]).nullish(),
     proposedIdentity: z.object({
         legalName: z.string().nullable(),
         displayName: z.string().nullable(),

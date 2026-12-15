@@ -1,7 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, UserRound } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -33,6 +33,7 @@ export function OrganizerProfileForm({
     review: OrganizerReviewDto;
 }) {
     const [result, setResult] = useState<ActionResult>();
+    const [savingBio, startSavingBio] = useTransition();
     const inFlight = useRef(false);
     const router = useRouter();
     const { canEditIdentity } = review;
@@ -41,6 +42,7 @@ export function OrganizerProfileForm({
         control,
         handleSubmit,
         setError,
+        getValues,
         reset,
         formState: { errors, isSubmitting, isDirty },
     } = useForm<z.input<typeof organizerProfileSchema>>({
@@ -55,8 +57,9 @@ export function OrganizerProfileForm({
             bio: profile.bio ?? "",
         },
     });
-    async function saveProfile(values: z.input<typeof organizerProfileSchema>) {
-        if (!canEditIdentity || !isDirty || inFlight.current) return;
+    const saving = isSubmitting || savingBio;
+    async function saveProfile(values: Partial<z.input<typeof organizerProfileSchema>>) {
+        if (!isDirty || inFlight.current) return;
         inFlight.current = true;
         setResult(undefined);
         try {
@@ -64,7 +67,7 @@ export function OrganizerProfileForm({
             setResult(response);
             if (!response.success) applyActionFieldErrors(response.fieldErrors, setError);
             else {
-                reset(values);
+                reset({ ...getValues(), ...values });
                 router.refresh();
             }
         } catch {
@@ -81,12 +84,19 @@ export function OrganizerProfileForm({
         <form
             id="datos-del-perfil"
             noValidate
-            aria-busy={isSubmitting}
+            aria-busy={saving}
             className="@container min-w-0 scroll-mt-24 space-y-5"
-            onSubmit={(event) => void handleSubmit(saveProfile)(event)}
+            onSubmit={(event) => {
+                if (canEditIdentity) {
+                    void handleSubmit(saveProfile)(event);
+                } else {
+                    event.preventDefault();
+                    startSavingBio(() => saveProfile({ bio: getValues("bio") }));
+                }
+            }}
         >
             <fieldset
-                disabled={isSubmitting || !canEditIdentity}
+                disabled={saving}
                 className="min-w-0 space-y-4 [&_input:disabled]:bg-neutral-50 [&_input:disabled]:text-neutral-700 [&_input:disabled]:opacity-100 [&_textarea:disabled]:bg-neutral-50 [&_textarea:disabled]:text-neutral-700 [&_textarea:disabled]:opacity-100"
             >
                 <AccountSection
@@ -103,6 +113,7 @@ export function OrganizerProfileForm({
                         >
                             <Input
                                 id="legalName"
+                                disabled={!canEditIdentity}
                                 autoComplete="name"
                                 maxLength={150}
                                 placeholder="Nombre completo o razón social"
@@ -118,6 +129,7 @@ export function OrganizerProfileForm({
                         >
                             <Input
                                 id="displayName"
+                                disabled={!canEditIdentity}
                                 maxLength={120}
                                 placeholder="Nombre de tu organización"
                                 aria-invalid={!!errors.displayName}
@@ -155,6 +167,7 @@ export function OrganizerProfileForm({
                         <FormField id="dni" label="DNI" error={errors.dni?.message}>
                             <Input
                                 id="dni"
+                                disabled={!canEditIdentity}
                                 inputMode="numeric"
                                 maxLength={8}
                                 placeholder="8 dígitos"
@@ -200,6 +213,7 @@ export function OrganizerProfileForm({
                         >
                             <Input
                                 id="contactPhone"
+                                disabled={!canEditIdentity}
                                 type="tel"
                                 autoComplete="tel"
                                 placeholder="+51912345678"
@@ -223,6 +237,7 @@ export function OrganizerProfileForm({
                         >
                             <Input
                                 id="ruc"
+                                disabled={!canEditIdentity}
                                 inputMode="numeric"
                                 maxLength={11}
                                 placeholder="11 dígitos"
@@ -240,7 +255,7 @@ export function OrganizerProfileForm({
                         traceId={result.traceId}
                     />
                 )}
-                {canEditIdentity && (
+                {(
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
                         {isDirty && (
                             <p role="status" className="mr-auto text-xs text-neutral-600">
@@ -248,7 +263,7 @@ export function OrganizerProfileForm({
                             </p>
                         )}
                         <SubmitButton
-                            pending={isSubmitting}
+                            pending={saving}
                             disabled={!isDirty}
                             pendingLabel="Guardando…"
                             className="bg-meevent-ink hover:bg-meevent-ink/90 sm:w-auto"

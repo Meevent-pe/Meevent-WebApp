@@ -129,6 +129,10 @@ export async function proxy(request: NextRequest) {
     const session = readSession(request);
 
     if (GUEST_ROUTES.has(pathname)) {
+        if (session && (request.headers.has("next-router-prefetch") ||
+            request.headers.get("purpose") === "prefetch")) {
+            return NextResponse.next({ headers: { "Cache-Control": "private, no-store" } });
+        }
         // Un JWT revocado puede seguir teniendo claims y expiración válidos.
         // Verificarlo evita el bucle dashboard -> login -> dashboard.
         if (session) {

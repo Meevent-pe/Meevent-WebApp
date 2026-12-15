@@ -1,5 +1,6 @@
 import { Mail } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireOrganizerProfile } from "@/features/organizer/server/current-profile.server";
 import { OrganizerAvatar } from "@/features/organizer/components/organizer-avatar";
 import { OrganizerProfileForm } from "@/features/organizer/components/organizer-profile-form";
@@ -19,12 +20,15 @@ const joinedFormat = new Intl.DateTimeFormat("es-PE", {
 });
 
 export default async function OrganizerProfilePage() {
-    const profile = await requireOrganizerProfile();
     const session = await getSession();
-    const review = await organizerApi.review(session!.accessToken);
+    if (session?.role !== "ORGANIZER") redirect("/iniciar-sesion?next=/organizador/perfil");
+    const [profile, review] = await Promise.all([
+        requireOrganizerProfile(),
+        organizerApi.review(session.accessToken),
+    ]);
     const name = profile.displayName?.trim() || "Mi organización";
     const joined = new Date(profile.createdAt);
-    const approved = review.status === "APPROVED" && profile.verified;
+    const approved = review.profileApproved ?? (review.status === "APPROVED" && profile.verified);
     const nextReviewDate =
         review.nextUpdateAllowedAt && new Date(review.nextUpdateAllowedAt) > new Date()
             ? review.nextUpdateAllowedAt

@@ -31,7 +31,7 @@ export function mapAuthError(error: unknown, fallbackMessage: string): ActionRes
     }
 
     const message =
-        error.status === 401
+        error.status === 401 && error.payload.code !== "GOOGLE_PASSWORD_LOGIN_REQUIRED"
             ? "Las credenciales no son válidas o la cuenta aún no está verificada."
             : error.payload.message;
 
