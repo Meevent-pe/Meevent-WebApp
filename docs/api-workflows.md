@@ -6,9 +6,9 @@ El MVP cubre catálogo, reservas, [checkout Izipay REST V4](izipay-checkout.md),
 
 `API_URL` es una variable exclusiva del servidor y debe incluir la base completa de la API, por ejemplo `http://localhost:8080/api/v1`. Las peticiones privadas se realizan desde el servidor con la sesión existente en cookie HttpOnly. No se expone el token mediante props o almacenamiento del navegador. El backend conserva la autorización definitiva.
 
-En local, copia [`.env.example`](../.env.example) a `.env.local`. En el despliegue de Azure existente, configura `API_URL` y deja `NEXT_PUBLIC_ENABLE_MOCKS=false`. La API usa el perfil Spring `dev` en local y `prod` en Azure. En Next.js, las variables `NEXT_PUBLIC_*` se incorporan al compilar, por eso Google OAuth, Turnstile y Google Maps deben corresponder al entorno desde el build. Las credenciales de Cloudinary y Firebase quedan en el servidor. [Variables de Next.js](https://nextjs.org/docs/app/guides/environment-variables)
+En local, copia la plantilla [`.env.example`](../.env.example) a `.env.local` y guarda ahí las variables del frontend. En Vercel, usa esa misma plantilla para configurar el entorno. Apunta `API_URL` a la API de Azure. La API usa el perfil Spring `dev` en local y `prod` en Azure. En Next.js, las variables `NEXT_PUBLIC_*` se incorporan al compilar. El secreto de Cloudinary queda en el servidor. [Variables de Next.js](https://nextjs.org/docs/app/guides/environment-variables)
 
-Las variables de Google Maps y Cloudinary siguen el contrato documentado en los archivos `.env.example` y la documentación existente. Hay ingreso manual de coordenadas cuando el mapa no está disponible. La carga de banners sigue usando Cloudinary.
+Las claves de Google Maps y Cloudinary están en la plantilla del frontend. Hay ingreso manual de coordenadas cuando el mapa no está disponible. La carga de banners sigue usando Cloudinary.
 
 En el primer despliegue con la cookie `__Host-meevent_session`, las sesiones anteriores tendrán que iniciar sesión otra vez. La landing deja de cargar Clarity y GA4 en el navegador.
 

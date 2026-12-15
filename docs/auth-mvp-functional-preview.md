@@ -12,7 +12,6 @@ Interfaz de desarrollo para ejercitar los contratos del backend de autenticació
 - Copiar `.env.example` a la configuración local y definir `API_URL=http://localhost:8080/api/v1`. La URL del backend es exclusiva del servidor.
 - Backend con las migraciones y cambios de las cinco ramas de autenticación incorporados. Configurar correo y las URLs de verificación/recuperación hacia este frontend (`/verificar-correo?token=...`, `/restablecer-contrasena?token=...`).
 - Para Google, configurar `NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID`, el cliente correspondiente en el backend y los orígenes autorizados de Google. Sin cliente, la UI informa que no está configurado.
-- `NEXT_PUBLIC_ENABLE_MOCKS=false`: los mocks de navegador antiguos no implementan estos contratos ni interceptan las llamadas del servidor Next.
 - Ejecutar `npm run dev` y abrir `http://localhost:3000/vista-previa-acceso`.
 
 ## Pantallas y contratos

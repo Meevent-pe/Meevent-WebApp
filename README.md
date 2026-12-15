@@ -10,6 +10,14 @@ Checkout and Izipay Mi Cuenta Web REST V4 setup: [payment integration](docs/izip
 
 Organizer events, entry configuration, event questions and review workflows are documented in [API workflows](docs/api-workflows.md).
 
+La configuración de SEO, consentimiento, Cloudinary, Turnstile y reclamaciones está en la [guía del sitio público](docs/public-site.md).
+
+## Variables de entorno
+
+Copia [`.env.example`](.env.example) a `.env.local` y mantén ahí toda la configuración local. En Vercel, usa la misma plantilla para cargar las claves del entorno. `API_URL` debe terminar en `/api/v1`. Guarda `CLOUDINARY_API_SECRET` como secreto.
+
+## Desarrollo local
+
 First, run the development server:
 
 ```bash
@@ -22,7 +30,6 @@ pnpm dev
 bun dev
 ```
 
-Para usar MSW en desarrollo, ejecuta `pnpm exec msw init public` y configura `NEXT_PUBLIC_ENABLE_MOCKS=true` en `.env.local`.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
