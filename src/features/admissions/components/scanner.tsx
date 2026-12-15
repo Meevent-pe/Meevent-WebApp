@@ -60,12 +60,18 @@ function useTicketScanner(
     const [result, setResult] = useState<Scan>();
 
     useEffect(
-        () => () => {
-            generation.current++;
-            controls.current?.stop();
-            stream.current?.getTracks().forEach((track) => track.stop());
+        () => {
+            const element = video.current;
+            return () => {
+                // Invalidate any camera request still in flight when the scanner unmounts.
+                // eslint-disable-next-line react-hooks/exhaustive-deps
+                generation.current++;
+                controls.current?.stop();
+                stream.current?.getTracks().forEach((track) => track.stop());
+                if (element) element.srcObject = null;
+            };
         },
-        []
+        [video]
     );
 
     function stop() {
@@ -74,6 +80,10 @@ function useTicketScanner(
         controls.current = null;
         stream.current?.getTracks().forEach((track) => track.stop());
         stream.current = null;
+        const element = video.current;
+        // srcObject is an imperative DOM property on the camera preview.
+        // eslint-disable-next-line react-hooks/immutability
+        if (element) element.srcObject = null;
         setCamera("idle");
     }
 

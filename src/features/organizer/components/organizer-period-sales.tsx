@@ -1,5 +1,6 @@
 import { ArrowRight, Download } from "lucide-react";
 import Link from "next/link";
+import { DownloadLink } from "@/features/admissions/components/download-link";
 import { JourneyEmpty, Pagination } from "@/features/admissions/components/journey-ui";
 import { soles } from "@/features/admissions/lib/view";
 import type { PeriodSalesReport } from "@/features/organizer/server/results-api.server";
@@ -230,12 +231,12 @@ export function OrganizerPeriodSales({
                             {report.totalEvents === 1 ? "evento" : "eventos"}
                         </Badge>
                     </div>
-                    <a
+                    <DownloadLink
                         className={buttonVariants({ variant: "outline", size: "sm" })}
                         href={`/api/organizer/downloads/sales-results?${new URLSearchParams(filters)}`}
                     >
                         <Download className="size-4" aria-hidden="true" /> Descargar CSV
-                    </a>
+                    </DownloadLink>
                 </div>
                 <EventRecordsTable
                     label="Recaudación por evento"

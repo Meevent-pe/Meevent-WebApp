@@ -4,6 +4,7 @@ import { Download, History, Mail, ScanLine, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { DownloadLink } from "./download-link";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import {
     Sheet,
@@ -106,14 +107,14 @@ export function OrderDeliveryActions({
                 </Button>
             )}
             {downloadable && (
-                <a
+                <DownloadLink
                     className={cn(buttonVariants({ size: "lg" }), "flex-1 basis-36 px-3")}
                     aria-label={`Descargar PDF del pedido ${order}`}
                     href={`/api/organizer/downloads/orders/${encodeURIComponent(order)}`}
                 >
                     <Download className="size-4" aria-hidden="true" />
                     Descargar PDF
-                </a>
+                </DownloadLink>
             )}
         </div>
     );

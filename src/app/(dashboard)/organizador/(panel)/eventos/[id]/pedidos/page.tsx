@@ -2,6 +2,7 @@ import { Download, Globe, Receipt, Ticket, UserRound } from "lucide-react";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DownloadLink } from "@/features/admissions/components/download-link";
 import {
     eventSection,
     OrganizerEventHeading,
@@ -151,7 +152,7 @@ export default async function OrdersPage({
                     </Link>
                 ))}
                 {list && (
-                    <a
+                    <DownloadLink
                         className={cn(
                             buttonVariants({ variant: "ghost", size: "sm" }),
                             compactViewButton
@@ -159,7 +160,7 @@ export default async function OrdersPage({
                         href={`/api/organizer/downloads/events/${id}/orders${selection.size ? `?${selection}` : ""}`}
                     >
                         <Download className="size-3.5" aria-hidden="true" /> Descargar CSV
-                    </a>
+                    </DownloadLink>
                 )}
             </OrganizerScrollNav>
             {list ? (

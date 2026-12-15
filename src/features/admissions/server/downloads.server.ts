@@ -32,7 +32,11 @@ export async function displayDownload(file: Download, token: string) {
         if (error instanceof BackendApiError && error.status < 500)
             return new Response(error.payload.message, {
                 status: error.status,
-                headers: privateHeaders,
+                headers: {
+                    ...privateHeaders,
+                    ...(error.status === 429 && error.retryAfterSeconds
+                        ? { "Retry-After": String(error.retryAfterSeconds) } : {}),
+                },
             });
         return new Response("No se pudo obtener el archivo. Inténtalo otra vez.", {
             status: 502,
