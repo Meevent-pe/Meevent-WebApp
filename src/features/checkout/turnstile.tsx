@@ -13,7 +13,10 @@ declare global {
         turnstile?: Turnstile;
     }
 }
-export function TurnstileChallenge({ onToken }: { onToken: (token: string) => void }) {
+export function TurnstileChallenge({ onToken, action = "checkout" }: {
+    onToken: (token: string) => void;
+    action?: "checkout" | "complaint";
+}) {
     const host = useRef<HTMLDivElement>(null);
     const callback = useRef(onToken);
     useEffect(() => {
@@ -26,6 +29,7 @@ export function TurnstileChallenge({ onToken }: { onToken: (token: string) => vo
         if (!loaded || !host.current || !window.turnstile || !key) return;
         const id = window.turnstile.render(host.current, {
             sitekey: key,
+            action,
             callback: (token: string) => {
                 setError("");
                 callback.current(token);
@@ -39,7 +43,7 @@ export function TurnstileChallenge({ onToken }: { onToken: (token: string) => vo
         return () => {
             window.turnstile?.remove(id);
         };
-    }, [loaded, key]);
+    }, [loaded, key, action]);
     if (!key)
         return (
             <JourneyNotice tone="error">

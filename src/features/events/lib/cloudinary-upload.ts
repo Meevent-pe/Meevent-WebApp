@@ -1,6 +1,7 @@
 import { getEventBannerUploadSignatureAction } from "@/features/events/actions/cloudinary.actions";
 import {
     EVENT_BANNER_ALLOWED_FORMATS,
+    EVENT_BANNER_CLOUDINARY_DIMENSIONS_ERROR,
     EVENT_BANNER_CLOUDINARY_TOO_LARGE_ERROR,
     EVENT_BANNER_MAX_BYTES,
     EVENT_BANNER_MAX_DIMENSION,
@@ -9,12 +10,16 @@ import {
 } from "@/features/events/constants/event-banner.constants";
 import { cloudinaryUploadResponseSchema } from "@/features/events/schemas/event-api.schemas";
 import type { UploadedEventBanner } from "@/features/events/types/cloudinary.types";
+import { trustedCloudinaryImage } from "@/shared/lib/cloudinary-image";
 
 interface CloudinaryErrorPayload {
     error?: { message?: string };
 }
 
 export async function uploadEventBanner(file: File): Promise<UploadedEventBanner> {
+    if (file.size === 0 || file.size > EVENT_BANNER_MAX_BYTES) {
+        throw new Error("Selecciona una imagen de hasta 5 MB.");
+    }
     const signatureResult = await getEventBannerUploadSignatureAction();
     if (!signatureResult.success) {
         throw new Error(signatureResult.message);
@@ -41,8 +46,11 @@ export async function uploadEventBanner(file: File): Promise<UploadedEventBanner
         if (message?.includes(EVENT_BANNER_CLOUDINARY_TOO_LARGE_ERROR)) {
             throw new Error("La imagen supera el máximo permitido de 5 MB.");
         }
+        if (message?.includes(EVENT_BANNER_CLOUDINARY_DIMENSIONS_ERROR)) {
+            throw new Error("La portada debe medir al menos 1200 × 600 px y hasta 6000 px por lado.");
+        }
 
-        throw new Error(message ?? "Cloudinary no pudo procesar el banner.");
+        throw new Error("No se pudo procesar la portada. Comprueba el formato y vuelve a intentarlo.");
     }
 
     const parsed = cloudinaryUploadResponseSchema.safeParse(payload);
@@ -51,6 +59,8 @@ export async function uploadEventBanner(file: File): Promise<UploadedEventBanner
     }
 
     const uploaded = parsed.data;
+    const secureUrl = trustedCloudinaryImage(uploaded.secure_url);
+    if (!secureUrl) throw new Error("La portada no pertenece al espacio de imágenes de Meevent.");
     if (!EVENT_BANNER_ALLOWED_FORMATS.includes(uploaded.format as never)) {
         throw new Error("Cloudinary recibió un formato de imagen no permitido.");
     }
@@ -68,7 +78,7 @@ export async function uploadEventBanner(file: File): Promise<UploadedEventBanner
     }
 
     return {
-        secureUrl: uploaded.secure_url,
+        secureUrl,
         publicId: uploaded.public_id,
         width: uploaded.width,
         height: uploaded.height,

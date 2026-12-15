@@ -12,6 +12,10 @@ export const EVENT_BANNER_ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "imag
 export const EVENT_BANNER_ALLOWED_FORMATS = ["jpg", "jpeg", "png", "webp"] as const;
 export const EVENT_BANNER_CLOUDINARY_FOLDER = "meevent/events/banners";
 export const EVENT_BANNER_CLOUDINARY_TOO_LARGE_ERROR = "4135242880";
-export const EVENT_BANNER_CLOUDINARY_SIZE_EVAL =
+export const EVENT_BANNER_CLOUDINARY_DIMENSIONS_ERROR = "4221200600";
+export const EVENT_BANNER_CLOUDINARY_VALIDATION =
     `if(resource_info.bytes>${EVENT_BANNER_MAX_BYTES})` +
-    `{throw new Error(${EVENT_BANNER_CLOUDINARY_TOO_LARGE_ERROR});}`;
+    `{throw new Error(${EVENT_BANNER_CLOUDINARY_TOO_LARGE_ERROR});}` +
+    `if(resource_info.width<${EVENT_BANNER_MIN_WIDTH}||resource_info.height<${EVENT_BANNER_MIN_HEIGHT}||` +
+    `resource_info.width>${EVENT_BANNER_MAX_DIMENSION}||resource_info.height>${EVENT_BANNER_MAX_DIMENSION})` +
+    `{throw new Error(${EVENT_BANNER_CLOUDINARY_DIMENSIONS_ERROR});}`;
