@@ -6,7 +6,7 @@ Esta entrega continúa la gestión de eventos con registro invitado y pago media
 
 - `API_URL` debe incluir `/api/v1` y apuntar al backend con la migración `V20261106010000__secure_guest_checkout.sql` y los endpoints de pago de esta entrega.
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` debe corresponder al secret de Turnstile configurado en Java. Habilitar los dominios reales. No usar la clave de test de Cloudflare en producción.
-- Las claves privadas Izipay permanecen en Java. El frontend no necesita contraseña REST ni clave HMAC. El backend entrega solamente formToken y clave pública al formulario.
+- En Vercel configura `MEEVENT_PAID_CHECKOUT_ENABLED` según el despliegue. Las credenciales privadas, incluida `IZIPAY_REST_PASSWORD`, se configuran en la API de Azure. El formulario recibe el formToken y la clave pública desde la API.
 - El SDK se carga desde `https://static.micuentaweb.pe`, mediante `@lyracom/embedded-form-glue`, siguiendo el [ejemplo oficial React de Izipay](https://github.com/izipay-pe/Embedded-PaymentForm-React). No usar el SDK Web Core con un formToken REST V4.
 
 ## Recorrido
