@@ -4,7 +4,6 @@ import { getSession } from "@/features/auth/session.server";
 import { admissionsApi } from "@/features/admissions/server/admissions-api.server";
 import { workflowApi } from "@/features/events/server/workflow-api.server";
 import { numberId } from "@/features/admissions/lib/view";
-import { readAssistedOrderSale } from "@/features/organizer/server/external-sales.server";
 
 async function detailToken(eventId: number, orderNumber: string) {
     if (!numberId(eventId) || !/^[a-zA-Z0-9-]{1,80}$/.test(orderNumber)) return null;
@@ -68,7 +67,6 @@ export async function readOrderDetails(
                   token,
                   eventId,
                   orderNumber,
-                  assisted.totalCents,
                   numberId(assisted.saleId) ?? undefined
               )
             : null,
@@ -80,12 +78,12 @@ async function readAssistedDetails(
     token: string,
     eventId: number,
     orderNumber: string,
-    totalCents: number,
     saleId?: number
 ) {
     try {
-        const sale = await readAssistedOrderSale(token, eventId, orderNumber, totalCents, saleId);
-        if (!sale) return null;
+        const known = saleId ? await admissionsApi.sale(token, eventId, saleId).catch(() => null) : null;
+        const sale = known?.orderNumber === orderNumber
+            ? known : await admissionsApi.saleByOrder(token, eventId, orderNumber);
         const types = await workflowApi.tickets(token, eventId).catch(() => []);
         return {
             id: sale.id,

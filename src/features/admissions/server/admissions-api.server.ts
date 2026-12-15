@@ -40,6 +40,14 @@ export const admissionsApi = {
         accountRequest<Page<DoorTicket>>(token, `${eventPath(id)}/door-list?${query}`),
     sales: (token: string, id: number, page: number, size = 20) =>
         accountRequest<Page<Sale>>(token, `${eventPath(id)}/door-sales?page=${page}&size=${size}`),
+    quickSales: (token: string, id: number, page: number, size: number) =>
+        accountRequest<Page<Sale>>(token, `${eventPath(id)}/door-sales/quick?page=${page}&size=${size}`),
+    saleByOrder: (token: string, id: number, number: string) =>
+        accountRequest<AssistedSale>(token, `${eventPath(id)}/assisted-sales/by-order/${encodeURIComponent(number)}`),
+    orderActivity: (token: string, id: number) =>
+        accountRequest<{ reservations: number; purchases: number; externalTickets: number }>(
+            token, `${eventPath(id)}/orders/activity`
+        ),
     sale: (token: string, id: number, saleId: number) =>
         accountRequest<AssistedSale>(token, `${eventPath(id)}/assisted-sales/${saleId}`),
     orders: async (token: string, id: number, query: URLSearchParams) =>

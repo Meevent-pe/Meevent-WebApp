@@ -2,8 +2,7 @@ import { JourneyEmpty, Pagination } from "@/features/admissions/components/journ
 import { displayDate, soles } from "@/features/admissions/lib/view";
 import { loadJourney } from "@/features/admissions/server/access.server";
 import { workflowApi } from "@/features/events/server/workflow-api.server";
-import type { Sale } from "@/features/admissions/contracts";
-import { externalSalesPages } from "@/features/organizer/server/external-sales.server";
+import { admissionsApi } from "@/features/admissions/server/admissions-api.server";
 import { EventRecordCell, eventRecordRow, EventRecordsTable } from "./event-records";
 
 const pageSize = 10;
@@ -20,21 +19,7 @@ export async function QuickDoorSales({
     page: number;
 }) {
     const [sales, types] = await Promise.all([
-        loadJourney(path, async () => {
-            const records: Sale[] = [];
-            const seen = new Set<number>();
-            let total = 0;
-            const start = page * pageSize;
-            for await (const batch of externalSalesPages(token, eventId)) {
-                for (const sale of batch) {
-                    if (sale.assisted || seen.has(sale.id)) continue;
-                    seen.add(sale.id);
-                    if (total >= start && records.length < pageSize) records.push(sale);
-                    total++;
-                }
-            }
-            return { records, total };
-        }),
+        loadJourney(path, () => admissionsApi.quickSales(token, eventId, page, pageSize)),
         workflowApi.tickets(token, eventId).catch(() => []),
     ]);
     const names = new Map(types.map(({ id, name }) => [id, name]));
@@ -45,7 +30,7 @@ export async function QuickDoorSales({
             className="@container scroll-mt-20 space-y-4"
             aria-label="Ventas rápidas en puerta"
         >
-            {sales.records.length ? (
+            {sales.content.length ? (
                 <EventRecordsTable
                     label="Ventas rápidas en puerta"
                     columns={[
@@ -55,7 +40,7 @@ export async function QuickDoorSales({
                         { label: "Total", className: "text-center" },
                     ]}
                 >
-                    {sales.records.map((sale) => (
+                    {sales.content.map((sale) => (
                         <tr key={sale.id} role="row" className={eventRecordRow}>
                             <EventRecordCell primary>
                                 <span className="font-medium">
@@ -81,7 +66,7 @@ export async function QuickDoorSales({
             ) : (
                 <JourneyEmpty
                     title={
-                        sales.total
+                        sales.page.totalPages
                             ? "No hay ventas rápidas en esta página"
                             : "Aún no hay ventas rápidas en puerta"
                     }
@@ -90,7 +75,7 @@ export async function QuickDoorSales({
             <Pagination
                 path={path}
                 current={page}
-                total={Math.ceil(sales.total / pageSize)}
+                total={sales.page.totalPages}
                 filters={{ vista: "puerta" }}
                 section="ventas-rapidas"
             />

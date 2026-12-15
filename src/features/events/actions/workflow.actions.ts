@@ -18,41 +18,12 @@ export type EventWorkflowResult = ActionResult & {
     ticketCounts?: { paidWeb: number; freeWeb: number; external: number };
 };
 
-const blockingOrderStatuses = [
-    "PENDING",
-    "PENDING_VERIFICATION",
-    "PAID",
-    "PAID_OVERSOLD",
-    "REFUNDED",
-];
-
 export async function readEventLifecycleActivity(eventId: number) {
     if (!Number.isSafeInteger(eventId) || eventId <= 0) return null;
     const session = await getSession();
     if (!session || session.role !== "ORGANIZER") return null;
 
-    const token = session.accessToken;
-    try {
-        const [orders, sales] = await Promise.all([
-            Promise.all(
-                blockingOrderStatuses.map((status) =>
-                    admissionsApi.orders(token, eventId, new URLSearchParams({ status, size: "1" }))
-                )
-            ),
-            resultsApi.sales(token, eventId),
-        ]);
-        // Each page holds one record, so the page count is also the order count.
-        const [pending, verifying, paid, paidOversold, refunded] = orders.map(
-            ({ page }) => page.totalPages
-        );
-        return {
-            reservations: pending + verifying,
-            purchases: paid + paidOversold + refunded,
-            externalTickets: sales.door.tickets,
-        };
-    } catch {
-        return null;
-    }
+    return admissionsApi.orderActivity(session.accessToken, eventId).catch(() => null);
 }
 
 const commandSchema = z.discriminatedUnion("kind", [
