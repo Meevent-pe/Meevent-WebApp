@@ -5,7 +5,7 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
     return (
         <>
             {children}
-            <AttendeeFooter />
+            <div className="print:hidden"><AttendeeFooter /></div>
         </>
     );
 }

@@ -35,6 +35,7 @@ export const complaintReceiptSchema = z.object({
     number: z.string(),
     receivedAt: z.string(),
     copy: z.string(),
+    pdf: z.base64().optional(),
 });
 
 export type ComplaintReceipt = z.infer<typeof complaintReceiptSchema>;

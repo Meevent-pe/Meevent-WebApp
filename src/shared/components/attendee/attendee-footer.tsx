@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUp, Instagram, Mail } from "lucide-react";
 import { legalLinks } from "@/features/legal/links";
@@ -43,7 +42,7 @@ export function AttendeeFooter() {
                         Volver arriba
                     </a>
                 </div>
-                <div className="grid grid-cols-2 items-start gap-x-4 gap-y-4 py-4 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-8 sm:py-11 lg:gap-x-12 lg:py-13">
+                <div className="grid grid-cols-2 items-start gap-x-4 gap-y-4 py-4 sm:grid-cols-3 sm:gap-x-8 sm:py-8 lg:gap-x-12 lg:py-10">
                     <nav aria-label="Explorar Meevent" className="space-y-0.5 text-sm sm:space-y-3">
                         <p className="mb-1 text-base font-semibold sm:mb-4">Meevent</p>
                         <Link href="/" className={footerLink}>
@@ -97,25 +96,10 @@ export function AttendeeFooter() {
                                 <ArrowRight className="size-4" aria-hidden="true" />
                             </Link>
                         </div>
+                        <p className="mt-3 text-xs leading-snug text-[#dfced8] sm:mt-5">
+                            © {year} Meevent. Todos los derechos reservados.
+                        </p>
                     </div>
-                </div>
-                <div className="flex items-center justify-between gap-3 border-t border-white/15 py-3.5 sm:flex-wrap sm:gap-x-6 sm:gap-y-4 sm:py-6">
-                    <Link
-                        href="/libro-de-reclamaciones"
-                        className="inline-flex shrink-0 rounded-md bg-white p-1 transition-colors hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-300 sm:rounded-lg sm:p-2"
-                    >
-                        <Image
-                            src="/ui/libro-de-reclamaciones.png"
-                            alt="Libro de Reclamaciones"
-                            width={645}
-                            height={450}
-                            sizes="(min-width: 640px) 104px, 80px"
-                            className="h-auto w-20 sm:w-26"
-                        />
-                    </Link>
-                    <p className="min-w-0 text-xs leading-snug text-[#dfced8] sm:text-sm sm:leading-relaxed">
-                        © {year} Meevent. Todos los derechos reservados.
-                    </p>
                 </div>
             </div>
         </footer>
