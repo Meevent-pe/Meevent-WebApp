@@ -23,6 +23,9 @@ import { legalLinks, type LegalDocumentId } from "./links";
 import styles from "./legal-page.module.css";
 
 const documents = { general, organizadores, privacidad, cookies };
+export const indexableLegalPaths = (Object.keys(documents) as LegalDocumentId[])
+    .filter((id) => /^\d{4}-\d{2}-\d{2}$/.test(documents[id].updated))
+    .map((id) => legalLinks[id].href);
 const icons = {
     general: FileText,
     organizadores: BookOpen,
@@ -31,9 +34,11 @@ const icons = {
 };
 
 export function legalMetadata(id: LegalDocumentId): Metadata {
+    const href = legalLinks[id].href;
     return {
         title: `${documents[id].title} | Meevent`,
-        robots: { index: false, follow: false },
+        alternates: { canonical: href },
+        robots: { index: indexableLegalPaths.includes(href), follow: true },
     };
 }
 

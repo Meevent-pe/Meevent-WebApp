@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { analyticsReadyEvent, trackFunnel } from "@/features/analytics/analytics-scripts";
 import { Clock3, CreditCard, LockKeyhole, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
@@ -166,6 +167,30 @@ export function Checkout({
     const refreshVersion = useRef(0);
     const refreshing = useRef(false);
     const number = initial.orderNumber;
+    useEffect(() => {
+        if (order.status !== "PAID" || order.totalCents <= 0 || order.fulfillmentBlocked) return;
+        const key = "meevent.analytics.purchase." + number;
+        let reported = false;
+        function report() {
+            if (reported) return;
+            try {
+                if (sessionStorage.getItem(key)) return;
+            } catch {
+                // The event can still be reported once in this view.
+            }
+            if (trackFunnel("purchase_confirmed")) {
+                reported = true;
+                try {
+                    sessionStorage.setItem(key, "1");
+                } catch {
+                    // Storage may be unavailable.
+                }
+            }
+        }
+        report();
+        window.addEventListener(analyticsReadyEvent, report);
+        return () => window.removeEventListener(analyticsReadyEvent, report);
+    }, [number, order.fulfillmentBlocked, order.status, order.totalCents]);
     const paymentStep = showsPaymentStep(order);
     const terminal =
         !["PENDING", "PENDING_VERIFICATION"].includes(order.status) || order.fulfillmentBlocked;

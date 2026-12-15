@@ -28,6 +28,7 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { CheckoutSummary, checkoutColumns } from "./checkout-summary";
 import { registerForEvent } from "./actions";
 import { TurnstileChallenge } from "./turnstile";
+import { trackFunnel } from "@/features/analytics/analytics-scripts";
 
 const questionNumber = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 6 });
 const headingClass =
@@ -167,6 +168,7 @@ export function RegistrationForm({
                         dni: String(data.get("buyerDni") ?? ""),
                         phone: String(data.get("buyerPhone") ?? ""),
                     });
+                    trackFunnel("checkout_review");
                     return;
                 }
                 const answers: Record<string, unknown> = {};
@@ -199,6 +201,7 @@ export function RegistrationForm({
                         });
                         if (result.success) {
                             setSubmitted(true);
+                            trackFunnel("reservation_created");
                             router.push(`/pago/${result.orderNumber}`);
                         } else if (
                             "code" in result &&
@@ -411,14 +414,16 @@ export function RegistrationForm({
                                 Teléfono (opcional)
                                 <Input
                                     name="buyerPhone"
+                                    id="buyer-phone"
                                     className={buyerInput}
                                     type="tel"
                                     autoComplete="tel"
                                     maxLength={20}
                                     aria-invalid={!!fieldErrors.buyerPhone}
+                                    aria-describedby={fieldErrors.buyerPhone ? "buyer-phone-error" : undefined}
                                 />
                                 {fieldErrors.buyerPhone && (
-                                    <span className="text-red-700">{fieldErrors.buyerPhone}</span>
+                                    <span id="buyer-phone-error" className="text-red-700">{fieldErrors.buyerPhone}</span>
                                 )}
                             </label>
                         </div>

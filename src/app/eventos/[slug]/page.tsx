@@ -8,33 +8,21 @@ import { catalogApi } from "@/features/events/catalog/catalog-api.server";
 import { catalogQuerySchema } from "@/features/events/catalog/query";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { BackendApiError } from "@/shared/services/backend-client.server";
+import { eventMetadata, eventStructuredData } from "@/features/events/catalog/event-seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
     const parsed = eventSlugSchema.safeParse((await params).slug);
     const event = parsed.success ? await readEvent(parsed.data).catch(() => null) : null;
-    if (event?.visibility === "PUBLIC")
-        return {
-            title: event.title + " | Meevent",
-            description: event.description?.slice(0, 155),
-            openGraph: {
-                title: event.title,
-                description: event.description?.slice(0, 155),
-                images: event.bannerUrl ? [event.bannerUrl] : undefined,
-            },
-        };
-    return {
-        title: "Evento | Meevent",
-        robots: { index: false, follow: false },
-        referrer: "no-referrer" as const,
-    };
+    return eventMetadata(event);
 }
 
 export default async function PublicEventPage({ params }: { params: Promise<{ slug: string }> }) {
     const slug = eventSlugSchema.safeParse((await params).slug);
     if (!slug.success) notFound();
 
+    const filtersPromise = catalogApi.filters().catch(() => null);
     let details;
     try {
         details = await readEventForVisitor(slug.data);
@@ -70,12 +58,17 @@ export default async function PublicEventPage({ params }: { params: Promise<{ sl
             price: paidCheckoutEnabled ? undefined : "FREE",
         });
     const [filters, related] = await Promise.all([
-        catalogApi.filters().catch(() => null),
+        filtersPromise,
         relatedQuery && relatedQuery.success
             ? catalogApi.list(relatedQuery.data).catch(() => null)
             : null,
     ]);
+    const structuredData = eventStructuredData(event, paidCheckoutEnabled);
     return (
+        <>
+        {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }} />}
         <PublicEventView
             event={event}
             role={details.session?.role}
@@ -83,5 +76,6 @@ export default async function PublicEventPage({ params }: { params: Promise<{ sl
             categories={filters?.categories ?? []}
             relatedEvents={related?.content.filter((item) => item.slug !== event.slug).slice(0, 5)}
         />
+        </>
     );
 }

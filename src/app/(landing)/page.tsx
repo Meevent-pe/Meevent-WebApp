@@ -31,9 +31,18 @@ export const metadata: Metadata = {
         "Encuentra próximos eventos por ciudad, categoría y fecha. Consulta entradas disponibles y reserva en Meevent.",
     alternates: { canonical: "/" },
     openGraph: {
+        type: "website",
+        siteName: "Meevent",
+        locale: "es_PE",
         title: "Explora eventos en Perú | Meevent",
         description: "Encuentra eventos por ciudad, categoría y fecha.",
         url: "/",
+        images: ["/og/og-image.png"],
+    },
+    twitter: {
+        card: "summary_large_image",
+        title: "Explora eventos en Perú | Meevent",
+        description: "Encuentra eventos por ciudad, categoría y fecha.",
         images: ["/og/og-image.png"],
     },
 };

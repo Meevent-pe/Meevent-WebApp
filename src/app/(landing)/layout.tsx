@@ -7,12 +7,10 @@ export const metadata: Metadata = {
     title: "Meevent – Descubre eventos confiables en Perú",
     description:
         "Descubre próximos eventos en Perú, explora por categoría o ciudad y encuentra tus entradas.",
-    metadataBase: new URL("https://www.meevent.com.pe"),
     openGraph: {
         title: "Meevent – Descubre eventos confiables en Perú",
         description:
             "Descubre próximos eventos en Perú, explora por categoría o ciudad y encuentra tus entradas.",
-        url: "https://www.meevent.com.pe",
         siteName: "Meevent",
         images: [
             {

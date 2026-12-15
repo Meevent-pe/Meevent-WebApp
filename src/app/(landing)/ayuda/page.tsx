@@ -19,6 +19,7 @@ import { HelpTopics } from "./help-topics";
 
 export const metadata: Metadata = {
     title: "Centro de ayuda | Meevent",
+    alternates: { canonical: "/ayuda" },
     description:
         "Encuentra ayuda para consultar tus entradas, recuperar el acceso o publicar un evento en Meevent.",
 };

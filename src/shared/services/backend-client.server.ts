@@ -66,7 +66,7 @@ async function backendFetch(
     const response = await fetch(buildUrl(endpoint), {
         ...options,
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
-        cache: "no-store",
+        cache: options.cache ?? "no-store",
         headers,
         signal: options.signal ?? AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
     });

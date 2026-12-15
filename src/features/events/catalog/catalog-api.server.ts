@@ -72,6 +72,9 @@ async function legacyBudgetPage(params: URLSearchParams, page: number, min: numb
 }
 
 export const catalogApi = {
+    async sitemapPage(page: number) {
+        return catalogPage(new URLSearchParams({ page: String(page), size: "50", sort: "SOONEST" }));
+    },
     async list(query: CatalogQuery) {
         const params = catalogParams(query);
         params.delete("minPrice");

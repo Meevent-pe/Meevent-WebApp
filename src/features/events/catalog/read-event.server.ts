@@ -15,8 +15,9 @@ export const readEvent = cache(async (slug: string, token?: string) =>
 
 export async function readEventForVisitor(slug: string) {
     const session = await getSession();
+    if (!session) return { event: await readEvent(slug), session: null };
     try {
-        return { event: await readEvent(slug, session?.accessToken), session };
+        return { event: await readEvent(slug, session.accessToken), session };
     } catch (error) {
         if (session && error instanceof BackendApiError && error.status === 401) {
             return { event: await readEvent(slug), session: null };

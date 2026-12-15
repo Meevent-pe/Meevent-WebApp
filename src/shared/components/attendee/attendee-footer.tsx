@@ -1,13 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUp, Facebook, Instagram, Mail, Music2 } from "lucide-react";
+import { ArrowRight, ArrowUp, Instagram, Mail } from "lucide-react";
 import { legalLinks } from "@/features/legal/links";
+import { CookieSettingsButton } from "@/features/analytics/cookie-consent";
 import { MeeventLogo, MeeventMonogram } from "@/shared/components/ui/MeeventLogo";
 
 const socials = [
     { name: "Instagram", href: "https://www.instagram.com/meevent.com.pe/", Icon: Instagram },
-    { name: "Facebook", href: "https://www.facebook.com/", Icon: Facebook },
-    { name: "TikTok", href: "https://www.tiktok.com/", Icon: Music2 },
 ];
 
 const footerLink =
@@ -37,7 +36,7 @@ export function AttendeeFooter() {
                         <MeeventLogo className="w-23 sm:w-27" showUnderline={false} />
                     </Link>
                     <a
-                        href="#top"
+                        href="#contenido-principal"
                         className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-white/20 px-3 text-xs font-medium text-[#f4d4e0] transition-colors hover:border-rose-300 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-300 sm:min-h-10 sm:text-sm"
                     >
                         <ArrowUp className="size-4" aria-hidden="true" />
@@ -49,9 +48,6 @@ export function AttendeeFooter() {
                         <p className="mb-1 text-base font-semibold sm:mb-4">Meevent</p>
                         <Link href="/" className={footerLink}>
                             Descubrir eventos
-                        </Link>
-                        <Link href="/sobre" className={footerLink}>
-                            Sobre Meevent
                         </Link>
                         <Link href="/cuenta/entradas" className={footerLink}>
                             Mis entradas
@@ -67,6 +63,7 @@ export function AttendeeFooter() {
                                 {label}
                             </Link>
                         ))}
+                        <CookieSettingsButton className={footerLink} />
                     </nav>
                     <div className="col-span-2 border-t border-white/15 pt-3.5 sm:col-span-1 sm:border-0 sm:pt-0">
                         <p className="text-base font-semibold">Redes y contacto</p>
