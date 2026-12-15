@@ -46,15 +46,44 @@ const sensitiveHeaders = [
 ];
 
 const documentPolicy = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
+const production = process.env.NODE_ENV === "production";
+const enforceContentPolicy = production && process.env.MEEVENT_CSP_ENFORCE === "true";
+const contentPolicyReport = [
+    "default-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com https://*.googleapis.com https://challenges.cloudflare.com https://static.micuentaweb.pe https://www.googletagmanager.com https://*.clarity.ms",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com https://static.micuentaweb.pe",
+    "img-src 'self' data: blob: https://res.cloudinary.com https://*.googleapis.com https://*.gstatic.com https://*.googleusercontent.com https://*.clarity.ms https://static.micuentaweb.pe",
+    "font-src 'self' data: https://fonts.gstatic.com https://static.micuentaweb.pe",
+    "frame-src 'self' https://accounts.google.com https://www.google.com https://challenges.cloudflare.com https://*.micuentaweb.pe",
+    "connect-src 'self' https://accounts.google.com https://*.googleapis.com https://api.cloudinary.com https://challenges.cloudflare.com https://*.micuentaweb.pe https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms",
+    "worker-src 'self' blob:",
+    "form-action 'self'",
+].join("; ");
+
+function contentHeaders(ancestors = "'none'", restrictForm = false) {
+    const base = documentPolicy.replace("frame-ancestors 'none'", `frame-ancestors ${ancestors}`);
+    const full = `${contentPolicyReport}; frame-ancestors ${ancestors}`;
+    return [
+        { key: "Content-Security-Policy", value: enforceContentPolicy
+            ? full + "; upgrade-insecure-requests"
+            : base + (restrictForm ? "; form-action 'self'" : "") },
+        ...(production && !enforceContentPolicy
+            ? [{ key: "Content-Security-Policy-Report-Only", value: full }]
+            : []),
+    ];
+}
 
 const nextConfig: NextConfig = {
     poweredByHeader: false,
     async redirects() {
-        return legacyPages.map(([source, destination]) => ({
+        return [{ source: "/sobre", destination: "/", permanent: true }, ...legacyPages.map(([source, destination]) => ({
             source,
             destination,
-            permanent: false,
-        }));
+            permanent: source === "/events/:slug([a-z0-9-]+)" ||
+                source === "/events/:slug([a-z0-9-]+)/register",
+        }))];
     },
     async headers() {
         return [
@@ -69,9 +98,15 @@ const nextConfig: NextConfig = {
                         key: "Permissions-Policy",
                         value: "camera=(self), microphone=(), geolocation=()",
                     },
-                    { key: "Content-Security-Policy", value: documentPolicy },
-                    ...(process.env.NODE_ENV === "production"
-                        ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
+                    ...contentHeaders(),
+                    ...(process.env.VERCEL_ENV === "preview"
+                        ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+                        : []),
+                    ...(production
+                        ? [
+                            { key: "Strict-Transport-Security", value: "max-age=63072000" +
+                                (process.env.MEEVENT_HSTS_INCLUDE_SUBDOMAINS === "true" ? "; includeSubDomains" : "") },
+                        ]
                         : []),
                 ],
             },
@@ -89,10 +124,7 @@ const nextConfig: NextConfig = {
                 headers: [
                     ...sensitiveHeaders,
                     { key: "X-Frame-Options", value: "SAMEORIGIN" },
-                    {
-                        key: "Content-Security-Policy",
-                        value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
-                    },
+                    ...contentHeaders("'self'"),
                 ],
             },
             ...[
@@ -107,10 +139,7 @@ const nextConfig: NextConfig = {
                 headers: [
                     ...sensitiveHeaders,
                     { key: "Referrer-Policy", value: "no-referrer" },
-                    {
-                        key: "Content-Security-Policy",
-                        value: documentPolicy + "; form-action 'self'",
-                    },
+                    ...contentHeaders("'none'", true),
                 ],
             })),
         ];
