@@ -49,7 +49,7 @@ export function CatalogCardCarousel({
     );
 
     return (
-        <CatalogCarousel key={pageSize} label={label} mode="pages" interval={interval}>
+        <CatalogCarousel label={label} mode="pages" interval={interval}>
             {pages.map((page, index) => (
                 <li
                     key={index}
@@ -154,7 +154,7 @@ export function CatalogCarousel({
     }, [advance, banner, hasOverflow, interval, paused]);
 
     const controlClass = cn(
-        "size-8 shrink-0 p-0",
+        "size-11 shrink-0 p-0",
         banner
             ? "text-white hover:bg-white/20 hover:text-white"
             : paged
@@ -217,7 +217,7 @@ export function CatalogCarousel({
                         />
                     </Button>
                     {paged && (
-                        <div className="flex items-center">
+                        <div className="flex flex-wrap items-center justify-center">
                             {Array.from({ length: count }, (_, index) => (
                                 <button
                                     key={index}
@@ -233,7 +233,7 @@ export function CatalogCarousel({
                                     aria-controls={listId}
                                     aria-current={index === edges.index ? "page" : undefined}
                                     onClick={() => goToPage(index)}
-                                    className="group grid size-6 place-items-center rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+                                    className="group grid size-11 place-items-center rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
                                 >
                                     <span
                                         aria-hidden="true"

@@ -9,7 +9,7 @@ interface LoginViewProps {
 export function LoginView({ initialMessage, redirectTo }: LoginViewProps) {
     return (
         <AuthPageShell
-            heroSrc="/auth/login-hero.png"
+            heroSrc="/auth/login-hero.webp"
             heroAlt="Asistente disfrutando de un concierto"
             showEventStories
         >

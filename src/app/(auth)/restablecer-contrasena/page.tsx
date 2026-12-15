@@ -19,7 +19,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
 
     return (
         <AuthPageShell
-            heroSrc="/auth/register-hero.png"
+            heroSrc="/auth/register-hero.webp"
             heroAlt="Artista durante un evento"
             backHref="/iniciar-sesion"
         >

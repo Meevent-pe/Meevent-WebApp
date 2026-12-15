@@ -32,7 +32,7 @@ export function RegisterView({
         <AuthPageShell
             showEventStories={!registeredEmail}
             storyAudience={accountType}
-            heroSrc={registeredEmail ? "/auth/verification-hero.png" : "/auth/register-hero.png"}
+            heroSrc={registeredEmail ? "/auth/verification-hero.webp" : "/auth/register-hero.webp"}
             heroAlt={
                 registeredEmail
                     ? "Asistentes disfrutando de un evento"

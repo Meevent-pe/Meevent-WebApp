@@ -35,7 +35,7 @@ export function AttendeeLoginDialog({
                         className="relative isolate hidden overflow-hidden bg-[#531a34] md:flex md:items-end"
                     >
                         <Image
-                            src="/auth/login-hero.png"
+                            src="/auth/login-hero.webp"
                             alt=""
                             fill
                             sizes="410px"

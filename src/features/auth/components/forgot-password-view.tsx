@@ -12,7 +12,7 @@ export function ForgotPasswordView() {
     return (
         <AuthPageShell
             heroSrc={
-                linkSent ? "/auth/forgot-password-sent-hero.png" : "/auth/forgot-password-hero.png"
+                linkSent ? "/auth/forgot-password-sent-hero.webp" : "/auth/forgot-password-hero.webp"
             }
             heroAlt={
                 linkSent

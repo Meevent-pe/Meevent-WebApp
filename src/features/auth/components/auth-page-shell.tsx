@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -56,6 +56,14 @@ export function AuthPageShell({
         );
     }
 
+    const { props: { srcSet, sizes, ...image } } = getImageProps({
+        src: heroSrc,
+        alt: heroAlt,
+        fill: true,
+        sizes: "(min-width: 1400px) 60vw, calc(100vw - 560px)",
+        className: "object-cover",
+    });
+
     return (
         <main
             id="contenido-principal"
@@ -63,14 +71,10 @@ export function AuthPageShell({
             className="relative min-h-[100svh] overflow-hidden bg-[#fcfcfc] text-black lg:flex"
         >
             <div className="relative hidden min-h-[100svh] flex-1 overflow-hidden lg:block">
-                <Image
-                    src={heroSrc}
-                    alt={heroAlt}
-                    fill
-                    priority
-                    sizes="(min-width: 1400px) 60vw, (min-width: 1024px) calc(100vw - 560px), 0px"
-                    className="object-cover"
-                />
+                <picture>
+                    <source media="(min-width: 1024px)" srcSet={srcSet} sizes={sizes} />
+                    <img {...image} src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt={heroAlt} />
+                </picture>
                 <div className="absolute inset-0 bg-linear-to-r from-transparent from-[62%] to-black/20" />
             </div>
 

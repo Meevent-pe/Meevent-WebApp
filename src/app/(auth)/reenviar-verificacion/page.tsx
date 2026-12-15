@@ -4,7 +4,7 @@ import { ResendVerificationForm } from "@/features/auth/components/resend-verifi
 export default function ResendVerificationPage() {
     return (
         <AuthPageShell
-            heroSrc="/auth/verification-hero.png"
+            heroSrc="/auth/verification-hero.webp"
             heroAlt="Asistentes disfrutando de un evento"
             backHref="/iniciar-sesion"
         >

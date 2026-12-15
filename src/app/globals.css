@@ -35,7 +35,7 @@ html {
             color-mix(in srgb, var(--color-meevent-primary), transparent 20%),
             color-mix(in srgb, var(--color-meevent-primary), transparent 20%)
         ),
-        url("/ui/bg_form_footer.png");
+        url("/ui/bg_form_footer.webp");
 }
 
 @theme inline {
