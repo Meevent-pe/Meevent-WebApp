@@ -5,6 +5,7 @@ import { z } from "zod";
 import { backendRequest, BackendApiError } from "@/shared/services/backend-client.server";
 import {
     registrationSchema,
+    guestRegistrationSchema,
     registrationResponseSchema,
     paymentFormSchema,
     orderNumberSchema,
@@ -31,12 +32,12 @@ function failure(error: unknown) {
 export async function registerForEvent(slug: string, input: unknown) {
     try {
         if (!/^[a-z0-9-]{1,120}$/.test(slug)) throw new Error("Invalid slug");
-        const data = registrationSchema.parse(input);
         const session = await getSession();
+        const data = (session ? registrationSchema : guestRegistrationSchema).parse(input);
         const order = registrationResponseSchema.parse(
             await backendRequest(`/public/events/${encodeURIComponent(slug)}/register`, {
                 method: "POST",
-                body: data,
+                body: { ...data, buyerEmail: session ? undefined : data.buyerEmail },
                 headers: session ? { Authorization: `Bearer ${session.accessToken}` } : undefined,
                 signal: AbortSignal.timeout(25000),
             })

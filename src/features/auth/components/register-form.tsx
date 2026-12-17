@@ -41,6 +41,7 @@ export function RegisterForm({
         register,
         handleSubmit,
         setError,
+        resetField,
         control,
         formState: { errors, isSubmitting },
     } = useForm<RegisterFormValues>({
@@ -80,7 +81,8 @@ export function RegisterForm({
             return;
         }
 
-        toast.success(actionResult.message);
+        resetField("password");
+        resetField("confirmPassword");
         onRegistered(values.email);
     });
 

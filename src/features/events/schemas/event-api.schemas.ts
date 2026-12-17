@@ -7,6 +7,11 @@ export const eventResponseDtoSchema = z.object({
     title: z.string(),
     description: z.string().nullable(),
     bannerUrl: z.string().nullable().transform(trustedCloudinaryImage),
+    squareImageUrl: z
+        .string()
+        .nullish()
+        .transform((url) => trustedCloudinaryImage(url ?? null)),
+    adultsOnly: z.boolean().default(false),
     status: z.enum(["DRAFT", "PUBLISHED", "CANCELLED", "CLOSED"]),
     startsAt: z.string().nullable(),
     endsAt: z.string().nullable(),

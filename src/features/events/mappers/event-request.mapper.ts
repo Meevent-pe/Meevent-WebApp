@@ -27,8 +27,10 @@ export function toEventCreateRequestDto(values: EventFormValues): EventCreateReq
     const address = values.address.trim();
     return {
         title: values.title.trim(),
+        ...(values.adultsOnly ? { adultsOnly: true } : {}),
         ...(description ? { description } : {}),
         ...(values.bannerUrl ? { bannerUrl: values.bannerUrl } : {}),
+        ...(values.squareImageUrl ? { squareImageUrl: values.squareImageUrl } : {}),
         ...(values.startsAt ? { startsAt: toPeruOffsetDateTime(values.startsAt) } : {}),
         ...(values.endsAt ? { endsAt: toPeruOffsetDateTime(values.endsAt) } : {}),
         ...(values.startsAt || values.endsAt || values.salesOpenAt || values.salesCloseAt
@@ -61,9 +63,14 @@ export function toEventUpdateRequestDto(
     const longitude = normalizeCoordinate(values.longitude);
 
     if (title !== current.title) payload.title = title;
+    if (values.adultsOnly !== undefined && values.adultsOnly !== (current.adultsOnly ?? false))
+        payload.adultsOnly = values.adultsOnly;
     if (description !== (current.description ?? "")) payload.description = description;
     if (values.bannerUrl && values.bannerUrl !== current.bannerUrl)
         payload.bannerUrl = values.bannerUrl;
+    if (values.squareImageUrl && values.squareImageUrl !== current.squareImageUrl)
+        payload.squareImageUrl = values.squareImageUrl;
+    if (values.squareImageUrl === "" && current.squareImageUrl) payload.removeSquareImage = true;
     if (values.startsAt && !representsSameInstant(values.startsAt, current.startsAt)) {
         payload.startsAt = toPeruOffsetDateTime(values.startsAt);
     }

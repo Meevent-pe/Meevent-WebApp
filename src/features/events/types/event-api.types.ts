@@ -9,8 +9,10 @@ export type ReviewStatus =
 
 export interface EventCreateRequestDto {
     title: string;
+    adultsOnly?: boolean;
     description?: string | null;
     bannerUrl?: string;
+    squareImageUrl?: string;
     startsAt?: string;
     endsAt?: string;
     timezone?: "America/Lima";
@@ -24,9 +26,12 @@ export interface EventCreateRequestDto {
 }
 
 export interface EventUpdateRequestDto {
+    removeSquareImage?: boolean;
     title?: string;
+    adultsOnly?: boolean;
     description?: string;
     bannerUrl?: string;
+    squareImageUrl?: string;
     startsAt?: string;
     endsAt?: string;
     timezone?: "America/Lima";
@@ -41,10 +46,12 @@ export interface EventUpdateRequestDto {
 
 export interface EventResponseDto {
     id: number;
+    adultsOnly?: boolean;
     slug: string;
     title: string;
     description: string | null;
     bannerUrl: string | null;
+    squareImageUrl?: string | null;
     status: EventStatus;
     startsAt: string | null;
     endsAt: string | null;

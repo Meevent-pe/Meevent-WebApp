@@ -6,12 +6,11 @@ import { useRef, useState, type RefObject } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import "react-easy-crop/react-easy-crop.css";
 
-import { EVENT_BANNER_MIN_WIDTH } from "@/features/events/constants/event-banner.constants";
 import {
-    bannerCropAspect,
-    bannerOutputWidth,
-    exportBannerCrop,
-} from "@/features/events/lib/event-banner-crop";
+    EVENT_IMAGE_FORMATS,
+    type EventImageFormat,
+} from "@/features/events/constants/event-banner.constants";
+import { bannerOutputWidth, exportBannerCrop } from "@/features/events/lib/event-banner-crop";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 
@@ -24,6 +23,7 @@ interface EventBannerEditorProps {
     file: File;
     url: string;
     initial?: BannerAdjustment;
+    format: EventImageFormat;
     returnFocus: RefObject<HTMLButtonElement | null>;
     onClose(): void;
     onApply(file: File, adjustment: BannerAdjustment): void;
@@ -34,6 +34,7 @@ export function EventBannerEditor({
     file,
     url,
     initial,
+    format,
     returnFocus,
     onClose,
     onApply,
@@ -45,10 +46,11 @@ export function EventBannerEditor({
     const [selection, setSelection] = useState<{ percentages: Area; pixels: Area }>();
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string>();
-    const outputWidth = selection ? bannerOutputWidth(selection.pixels) : 0;
+    const { aspect, minWidth } = EVENT_IMAGE_FORMATS[format];
+    const outputWidth = selection ? bannerOutputWidth(selection.pixels, format) : 0;
 
     const cropWarning =
-        selection && outputWidth < EVENT_BANNER_MIN_WIDTH
+        selection && outputWidth < minWidth
             ? "Reduce el zoom o gira la imagen para ampliar el recorte."
             : undefined;
 
@@ -68,11 +70,17 @@ export function EventBannerEditor({
 
     async function apply() {
         const image = imageRef.current?.current;
-        if (!selection || !image || pending || outputWidth < EVENT_BANNER_MIN_WIDTH) return;
+        if (!selection || !image || pending || outputWidth < minWidth) return;
         setPending(true);
         setError(undefined);
         try {
-            const cropped = await exportBannerCrop(image, selection.pixels, rotation, file.name);
+            const cropped = await exportBannerCrop(
+                image,
+                selection.pixels,
+                rotation,
+                file.name,
+                format
+            );
             onApply(cropped, { rotation, area: selection.percentages });
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : "No se pudo aplicar el recorte.");
@@ -116,7 +124,7 @@ export function EventBannerEditor({
                                 crop={crop}
                                 zoom={zoom}
                                 rotation={rotation}
-                                aspect={bannerCropAspect}
+                                aspect={aspect}
                                 initialCroppedAreaPercentages={initial?.area}
                                 maxZoom={3}
                                 zoomWithScroll={false}
@@ -131,7 +139,7 @@ export function EventBannerEditor({
                                 }}
                                 cropperProps={{
                                     role: "group",
-                                    "aria-label": "Área de recorte del banner",
+                                    "aria-label": "Área de recorte de la imagen",
                                 }}
                                 mediaProps={{ alt: "" }}
                                 classes={{
@@ -210,7 +218,7 @@ export function EventBannerEditor({
                             </Dialog.Close>
                             <Button
                                 className="bg-meevent-ink hover:bg-meevent-ink/90"
-                                disabled={pending || outputWidth < EVENT_BANNER_MIN_WIDTH}
+                                disabled={pending || outputWidth < minWidth}
                                 onClick={() => void apply()}
                             >
                                 {pending && <Spinner aria-hidden="true" />}

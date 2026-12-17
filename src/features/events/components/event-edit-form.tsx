@@ -35,6 +35,8 @@ function toEventFormValues(event: EventResponseDto): EventFormValues {
         title: event.title,
         description: event.description ?? "",
         bannerUrl: event.bannerUrl ?? "",
+        squareImageUrl: event.squareImageUrl ?? "",
+        adultsOnly: event.adultsOnly ?? false,
         startsAt: toPeruDateTimeInput(event.startsAt),
         endsAt: toPeruDateTimeInput(event.endsAt),
         venueName: event.venueName ?? "",
@@ -60,6 +62,7 @@ export function EventEditForm({
     const router = useRouter();
     const [result, setResult] = useState<ActionResult | null>(null);
     const [bannerFile, setBannerFile] = useState<File | null>(null);
+    const [squareImageFile, setSquareImageFile] = useState<File | null>(null);
     const [uploadingBanner, setUploadingBanner] = useState(false);
     const [reason, setReason] = useState("");
     const inFlight = useRef(false);
@@ -91,10 +94,11 @@ export function EventEditForm({
     }
 
     async function saveEvent(values: EventFormValues) {
-        if (inFlight.current || (!isDirty && !bannerFile)) return;
+        if (inFlight.current || (!isDirty && !bannerFile && !squareImageFile)) return;
         inFlight.current = true;
         setResult(null);
         let bannerUrl = values.bannerUrl;
+        let squareImageUrl = values.squareImageUrl;
 
         try {
             if (bannerFile && bannerUrl === (event.bannerUrl ?? "")) {
@@ -117,12 +121,32 @@ export function EventEditForm({
                 }
             }
 
+            if (squareImageFile && !squareImageUrl) {
+                setUploadingBanner(true);
+                try {
+                    squareImageUrl = (await uploadEventBanner(squareImageFile, "square")).secureUrl;
+                    setValue("squareImageUrl", squareImageUrl, { shouldDirty: true });
+                } catch (error) {
+                    const message =
+                        error instanceof Error
+                            ? error.message
+                            : "No se pudo subir la imagen cuadrada.";
+                    setError("squareImageUrl", { type: "server", message });
+                    setResult({ success: false, message });
+                    if (formId) toast.error(message);
+                    return;
+                } finally {
+                    setUploadingBanner(false);
+                }
+            }
+
             const actionResult = proposal
                 ? await proposeEventChangeAction(event.id, event.contentVersion, reason, {
                       ...values,
                       bannerUrl,
+                      squareImageUrl,
                   })
-                : await updateEventAction(event.id, { ...values, bannerUrl });
+                : await updateEventAction(event.id, { ...values, bannerUrl, squareImageUrl });
             if (!actionResult.success) {
                 setResult(actionResult);
                 applyActionFieldErrors(actionResult.fieldErrors, setError);
@@ -131,7 +155,8 @@ export function EventEditForm({
             }
 
             setBannerFile(null);
-            reset({ ...values, bannerUrl });
+            setSquareImageFile(null);
+            reset({ ...values, bannerUrl, squareImageUrl });
             if (formId && configuration?.visibility) await configuration.saveVisibility(true);
             else toast.success(actionResult.message);
             router.refresh();
@@ -140,7 +165,7 @@ export function EventEditForm({
         }
     }
     const pending = isSubmitting || uploadingBanner;
-    const dirty = isDirty || Boolean(bannerFile);
+    const dirty = isDirty || Boolean(bannerFile || squareImageFile);
     useEffect(() => {
         if (formId) reportSaveState?.({ dirty, pending });
     }, [dirty, formId, pending, reportSaveState]);
@@ -172,8 +197,25 @@ export function EventEditForm({
             <EventFormFields
                 form={form}
                 bannerFile={bannerFile}
+                squareImageFile={squareImageFile}
+                onSquareImageChange={(file) => {
+                    setSquareImageFile(file);
+                    setValue("squareImageUrl", file ? "" : (event.squareImageUrl ?? ""), {
+                        shouldDirty: true,
+                    });
+                    clearErrors("squareImageUrl");
+                }}
+                onSquareImageError={(message) => {
+                    if (message) setError("squareImageUrl", { type: "validate", message });
+                    else clearErrors("squareImageUrl");
+                }}
+                onRemoveSquareImage={() => {
+                    setValue("squareImageUrl", "", { shouldDirty: true });
+                    clearErrors("squareImageUrl");
+                }}
                 currentBannerUrl={event.bannerUrl}
                 disabled={pending || Boolean(formId && configuration?.savingVisibility)}
+                ageRestrictionLocked={Boolean(event.firstPublishedAt)}
                 onBannerChange={handleBannerChange}
                 onBannerError={handleBannerError}
             />
@@ -200,7 +242,7 @@ export function EventEditForm({
 
             {!formId && (
                 <div className="flex flex-col gap-2 border-t border-neutral-200 pt-4 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
-                    {!proposal && !pending && !isDirty && !bannerFile && !result && (
+                    {!proposal && !pending && !dirty && !result && (
                         <p className="text-xs text-neutral-600">No hay cambios por guardar.</p>
                     )}
                     <SubmitButton

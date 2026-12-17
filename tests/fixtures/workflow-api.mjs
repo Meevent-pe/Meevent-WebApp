@@ -848,6 +848,7 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                 .map((event) => ({
                     slug: event.slug,
                     title: event.title,
+                    adultsOnly: event.id === 2,
                     bannerUrl: event.bannerUrl,
                     startsAt: event.startsAt,
                     endsAt: event.endsAt,

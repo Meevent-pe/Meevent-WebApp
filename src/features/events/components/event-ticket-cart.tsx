@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronUp, ShoppingBag, Ticket } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, ChevronUp, Minus, Plus, ShoppingBag, Ticket } from "lucide-react";
+import { useRef, useState } from "react";
 import type { z } from "zod";
 import { displayDate, soles } from "@/features/admissions/lib/view";
 import { AttendeeLoginDialog } from "@/features/auth/components/attendee-login-dialog";
-import { TicketQuantity } from "@/features/checkout/registration-form";
 import { orderTicketLimit } from "@/features/checkout/ticket-selection";
 import type { publicEventSchema } from "@/features/events/schemas/public-event.schemas";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
@@ -21,11 +20,76 @@ const states: Record<string, string> = {
 const purchaseButton =
     "bg-meevent-ink hover:bg-meevent-ink/90 text-white h-12 shrink-0 px-3 sm:h-13 sm:px-6";
 
+function EventTicketQuantity({
+    name,
+    limit,
+    value,
+    disabled,
+    onChange,
+}: {
+    name: string;
+    limit: number;
+    value: number;
+    disabled: boolean;
+    onChange(value: number): void;
+}) {
+    const addButton = useRef<HTMLButtonElement>(null);
+    const selected = value > 0;
+    const atLimit = value >= limit;
+
+    return (
+        <div className={cn("flex shrink-0 items-center rounded-full", selected && "bg-rose-50")}>
+            <div
+                inert={!selected}
+                aria-hidden={!selected}
+                className={cn(
+                    "flex shrink-0 items-center overflow-hidden motion-safe:transition-[width,opacity] motion-safe:duration-200",
+                    selected ? "w-[4.5rem] opacity-100" : "w-0 opacity-0"
+                )}
+            >
+                <Button
+                    variant="ghost"
+                    className="text-meevent-ink size-10 shrink-0 rounded-full p-0 hover:bg-rose-100 focus-visible:ring-inset"
+                    aria-label={`Quitar una entrada ${name}`}
+                    disabled={disabled || !selected}
+                    onClick={() => {
+                        if (value === 1) addButton.current?.focus();
+                        onChange(value - 1);
+                    }}
+                >
+                    <Minus className="size-4" aria-hidden="true" />
+                </Button>
+                <output
+                    className="w-8 shrink-0 text-center text-sm font-semibold tabular-nums"
+                    aria-label={`Cantidad ${name}`}
+                >
+                    {value}
+                </output>
+            </div>
+            <Button
+                ref={addButton}
+                variant="ghost"
+                className={cn(
+                    "text-meevent-ink size-10 shrink-0 rounded-full p-0 hover:bg-rose-100 aria-disabled:opacity-50",
+                    !selected && "bg-rose-50"
+                )}
+                disabled={disabled}
+                aria-disabled={atLimit || undefined}
+                aria-label={`Añadir una entrada ${name}`}
+                onClick={() => {
+                    if (!atLimit) onChange(value + 1);
+                }}
+            >
+                <Plus className="size-4" aria-hidden="true" />
+            </Button>
+        </div>
+    );
+}
+
 export function EventTicketCart({
     tickets,
     enabled,
     paidEnabled,
-    price,
     unavailable,
     registrationHref,
     authenticated,
@@ -34,7 +98,6 @@ export function EventTicketCart({
     tickets: TicketType[];
     enabled: boolean;
     paidEnabled: boolean;
-    price: string | null;
     unavailable: string;
     registrationHref: string;
     authenticated: boolean;
@@ -67,11 +130,11 @@ export function EventTicketCart({
         <>
             <aside
                 aria-labelledby="entradas"
-                className="min-w-0 rounded-xl border border-[#e9dce2] bg-white shadow-[0_10px_30px_#43223109] lg:sticky lg:top-20"
+                className="min-w-0 border-y border-[#e9dce2] lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-11rem)] lg:flex-col"
             >
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#f1e5ea] bg-[#fdf5f7] p-4 sm:p-5">
+                <div className="flex shrink-0 items-center gap-3 border-b border-[#e9dce2] py-3">
                     <div className="flex items-center gap-2.5">
-                        <span className="text-meevent-ink grid size-9 place-items-center rounded-lg bg-rose-100/70">
+                        <span className="text-meevent-ink grid size-8 place-items-center rounded-full bg-rose-100/70">
                             <Ticket className="size-4" aria-hidden="true" />
                         </span>
                         <h2
@@ -81,15 +144,14 @@ export function EventTicketCart({
                             Entradas
                         </h2>
                     </div>
-                    {price && <p className="text-meevent-ink font-bold tabular-nums">{price}</p>}
                 </div>
-                <div className="space-y-3 p-4 sm:p-5">
+                <div className="min-h-0 space-y-2 lg:overflow-y-auto lg:overscroll-contain">
                     {!enabled && (
                         <p className="rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-700">
                             {unavailable}
                         </p>
                     )}
-                    <ul className="divide-y divide-neutral-100">
+                    <ul className="divide-y divide-[#eee4e8]">
                         {tickets.map((ticket) => {
                             const paused =
                                 !paidEnabled &&
@@ -104,51 +166,54 @@ export function EventTicketCart({
                                 orderTicketLimit - count + quantity
                             );
                             return (
-                                <li key={ticket.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                                    <p className="text-sm font-semibold wrap-anywhere text-[#291820]">
-                                        {ticket.name}
-                                    </p>
-                                    {ticket.description && (
-                                        <p className="text-sm leading-5 wrap-anywhere text-neutral-600">
-                                            {ticket.description}
+                                <li
+                                    key={ticket.id}
+                                    className="flex min-w-0 items-center justify-between gap-2 py-2.5 pr-1 sm:gap-3"
+                                >
+                                    <div className="min-w-0 space-y-0.5">
+                                        <p className="text-sm font-semibold wrap-anywhere text-[#291820]">
+                                            {ticket.name}
                                         </p>
-                                    )}
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <span className="text-sm font-semibold tabular-nums">
+                                        <p className="text-sm font-medium text-neutral-700 tabular-nums">
                                             {ticket.priceCents
                                                 ? soles(ticket.priceCents)
                                                 : "Gratis"}
-                                        </span>
-                                        {selectable && (
-                                            <TicketQuantity
-                                                name={ticket.name}
-                                                limit={limit}
-                                                value={quantity}
-                                                unavailable={preview}
-                                                onChange={(next) => {
-                                                    setQuantities((previous) => ({
-                                                        ...previous,
-                                                        [ticket.id]: next,
-                                                    }));
-                                                    if (count - quantity + next === 0) {
-                                                        setSummaryOpen(false);
-                                                    }
-                                                }}
-                                            />
-                                        )}
-                                        {status && (
-                                            <span className="rounded bg-neutral-100 px-2 py-1 text-xs text-neutral-700">
-                                                {status}
-                                            </span>
-                                        )}
-                                    </div>
-                                    {!selectable &&
-                                        ticket.salesStatus === "NOT_STARTED" &&
-                                        ticket.effectiveSalesStartAt && (
-                                            <p className="text-xs text-neutral-600">
-                                                {displayDate(ticket.effectiveSalesStartAt)}
+                                        </p>
+                                        {ticket.description && (
+                                            <p className="text-xs leading-5 wrap-anywhere text-neutral-600">
+                                                {ticket.description}
                                             </p>
                                         )}
+                                        {status && (
+                                            <p className="text-xs font-medium text-neutral-600">
+                                                {status}
+                                            </p>
+                                        )}
+                                        {!selectable &&
+                                            ticket.salesStatus === "NOT_STARTED" &&
+                                            ticket.effectiveSalesStartAt && (
+                                                <p className="text-xs text-neutral-600">
+                                                    {displayDate(ticket.effectiveSalesStartAt)}
+                                                </p>
+                                            )}
+                                    </div>
+                                    {selectable && (
+                                        <EventTicketQuantity
+                                            name={ticket.name}
+                                            limit={limit}
+                                            value={quantity}
+                                            disabled={preview}
+                                            onChange={(next) => {
+                                                setQuantities((previous) => ({
+                                                    ...previous,
+                                                    [ticket.id]: next,
+                                                }));
+                                                if (count - quantity + next === 0) {
+                                                    setSummaryOpen(false);
+                                                }
+                                            }}
+                                        />
+                                    )}
                                 </li>
                             );
                         })}

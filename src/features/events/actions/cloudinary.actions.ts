@@ -6,7 +6,8 @@ import { getSession } from "@/features/auth/session.server";
 import {
     EVENT_BANNER_ALLOWED_FORMATS,
     EVENT_BANNER_CLOUDINARY_FOLDER,
-    EVENT_BANNER_CLOUDINARY_VALIDATION,
+    eventImageCloudinaryValidation,
+    type EventImageFormat,
 } from "@/features/events/constants/event-banner.constants";
 import type { CloudinarySignatureResult } from "@/features/events/types/cloudinary.types";
 import { getCloudinaryEnv } from "@/shared/config/env.server";
@@ -21,7 +22,12 @@ function signCloudinaryParams(params: Record<string, string>, secret: string) {
     return createHash("sha256").update(`${serialized}${secret}`).digest("hex");
 }
 
-export async function getEventBannerUploadSignatureAction(): Promise<CloudinarySignatureResult> {
+export async function getEventBannerUploadSignatureAction(
+    format: EventImageFormat = "banner"
+): Promise<CloudinarySignatureResult> {
+    if (format !== "banner" && format !== "square") {
+        return { success: false, message: "Elige un formato de portada válido." };
+    }
     const session = await getSession();
     if (!session) {
         return { success: false, message: "Tu sesión no permite subir banners de eventos." };
@@ -40,16 +46,22 @@ export async function getEventBannerUploadSignatureAction(): Promise<CloudinaryS
         });
     } catch (error) {
         if (error instanceof BackendApiError && error.status === 429) {
-            return { success: false, message: "Alcanzaste el límite de subidas. Inténtalo más tarde." };
+            return {
+                success: false,
+                message: "Alcanzaste el límite de subidas. Inténtalo más tarde.",
+            };
         }
         if (error instanceof BackendApiError && [401, 403].includes(error.status)) {
             return { success: false, message: "Tu sesión no permite subir portadas." };
         }
-        return { success: false, message: "La carga de portadas no está disponible. Inténtalo más tarde." };
+        return {
+            success: false,
+            message: "La carga de portadas no está disponible. Inténtalo más tarde.",
+        };
     }
     const params: Record<string, string> = {
         allowed_formats: EVENT_BANNER_ALLOWED_FORMATS.join(","),
-        eval: EVENT_BANNER_CLOUDINARY_VALIDATION,
+        eval: eventImageCloudinaryValidation(format),
         folder: EVENT_BANNER_CLOUDINARY_FOLDER,
         overwrite: "false",
         tags: "event-banner",

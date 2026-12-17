@@ -24,6 +24,7 @@ import {
     AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { Input } from "@/shared/components/ui/input";
+import { JourneyNotice } from "@/shared/components/ui/journey-notice";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { CheckoutSummary, checkoutColumns } from "./checkout-summary";
 import { registerForEvent } from "./actions";
@@ -97,12 +98,12 @@ export function TicketQuantity({
 export function RegistrationForm({
     event,
     questions,
-    invitedEmail,
+    accountEmail,
     initialQuantities = {},
 }: {
     event: z.infer<typeof publicEventSchema>;
     questions: FormField[];
-    invitedEmail?: string;
+    accountEmail?: string;
     initialQuantities?: Record<number, number>;
 }) {
     const router = useRouter();
@@ -126,6 +127,8 @@ export function RegistrationForm({
     }, [review]);
     const inFlight = useRef(false);
     const [submitted, setSubmitted] = useState(false);
+    const [ageDeclared, setAgeDeclared] = useState(false);
+    const ageDeclaration = event.ageDeclaration;
     const [pending, start] = useTransition();
     const [quantities, setQuantities] = useState(initialQuantities);
     const total = event.ticketTypes.reduce(
@@ -139,13 +142,27 @@ export function RegistrationForm({
             ? [{ id: ticket.id, name: ticket.name, quantity, unitPriceCents: ticket.priceCents }]
             : [];
     });
+    const needsAccount = !accountEmail && total > 0;
+    const selectionQuery = new URLSearchParams({
+        entradas: selectedItems.map(({ id, quantity }) => `${id}:${quantity}`).join(","),
+    });
+    const authQuery = new URLSearchParams({
+        next: `/eventos/${event.slug}/inscripcion?${selectionQuery}`,
+    });
     return (
         <form
             ref={formRef}
             className={checkoutColumns}
             onSubmit={(e) => {
                 e.preventDefault();
-                if (inFlight.current || submitted || count < 1 || count > 10 || (review && !token))
+                if (
+                    needsAccount ||
+                    inFlight.current ||
+                    submitted ||
+                    count < 1 ||
+                    count > 10 ||
+                    (review && (!token || (ageDeclaration && !ageDeclared)))
+                )
                     return;
                 const data = new FormData(e.currentTarget);
                 if (!review) {
@@ -164,7 +181,7 @@ export function RegistrationForm({
                     setTraceId(undefined);
                     setReview({
                         name: String(data.get("buyerFullName") ?? ""),
-                        email: String(data.get("buyerEmail") ?? ""),
+                        email: accountEmail ?? String(data.get("buyerEmail") ?? ""),
                         dni: String(data.get("buyerDni") ?? ""),
                         phone: String(data.get("buyerPhone") ?? ""),
                     });
@@ -187,8 +204,11 @@ export function RegistrationForm({
                     try {
                         const result = await registerForEvent(event.slug, {
                             captchaToken: token,
+                            ageDeclarationVersion: ageDeclared
+                                ? ageDeclaration?.version
+                                : undefined,
                             buyerFullName: data.get("buyerFullName"),
-                            buyerEmail: data.get("buyerEmail"),
+                            buyerEmail: accountEmail ? undefined : data.get("buyerEmail"),
                             buyerDni: data.get("buyerDni"),
                             buyerPhone: data.get("buyerPhone"),
                             items: event.ticketTypes
@@ -361,33 +381,40 @@ export function RegistrationForm({
                                     </span>
                                 )}
                             </label>
-                            <label className={buyerField}>
-                                Correo para recibir tus entradas
-                                <Input
-                                    name="buyerEmail"
-                                    className={buyerInput}
-                                    type="email"
-                                    autoComplete="email"
-                                    required
-                                    maxLength={150}
-                                    defaultValue={invitedEmail ?? ""}
-                                    readOnly={Boolean(invitedEmail)}
-                                    aria-invalid={!!fieldErrors.buyerEmail}
-                                    aria-describedby={
-                                        fieldErrors.buyerEmail ? "buyerEmail-error" : undefined
-                                    }
-                                />
-                                {invitedEmail && (
-                                    <span className="text-neutral-600">
-                                        Esta reserva se vincula al correo de tu invitación.
-                                    </span>
-                                )}
-                                {fieldErrors.buyerEmail && (
-                                    <span id="buyerEmail-error" className="text-red-700">
-                                        {fieldErrors.buyerEmail}
-                                    </span>
-                                )}
-                            </label>
+                            {accountEmail ? (
+                                <div className={buyerField}>
+                                    Correo de tu cuenta
+                                    <p className="font-normal break-all">{accountEmail}</p>
+                                    <p className="font-normal text-neutral-600">
+                                        Enviaremos las entradas a este correo.
+                                    </p>
+                                </div>
+                            ) : (
+                                !needsAccount && (
+                                    <label className={buyerField}>
+                                        Correo para recibir tus entradas
+                                        <Input
+                                            name="buyerEmail"
+                                            className={buyerInput}
+                                            type="email"
+                                            autoComplete="email"
+                                            required
+                                            maxLength={150}
+                                            aria-invalid={!!fieldErrors.buyerEmail}
+                                            aria-describedby={
+                                                fieldErrors.buyerEmail
+                                                    ? "buyerEmail-error"
+                                                    : undefined
+                                            }
+                                        />
+                                        {fieldErrors.buyerEmail && (
+                                            <span id="buyerEmail-error" className="text-red-700">
+                                                {fieldErrors.buyerEmail}
+                                            </span>
+                                        )}
+                                    </label>
+                                )
+                            )}
                             <label className={buyerField}>
                                 DNI del comprador
                                 <Input
@@ -420,10 +447,14 @@ export function RegistrationForm({
                                     autoComplete="tel"
                                     maxLength={20}
                                     aria-invalid={!!fieldErrors.buyerPhone}
-                                    aria-describedby={fieldErrors.buyerPhone ? "buyer-phone-error" : undefined}
+                                    aria-describedby={
+                                        fieldErrors.buyerPhone ? "buyer-phone-error" : undefined
+                                    }
                                 />
                                 {fieldErrors.buyerPhone && (
-                                    <span id="buyer-phone-error" className="text-red-700">{fieldErrors.buyerPhone}</span>
+                                    <span id="buyer-phone-error" className="text-red-700">
+                                        {fieldErrors.buyerPhone}
+                                    </span>
                                 )}
                             </label>
                         </div>
@@ -589,6 +620,18 @@ export function RegistrationForm({
                                 ? "Recibirás un correo para confirmar tu inscripción gratuita."
                                 : "Después de reservar continuarás al formulario seguro de Izipay."}
                         </p>
+                        {ageDeclaration && (
+                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm leading-relaxed">
+                                <input
+                                    type="checkbox"
+                                    className="accent-meevent-ink mt-1 size-4 shrink-0"
+                                    checked={ageDeclared}
+                                    onChange={(event) => setAgeDeclared(event.target.checked)}
+                                    required
+                                />
+                                <span>{ageDeclaration.text}</span>
+                            </label>
+                        )}
                         <TurnstileChallenge key={challenge} onToken={setToken} />
                     </section>
                 )}
@@ -606,13 +649,35 @@ export function RegistrationForm({
                 className="min-w-0 lg:sticky lg:top-5 lg:col-start-2 lg:row-span-2 lg:row-start-1"
             />
             <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-2">
+                {needsAccount && (
+                    <JourneyNotice
+                        tone="warning"
+                        title="Inicia sesión para comprar entradas de pago"
+                    >
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            <Link
+                                className={buttonVariants()}
+                                href={`/iniciar-sesion?${authQuery}`}
+                            >
+                                Iniciar sesión
+                            </Link>
+                            <Link
+                                className={buttonVariants({ variant: "outline" })}
+                                href={`/registro?${authQuery}`}
+                            >
+                                Crear cuenta
+                            </Link>
+                        </div>
+                    </JourneyNotice>
+                )}
                 <Button
                     className="bg-meevent-ink hover:bg-meevent-ink/90 min-h-11 w-full rounded-lg px-5 sm:w-auto"
                     type="submit"
                     disabled={
+                        needsAccount ||
                         pending ||
                         submitted ||
-                        (review !== null && !token) ||
+                        (review !== null && (!token || Boolean(ageDeclaration && !ageDeclared))) ||
                         count < 1 ||
                         count > 10
                     }

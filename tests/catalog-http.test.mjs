@@ -10,46 +10,52 @@ function get(path, role, email) {
     const token = role ? fixtureToken(role, email) : null;
     return fetch(base + path, {
         redirect: "manual",
-        headers: token ? { Cookie: `__Host-meevent_session=${token}; meevent_session=${token}` } : {},
+        headers: token
+            ? { Cookie: `__Host-meevent_session=${token}; meevent_session=${token}` }
+            : {},
     });
 }
 
-test("search engines receive public event metadata and a public-only sitemap", { skip: !base }, async () => {
-    const response = await fetch(base + "/eventos/qa-published", {
-        headers: { "User-Agent": "Googlebot" },
-    });
-    assert.equal(response.status, 200);
-    const detail = await response.text();
-    assert.match(detail, /<link rel="canonical" href="[^"]+\/eventos\/qa-published"/);
-    assert.match(detail, /property="og:title" content="Publicado QA \| Meevent"/);
-    const json = detail.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
-    assert.ok(json);
-    const event = JSON.parse(json);
-    assert.equal(event["@type"], "Event");
-    assert.equal(event.name, "Publicado QA");
-    assert.ok(event.startDate);
-    const sitemap = await get("/sitemap.xml");
-    assert.equal(sitemap.status, 200);
-    const xml = await sitemap.text();
-    assert.match(xml, /\/eventos\/qa-published<\/loc>/);
-    assert.doesNotMatch(xml, /qa-invited|qa-unlisted|qa-paused|qa-draft|\/organizador\//);
+test(
+    "search engines receive public event metadata and a public-only sitemap",
+    { skip: !base },
+    async () => {
+        const response = await fetch(base + "/eventos/qa-published", {
+            headers: { "User-Agent": "Googlebot" },
+        });
+        assert.equal(response.status, 200);
+        const detail = await response.text();
+        assert.match(detail, /<link rel="canonical" href="[^"]+\/eventos\/qa-published"/);
+        assert.match(detail, /property="og:title" content="Publicado QA \| Meevent"/);
+        const json = detail.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
+        assert.ok(json);
+        const event = JSON.parse(json);
+        assert.equal(event["@type"], "Event");
+        assert.equal(event.name, "Publicado QA");
+        assert.ok(event.startDate);
+        const sitemap = await get("/sitemap.xml");
+        assert.equal(sitemap.status, 200);
+        const xml = await sitemap.text();
+        assert.match(xml, /\/eventos\/qa-published<\/loc>/);
+        assert.doesNotMatch(xml, /qa-invited|qa-unlisted|qa-paused|qa-draft|\/organizador\//);
 
-    const unlisted = await fetch(base + "/eventos/qa-unlisted", {
-        headers: { "User-Agent": "Googlebot" },
-    });
-    assert.equal(unlisted.status, 200);
-    const share = await unlisted.text();
-    assert.ok(/property="og:title" content="Evento no listado QA \| Meevent"/.test(share));
-    assert.ok(/name="robots" content="noindex, nofollow"/.test(share));
-    assert.ok(!share.includes('<script type="application/ld+json">'));
+        const unlisted = await fetch(base + "/eventos/qa-unlisted", {
+            headers: { "User-Agent": "Googlebot" },
+        });
+        assert.equal(unlisted.status, 200);
+        const share = await unlisted.text();
+        assert.ok(/property="og:title" content="Evento no listado QA \| Meevent"/.test(share));
+        assert.ok(/name="robots" content="noindex, nofollow"/.test(share));
+        assert.ok(!share.includes('<script type="application/ld+json">'));
 
-    const retired = await get("/sobre");
-    assert.equal(retired.status, 308);
-    assert.equal(retired.headers.get("location"), "/");
-    const legacyEvent = await get("/events/qa-published");
-    assert.equal(legacyEvent.status, 308);
-    assert.equal(legacyEvent.headers.get("location"), "/eventos/qa-published");
-});
+        const retired = await get("/sobre");
+        assert.equal(retired.status, 308);
+        assert.equal(retired.headers.get("location"), "/");
+        const legacyEvent = await get("/events/qa-published");
+        assert.equal(legacyEvent.status, 308);
+        assert.equal(legacyEvent.headers.get("location"), "/eventos/qa-published");
+    }
+);
 
 test(
     "the home displays public cards, availability labels and combined filters",
@@ -61,6 +67,7 @@ test(
         const heading = html.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]*>/g, "");
         assert.equal(heading, "Eventos en Meevent");
         assert.match(html, /Publicado QA/);
+        assert.match(html, /Solo 18 años o más/);
         assert.match(html, /Concierto agotado QA/);
         assert.doesNotMatch(html, /Sesión reservada QA/);
         const soldOut = await get("/?category=musica&cityId=1&availability=SOLD_OUT");
@@ -96,7 +103,7 @@ test(
         assert.equal(register.status, 200);
         const checkout = await register.text();
         assert.match(checkout, /invited@example.test/);
-        assert.match(checkout, /readonly/i);
+        assert.match(checkout, /Correo de tu cuenta/);
         assert.match(checkout, /Valor requerido: 8/);
     }
 );

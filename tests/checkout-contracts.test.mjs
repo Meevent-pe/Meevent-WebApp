@@ -19,6 +19,7 @@ test("API field errors and support reference survive checkout error mapping", ()
 });
 import {
     registrationSchema,
+    guestRegistrationSchema,
     registrationResponseSchema,
     checkoutStatusSchema,
     signedReturnSchema,
@@ -39,6 +40,13 @@ const pending = {
     expiresAt: null,
     fulfillmentBlocked: false,
 };
+
+test("only guest registration needs a delivery email in the form payload", () => {
+    const withoutEmail = { ...request, buyerEmail: undefined };
+    assert.equal(registrationSchema.safeParse(withoutEmail).success, true);
+    assert.equal(guestRegistrationSchema.safeParse(withoutEmail).success, false);
+    assert.equal(guestRegistrationSchema.parse(request).buyerEmail, request.buyerEmail);
+});
 
 test("a refunded order with fulfillment blocked reports the completed refund", () => {
     assert.match(
@@ -111,11 +119,17 @@ test("free orders require email confirmation instead of a paid message", () => {
         /correo/
     );
 });
-test("a signed paid response awaiting final confirmation hides the payment step", () => {
+test("an order awaiting payment verification hides the payment step", () => {
     assert.equal(showsPaymentStep(checkoutStatusSchema.parse(pending)), true);
     const order = checkoutStatusSchema.parse({ ...pending, awaitingPaymentConfirmation: true });
     assert.equal(showsPaymentStep(order), false);
-    assert.match(checkoutMessage(order), /confirmación final/);
+    assert.match(checkoutMessage(order), /verificando la autorización/);
     assert.match(checkoutMessage(order), /No vuelvas a pagar/);
-    assert.match(checkoutMessage({ ...order, status: "EXPIRED" }), /confirmación final/);
+    assert.match(checkoutMessage({ ...order, status: "EXPIRED" }), /verificando la autorización/);
+});
+
+test("a confirmed paid order offers ticket delivery and closes the payment step", () => {
+    const order = checkoutStatusSchema.parse({ ...pending, status: "PAID" });
+    assert.equal(showsPaymentStep(order), false);
+    assert.match(checkoutMessage(order), /Compra confirmada.*entradas por correo/);
 });

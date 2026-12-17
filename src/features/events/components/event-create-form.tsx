@@ -35,7 +35,7 @@ const sections = [
         title: "Datos del evento",
         description: "Título, descripción y portada",
         icon: FileText,
-        fields: ["title", "description", "bannerUrl"],
+        fields: ["title", "description", "adultsOnly", "bannerUrl", "squareImageUrl"],
     },
     {
         id: "schedule",
@@ -67,6 +67,7 @@ export function EventCreateForm() {
     const inFlight = useRef(false);
     const [result, setResult] = useState<ActionResult | null>(null);
     const [bannerFile, setBannerFile] = useState<File | null>(null);
+    const [squareImageFile, setSquareImageFile] = useState<File | null>(null);
     const [uploading, setUploading] = useState(false);
     const [intention, setIntention] = useState<Intention | null>(null);
     const [section, setSection] = useState("details");
@@ -77,6 +78,8 @@ export function EventCreateForm() {
             title: "",
             description: "",
             bannerUrl: "",
+            squareImageUrl: "",
+            adultsOnly: false,
             startsAt: "",
             endsAt: "",
             ...DEFAULT_EVENT_LOCATION,
@@ -161,7 +164,32 @@ export function EventCreateForm() {
                 }
             }
 
-            const response = await createEventAction({ ...values, bannerUrl }, mode);
+            let squareImageUrl = values.squareImageUrl;
+            if (!squareImageUrl && squareImageFile) {
+                setUploading(true);
+                try {
+                    squareImageUrl = (await uploadEventBanner(squareImageFile, "square")).secureUrl;
+                    setValue("squareImageUrl", squareImageUrl);
+                } catch (error) {
+                    const message =
+                        error instanceof Error
+                            ? error.message
+                            : "No se pudo subir la imagen cuadrada.";
+                    reportFailure({
+                        success: false,
+                        message,
+                        fieldErrors: { squareImageUrl: message },
+                    });
+                    return;
+                } finally {
+                    setUploading(false);
+                }
+            }
+
+            const response = await createEventAction(
+                { ...values, bannerUrl, squareImageUrl },
+                mode
+            );
             if (!response.success || !response.redirectTo) {
                 reportFailure(response);
                 return;
@@ -211,6 +239,17 @@ export function EventCreateForm() {
                         <EventFormFields
                             form={form}
                             bannerFile={bannerFile}
+                            squareImageFile={squareImageFile}
+                            onSquareImageChange={(file) => {
+                                setSquareImageFile(file);
+                                setValue("squareImageUrl", "");
+                                clearErrors("squareImageUrl");
+                            }}
+                            onSquareImageError={(message) => {
+                                if (message)
+                                    setError("squareImageUrl", { type: "validate", message });
+                                else clearErrors("squareImageUrl");
+                            }}
                             disabled={pending}
                             requireFutureStart
                             onBannerChange={handleBannerChange}
