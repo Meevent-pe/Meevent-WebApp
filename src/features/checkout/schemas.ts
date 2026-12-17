@@ -5,7 +5,8 @@ export const orderNumberSchema = z.string().regex(/^MEV-\d{4}-\d{6,12}$/);
 export const registrationSchema = z
     .object({
         captchaToken: z.string().min(1, "Completa la verificación de seguridad.").max(4096),
-        buyerEmail: z.email().max(150),
+        buyerEmail: z.email().max(150).optional(),
+        ageDeclarationVersion: z.string().min(1).max(32).optional(),
         buyerFullName: z.string().trim().min(1).max(150),
         buyerDni: z.string().regex(/^\d{8}$/, "El DNI debe tener ocho dígitos."),
         buyerPhone: z.string().max(20).optional(),
@@ -24,6 +25,9 @@ export const registrationSchema = z
         (v) => v.items.reduce((n, i) => n + i.quantity, 0) <= 10,
         "Máximo diez entradas por compra."
     );
+export const guestRegistrationSchema = registrationSchema.safeExtend({
+    buyerEmail: z.email().max(150),
+});
 export const registrationResponseSchema = z.object({
     orderNumber: orderNumberSchema,
     checkoutAccessToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
@@ -93,12 +97,12 @@ export function checkoutMessage(order: CheckoutStatus) {
         order.awaitingPaymentConfirmation &&
         (order.status === "PENDING" || order.status === "EXPIRED")
     )
-        return "Izipay respondió al pago. Estamos esperando la confirmación final para emitir tus entradas. No vuelvas a pagar.";
+        return "Estamos verificando la autorización con Izipay. No vuelvas a pagar.";
     switch (order.status) {
         case "PAID":
             return order.totalCents === 0
                 ? "Inscripción confirmada. Las entradas se enviarán por correo."
-                : "Pago confirmado. Las entradas se enviarán por correo; la entrega puede tardar unos minutos.";
+                : "Compra confirmada. Te enviaremos tus entradas por correo. La entrega puede tardar unos minutos.";
         case "PENDING_VERIFICATION":
             return "Revisa tu correo para confirmar la inscripción gratuita antes de que venza la reserva.";
         case "EXPIRED":

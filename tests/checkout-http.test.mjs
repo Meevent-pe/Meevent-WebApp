@@ -33,7 +33,7 @@ test(
             Cookie: `meevent_checkout_${order.orderNumber}=${order.checkoutAccessToken}; meevent_checkout_event_${order.orderNumber}=qa-published`,
         };
         const withoutAccess = await (await fetch(`${base}${path}/resultado`)).text();
-        assert.ok(!withoutAccess.includes("Pago confirmado."));
+        assert.ok(!withoutAccess.includes("Compra confirmada."));
         const pending = await fetch(`${base}${path}/resultado`, { headers, redirect: "manual" });
         assert.equal(pending.status, 307);
         assert.ok(pending.headers.get("location").endsWith(path));
@@ -53,7 +53,7 @@ test(
         });
         const result = await (await fetch(`${base}${path}/resultado`, { headers })).text();
         assert.ok(result.includes("Resultado de tu compra"));
-        assert.ok(result.includes("Pago confirmado."));
+        assert.ok(result.includes("Compra confirmada."));
         assert.ok(result.includes("General QA"));
         assert.ok(result.includes("Gratis QA"));
         assert.ok(result.includes("Ver mis entradas"));

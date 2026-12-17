@@ -273,7 +273,7 @@ export function Checkout({
         : confirmed
           ? order.totalCents === 0
               ? "Inscripción confirmada"
-              : "Pago confirmado"
+              : "Compra confirmada"
           : order.status === "REFUNDED"
             ? "Compra reembolsada"
             : showExpiry

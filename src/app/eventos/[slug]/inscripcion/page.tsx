@@ -74,6 +74,11 @@ export default async function RegisterPage({
             <h1 className="text-2xl font-bold tracking-tight text-[#291820] sm:text-3xl">
                 Reservar entradas
             </h1>
+            {event.ageDeclaration && (
+                <JourneyNotice tone="warning" title="Solo para personas de 18 años o más">
+                    El organizador podrá solicitar un documento de identidad en el ingreso.
+                </JourneyNotice>
+            )}
             {paidTicketsPaused && (
                 <JourneyNotice tone="warning">
                     La venta de entradas de pago está temporalmente pausada.
@@ -81,11 +86,15 @@ export default async function RegisterPage({
             )}
             {canReserve ? (
                 <RegistrationForm
-                    key={JSON.stringify(initialQuantities)}
+                    key={JSON.stringify([
+                        session?.email,
+                        initialQuantities,
+                        event.ageDeclaration?.version,
+                    ])}
                     event={{ ...event, ticketTypes }}
                     questions={questions}
                     initialQuantities={initialQuantities}
-                    invitedEmail={event.visibility === "INVITE_ONLY" ? session?.email : undefined}
+                    accountEmail={session?.email}
                 />
             ) : (
                 !paidTicketsPaused && (
