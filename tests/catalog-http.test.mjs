@@ -103,7 +103,7 @@ test(
         assert.equal(register.status, 200);
         const checkout = await register.text();
         assert.match(checkout, /invited@example.test/);
-        assert.match(checkout, /readonly/i);
+        assert.match(checkout, /Correo de tu cuenta/);
         assert.match(checkout, /Valor requerido: 8/);
     }
 );
