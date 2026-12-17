@@ -65,7 +65,11 @@ export function CatalogCard({
                                     : "(min-width: 1280px) 390px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                             }
                             alt=""
-                            className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                            className={
+                                storefront
+                                    ? "object-contain"
+                                    : "object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                            }
                         />
                     ) : (
                         <div className="absolute inset-0 isolate flex items-end bg-linear-to-br from-[#fbeee8] to-[#f4dce6] p-4 sm:p-5">

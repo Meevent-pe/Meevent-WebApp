@@ -38,47 +38,69 @@ const categoryStyles: Record<string, { icon: LucideIcon; colors: string }> = {
 };
 
 export function CatalogHero({ events, children }: { events: EventCard[]; children: ReactNode }) {
-    const banners = events
-        .flatMap((event) =>
-            event.bannerUrl && event.availability === "ON_SALE"
-                ? [{ event, image: event.bannerUrl }]
-                : []
-        )
+    const featured = events
+        .flatMap((event) => {
+            const image = event.squareImageUrl ?? event.bannerUrl;
+            return image && event.availability === "ON_SALE" ? [{ event, image }] : [];
+        })
         .slice(0, 6);
+    const square = featured.some(({ event }) => event.squareImageUrl);
+    const slides = featured.map(({ event, image }, index) => {
+        const poster = (
+            <Link
+                key={event.slug}
+                href={`/eventos/${event.slug}`}
+                aria-label={`Ver evento: ${event.title}${event.adultsOnly ? ", solo 18 años o más" : ""}`}
+                className={cn(
+                    "relative block overflow-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white",
+                    square ? "aspect-square rounded-lg bg-[#291820]" : "aspect-[2/1]"
+                )}
+            >
+                <Image
+                    src={image}
+                    alt=""
+                    fill
+                    preload={index === 0}
+                    sizes={
+                        square
+                            ? "(min-width: 1376px) 316px, (min-width: 1024px) 25vw, 50vw"
+                            : "(min-width: 1376px) 1312px, (min-width: 1024px) calc(100vw - 4rem), (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
+                    }
+                    className="object-contain"
+                />
+                {event.adultsOnly && (
+                    <EventAgeBadge className="absolute top-2 right-2 sm:top-3 sm:right-3" />
+                )}
+            </Link>
+        );
+        return square ? poster : <li key={event.slug}>{poster}</li>;
+    });
     return (
         <div className="mx-auto max-w-[86rem] px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
-            {banners.length > 0 && (
+            {featured.length > 0 && (
                 <section
                     aria-label="Eventos con entradas disponibles"
-                    className="motion-safe:animate-in motion-safe:fade-in overflow-hidden rounded-lg bg-[#291820] duration-300 sm:rounded-xl"
+                    className={cn(
+                        "motion-safe:animate-in motion-safe:fade-in duration-300",
+                        !square && "overflow-hidden rounded-lg bg-[#291820] sm:rounded-xl"
+                    )}
                 >
-                    <CatalogCarousel label="Evento destacado" mode="banner" interval={4000}>
-                        {banners.map(({ event, image }, index) => (
-                            <li key={event.slug}>
-                                <Link
-                                    href={`/eventos/${event.slug}`}
-                                    aria-label={`Ver evento: ${event.title}${event.adultsOnly ? ", solo 18 años o más" : ""}`}
-                                    className="relative block aspect-[2/1] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
-                                >
-                                    <Image
-                                        src={image}
-                                        alt=""
-                                        fill
-                                        preload={index === 0}
-                                        sizes="(min-width: 1376px) 1312px, (min-width: 1024px) calc(100vw - 4rem), (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
-                                        className="object-contain"
-                                    />
-                                    {event.adultsOnly && (
-                                        <EventAgeBadge className="absolute top-3 right-3 sm:top-4 sm:right-4" />
-                                    )}
-                                </Link>
-                            </li>
-                        ))}
-                    </CatalogCarousel>
+                    {square ? (
+                        <CatalogCardCarousel label="Eventos destacados" rows={1} interval={4000}>
+                            {slides}
+                        </CatalogCardCarousel>
+                    ) : (
+                        <CatalogCarousel label="Evento destacado" mode="banner" interval={4000}>
+                            {slides}
+                        </CatalogCarousel>
+                    )}
                 </section>
             )}
             <div
-                className={cn(banners.length > 0 && "relative mt-2 px-2 sm:-mt-4 sm:px-5 lg:px-8")}
+                className={cn(
+                    featured.length > 0 &&
+                        (square ? "mt-3 sm:mt-5" : "relative mt-2 px-2 sm:-mt-4 sm:px-5 lg:px-8")
+                )}
             >
                 {children}
             </div>

@@ -4,7 +4,7 @@ El [mapa de rutas](../rutas/README.md) ubica las páginas y sus permisos de entr
 
 ## Descubrir, inscribirse y pagar
 
-- La portada comparte filtros con la URL y muestra destacados, próximos eventos y categorías. Conserva el estado vacío cuando la consulta devuelve cero resultados y muestra un aviso si la consulta falla.
+- La portada comparte filtros con la URL y muestra destacados, próximos eventos y categorías. Si hay portadas cuadradas entre los destacados, el carrusel superior muestra dos por página en móvil y cuatro en escritorio. Usa la portada cuadrada cuando está disponible y encaja banners horizontales completos. Si solo hay banners horizontales, conserva el carrusel panorámico. La portada distingue una búsqueda sin resultados de un fallo de consulta.
 - La ficha pública muestra disponibilidad, fecha, ubicación y enlaces para compartir. Si el evento está pausado, cancelado o requiere acceso, la interfaz representa el estado devuelto por la API.
 - La inscripción conserva las entradas seleccionadas, recoge los datos del comprador y muestra las preguntas publicadas. Turnstile protege el envío. Cuando la reserva se crea, la interfaz navega al pago o al resultado según el estado.
 - Para eventos de 18 años o más, las tarjetas del catálogo, la ficha y la inscripción muestran la restricción. El comprador acepta la declaración de edad antes de confirmar la reserva web. El organizador controla el acceso por edad en puerta.
