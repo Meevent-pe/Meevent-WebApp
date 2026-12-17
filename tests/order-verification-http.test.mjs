@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fixtureToken } from "./fixtures/workflow-api.mjs";
 
 const base = process.env.WORKFLOW_PREVIEW_URL;
 if (base && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(base))
@@ -7,6 +8,22 @@ if (base && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(base))
 const options = { skip: !base };
 const link = (suffix) =>
     `${base}/pedidos/verificar?token=00000000-0000-4000-8000-00000000000${suffix}`;
+
+test("successful account verification survives the re-render after its token cookie is cleared", options, async () => {
+    const id = "5805de8c-2d38-4ad9-a860-1dd046093030";
+    const path = `${base}/verificar-correo?solicitud=${id}`;
+    const receipt = `meevent_verified_link=${id}.`;
+    const anonymous = await fetch(path, { headers: { Cookie: receipt } });
+    assert.match(await anonymous.text(), /Enlace inválido/);
+
+    const session = fixtureToken("ATTENDEE", "demo@example.test");
+    const verified = await fetch(path, {
+        headers: { Cookie: `${receipt}; __Host-meevent_session=${session}; meevent_session=${session}` },
+    });
+    const html = await verified.text();
+    assert.match(html, /Tu cuenta ha sido verificada/);
+    assert.doesNotMatch(html, /Enlace inválido/);
+});
 
 test(
     "auth links exchange the token for a private, route-scoped cookie before rendering",

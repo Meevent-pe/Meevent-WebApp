@@ -19,7 +19,7 @@ import {
     toResetPasswordRequestDto,
 } from "@/features/auth/mappers/auth-request.mapper";
 import { mapAuthError } from "@/features/auth/mappers/auth-error.mapper";
-import { getAuthLinkToken, removeAuthLink } from "@/features/auth/server/auth-link.server";
+import { getAuthLinkToken, rememberVerifiedLink, removeAuthLink } from "@/features/auth/server/auth-link.server";
 import { authApi } from "@/features/auth/server/auth-api.server";
 import { createSession, deleteSession, getSession } from "@/features/auth/server/session.server";
 import { BackendApiError } from "@/shared/services/backend-client.server";
@@ -90,9 +90,9 @@ export async function verifyEmailAction(requestId: unknown): Promise<ActionResul
     try {
         const response = await authApi.verifyEmail(parsed.data.token);
         const session = await createSession(response.accessToken);
-        await removeAuthLink("verify");
         const store = await cookies();
         const next = eventReturnPath(store.get(EVENT_RETURN_COOKIE)?.value);
+        await rememberVerifiedLink(requestId, next);
         if (store.has(EVENT_RETURN_COOKIE)) store.delete(EVENT_RETURN_COOKIE);
         return {
             success: true,

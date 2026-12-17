@@ -1,6 +1,14 @@
 "use client";
 
-import Image from "next/image";
+import { Mail } from "lucide-react";
+import Link from "next/link";
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogTitle,
+} from "@/shared/components/ui/alert-dialog";
 import { useState } from "react";
 
 import { AuthPageShell } from "@/features/auth/components/auth-page-shell";
@@ -20,6 +28,7 @@ export function RegisterView({
     next?: string;
 }) {
     const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
+    const [showConfirmation, setShowConfirmation] = useState(false);
     const [googleRegistration, setGoogleRegistration] = useState<{
         redirectTo?: string;
     } | null>(null);
@@ -30,69 +39,79 @@ export function RegisterView({
 
     return (
         <AuthPageShell
-            showEventStories={!registeredEmail}
+            showEventStories
             storyAudience={accountType}
-            heroSrc={registeredEmail ? "/auth/verification-hero.webp" : "/auth/register-hero.webp"}
-            heroAlt={
-                registeredEmail
-                    ? "Asistentes disfrutando de un evento"
-                    : "Artista durante un evento"
-            }
+            heroSrc="/auth/register-hero.webp"
+            heroAlt="Artista durante un evento"
         >
-            {registeredEmail ? (
-                <div className="flex flex-1 flex-col items-center justify-center gap-10 text-center">
-                    <header className="space-y-10">
-                        <h1 className="text-[32px] leading-10 font-medium">Verificación</h1>
-                        <Image
-                            src="/auth/send-mail.svg"
-                            alt=""
-                            width={92}
-                            height={92}
-                            className="mx-auto size-[92px]"
-                        />
-                    </header>
-                    <div className="w-full space-y-14">
-                        <div className="space-y-4">
-                            <h2 className="text-2xl leading-6 font-medium">
-                                Comprueba tu dirección de correo electrónico
-                            </h2>
-                            <p className="text-base leading-6">
-                                Hemos enviado un enlace de verificación a{" "}
-                                <strong className="font-medium">{registeredEmail}</strong>.<br />
-                                Revisa tu bandeja de entrada para continuar.
-                            </p>
-                        </div>
-                        <div className="space-y-2">
-                            <p className="text-base">Si el enlace no llegó, solicita otro enlace</p>
-                            <ResendVerificationForm initialEmail={registeredEmail} compact />
-                        </div>
+            <div className="w-full space-y-3 sm:space-y-6">
+                <header className="space-y-1 text-center sm:space-y-1.5 lg:text-left">
+                    <h1 className="text-[1.625rem] leading-tight font-bold tracking-[-0.04em] lg:text-4xl">
+                        {accountType === "ORGANIZER" ? "Cuenta de organizador" : "Crea tu cuenta"}
+                    </h1>
+                    <p className="text-[13px] leading-5 text-[#624954] lg:text-sm">
+                        Completa tus datos y verifica tu correo.
+                    </p>
+                </header>
+                <RegisterForm
+                    versions={versions}
+                    accountType={accountType}
+                    next={next}
+                    onRegistered={(email) => {
+                        setRegisteredEmail(email);
+                        setShowConfirmation(true);
+                    }}
+                    onGoogleRegistered={(redirectTo) =>
+                        setGoogleRegistration({ redirectTo: eventReturnPath(next) ?? redirectTo })
+                    }
+                />
+                {registeredEmail && (
+                    <button
+                        type="button"
+                        onClick={() => setShowConfirmation(true)}
+                        className="text-meevent-ink text-sm font-medium underline underline-offset-2"
+                    >
+                        Consultar el aviso de verificación
+                    </button>
+                )}
+            </div>
+            <AlertDialog open={showConfirmation} onOpenChange={setShowConfirmation}>
+                <AlertDialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl border-[#ebdfe3] bg-white text-[#291820]">
+                    <div className="text-meevent-ink grid size-12 place-items-center rounded-xl bg-rose-50">
+                        <Mail className="size-6" aria-hidden="true" />
                     </div>
-                </div>
-            ) : (
-                <div className="w-full space-y-3 sm:space-y-6">
-                    <header className="space-y-1 text-center sm:space-y-1.5 lg:text-left">
-                        <h1 className="text-[1.625rem] leading-tight font-bold tracking-[-0.04em] lg:text-4xl">
-                            {accountType === "ORGANIZER"
-                                ? "Cuenta de organizador"
-                                : "Crea tu cuenta"}
-                        </h1>
-                        <p className="text-[13px] leading-5 text-[#624954] lg:text-sm">
-                            Completa tus datos y verifica tu correo.
+                    <AlertDialogTitle>Comprueba tu correo electrónico</AlertDialogTitle>
+                    <AlertDialogDescription className="leading-relaxed">
+                        Enviamos un enlace de verificación a{" "}
+                        <strong className="font-semibold break-all text-[#291820]">
+                            {registeredEmail}
+                        </strong>
+                        . Abre el correo para activar tu cuenta.
+                    </AlertDialogDescription>
+                    <div className="space-y-2 border-t border-rose-100 pt-4">
+                        <p className="text-sm text-neutral-600">
+                            Si el mensaje no llega, revisa la carpeta de spam o solicita otro
+                            enlace.
                         </p>
-                    </header>
-                    <RegisterForm
-                        versions={versions}
-                        accountType={accountType}
-                        next={next}
-                        onRegistered={setRegisteredEmail}
-                        onGoogleRegistered={(redirectTo) =>
-                            setGoogleRegistration({
-                                redirectTo: eventReturnPath(next) ?? redirectTo,
-                            })
-                        }
-                    />
-                </div>
-            )}
+                        {registeredEmail && (
+                            <ResendVerificationForm initialEmail={registeredEmail} compact />
+                        )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Link
+                            href={
+                                next
+                                    ? `/iniciar-sesion?${new URLSearchParams({ next })}`
+                                    : "/iniciar-sesion"
+                            }
+                            className="text-meevent-ink text-sm font-medium underline underline-offset-2"
+                        >
+                            Ir a iniciar sesión
+                        </Link>
+                        <AlertDialogCancel>Entendido</AlertDialogCancel>
+                    </div>
+                </AlertDialogContent>
+            </AlertDialog>
         </AuthPageShell>
     );
 }
