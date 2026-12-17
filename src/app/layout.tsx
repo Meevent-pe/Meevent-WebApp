@@ -1,9 +1,15 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
-import "./globals.css";
-import { GoogleAnalytics } from "@next/third-parties/google";
-import { Toaster } from "@/components/ui/sonner";
-import MsClarity from "@/components/analytics/clarity-init";
+
+import "@/app/globals.css";
+import styles from "./root.module.css";
+import { siteOrigin } from "@/shared/lib/site-url";
+import { CookieConsent } from "@/features/analytics/cookie-consent";
+
+export const metadata: Metadata = {
+    metadataBase: new URL(siteOrigin),
+};
 
 const inter = Inter({
     variable: "--font-inter",
@@ -18,54 +24,25 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
     variable: "--font-geist-mono",
     subsets: ["latin"],
+    preload: false,
 });
 
-export const metadata: Metadata = {
-    title: "Meevent – Descubre eventos confiables en Perú",
-    description:
-        "Encuentra los mejores planes con reseñas reales y un ranking de organizadores que no miente. No vuelvas a desperdiciar un fin de semana en un mal evento.",
-    metadataBase: new URL("https://www.meevent.com.pe"),
-    openGraph: {
-        title: "Meevent – Descubre eventos confiables en Perú",
-        description:
-            "Encuentra los mejores planes con reseñas reales y un ranking de organizadores que no miente.",
-        url: "https://www.meevent.com.pe",
-        siteName: "Meevent",
-        images: [
-            {
-                url: "/og-image.png",
-                width: 1200,
-                height: 630,
-                alt: "Meevent – Descubre eventos confiables en Perú",
-            },
-        ],
-        locale: "es_PE",
-        type: "website",
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: "Meevent – Descubre eventos confiables en Perú",
-        description:
-            "Encuentra los mejores planes con reseñas reales y un ranking de organizadores que no miente.",
-        images: ["/og-image.png"],
-    },
-};
-
-export default function RootLayout({
-    children,
-}: Readonly<{
-    children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
     return (
-        <html lang="es">
+        <html lang="es" className={styles.siteScrollbar}>
             <body
+                data-clarity-mask="true"
                 className={`${inter.variable} ${geistSans.variable} ${geistMono.variable} font-inter antialiased`}
             >
+                <a
+                    href="#contenido-principal"
+                    className="focus:ring-meevent-ink sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus:rounded-md focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-neutral-950 focus:ring-2"
+                >
+                    Ir al contenido principal
+                </a>
                 {children}
-                <Toaster position="top-center" />
+                <CookieConsent />
             </body>
-            <GoogleAnalytics gaId="G-9WYFY4774T" />
-            <MsClarity />
         </html>
     );
 }

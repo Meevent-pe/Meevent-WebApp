@@ -1,0 +1,11 @@
+@media (prefers-reduced-motion: no-preference) {
+    .activate {
+        transition:
+            opacity 160ms ease-out,
+            scale 160ms ease-out;
+    }
+
+    .activate:enabled {
+        scale: 1.012;
+    }
+}

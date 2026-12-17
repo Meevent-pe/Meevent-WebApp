@@ -1,0 +1,55 @@
+.izipayHost {
+    min-width: 0;
+}
+
+/* Override the provider's classic theme within the embedded form only. */
+.izipayHost :global(.kr-embedded) {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+.izipayHost
+    :global(.kr-embedded)
+    :is(
+        :global(.kr-pan),
+        :global(.kr-expiry),
+        :global(.kr-security-code),
+        :global(.kr-installment-number),
+        :global(.kr-first-installment-delay)
+    ) {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 2.875rem !important;
+    border-radius: 0.5rem !important;
+}
+
+.izipayHost :global(.kr-embedded) :global(.kr-payment-button) {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 3rem;
+    border-radius: 0.5rem !important;
+    font-family: inherit;
+    font-weight: 600;
+    text-transform: none;
+}
+
+.izipayHost
+    :global(.kr-embedded)
+    :global(.kr-payment-button):not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--color-meevent-ink) !important;
+    color: white !important;
+}
+
+.izipayHost
+    :global(.kr-embedded)
+    :global(.kr-payment-button):not(:disabled, [aria-disabled="true"]):hover {
+    background-color: color-mix(in srgb, var(--color-meevent-ink) 90%, black) !important;
+}
+
+.izipayHost :global(.kr-embedded) :global(.kr-payment-button):focus-visible {
+    outline: 2px solid var(--color-meevent-ink);
+    outline-offset: 3px;
+}

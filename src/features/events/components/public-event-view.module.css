@@ -1,0 +1,21 @@
+@media (prefers-reduced-motion: no-preference) {
+    .cover {
+        animation: enter 440ms ease-out;
+    }
+
+    .content {
+        animation: enter 440ms 70ms ease-out backwards;
+    }
+}
+
+@keyframes enter {
+    from {
+        opacity: 0.6;
+        transform: translateY(0.4rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

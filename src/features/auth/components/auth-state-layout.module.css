@@ -1,0 +1,73 @@
+.upperGlow {
+    background-color: #ff637d55;
+}
+
+.lowerGlow {
+    background-color: #f23f5c4d;
+}
+
+.glints {
+    position: absolute;
+    inset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .upperGlow {
+        --drift-x: clamp(-8rem, -13vw, -3rem);
+        --drift-y: 4rem;
+        animation: drift-in 4.8s ease-in-out both;
+    }
+
+    .lowerGlow {
+        --drift-x: clamp(3rem, 13vw, 8rem);
+        --drift-y: -4rem;
+        animation: drift-in 4.8s ease-in-out both;
+    }
+
+    .glints::before,
+    .glints::after {
+        position: absolute;
+        width: clamp(7rem, 22vw, 15rem);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(circle, #ff637d66, transparent 70%);
+        opacity: 0;
+        content: "";
+    }
+
+    .glints::before {
+        top: 11%;
+        right: 9%;
+        animation: glint-in 3.6s 0.2s ease-in-out both;
+    }
+
+    .glints::after {
+        bottom: 9%;
+        left: 9%;
+        animation: glint-in 3.5s 1.1s ease-in-out both;
+    }
+}
+
+@keyframes drift-in {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    60% {
+        transform: translate3d(var(--drift-x), var(--drift-y), 0) scale(1.12);
+    }
+    100% {
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes glint-in {
+    0%,
+    100% {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    50% {
+        opacity: 0.85;
+        transform: scale(1.15);
+    }
+}
