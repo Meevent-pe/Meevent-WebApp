@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarDays, MapPin, Ticket } from "lucide-react";
 
 import { displayDate, soles } from "@/features/admissions/lib/view";
 import { cn } from "@/shared/lib/utils";
+import { EventAgeBadge } from "@/features/events/components/event-age-badge";
 import type { CatalogCard as CatalogCardData } from "./contracts";
 
 const availability = {
@@ -30,6 +31,7 @@ export function CatalogCard({
     storefront?: boolean;
 }) {
     const status = availability[event.availability];
+    const cover = event.squareImageUrl ?? event.bannerUrl;
     const location = [event.venueName, event.city?.name].filter(Boolean).join(" · ");
     const price = event.availability === "ON_SALE" ? event.priceFromCents : null;
 
@@ -48,13 +50,14 @@ export function CatalogCard({
                     className={cn(
                         "relative isolate flex items-end overflow-hidden bg-[#f8e3e8]",
                         storefront
-                            ? "aspect-[2/1] rounded-t-lg"
+                            ? "aspect-square rounded-t-lg"
                             : "aspect-[2/1] rounded-2xl sm:aspect-video"
                     )}
                 >
-                    {event.bannerUrl ? (
+                    {event.adultsOnly && <EventAgeBadge className="absolute top-2 right-2 z-10" />}
+                    {cover ? (
                         <Image
-                            src={event.bannerUrl}
+                            src={cover}
                             fill
                             sizes={
                                 storefront
@@ -90,7 +93,7 @@ export function CatalogCard({
                     )}
                 >
                     <div className="space-y-1">
-                        {!storefront && event.bannerUrl && (
+                        {!storefront && cover && (
                             <p className="text-meevent-ink text-xs font-semibold">
                                 {event.category.name}
                             </p>

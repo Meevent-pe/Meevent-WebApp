@@ -232,3 +232,23 @@ test("public cancellation explains the reason without checkout", options, async 
     assert.ok(response.html.includes("Cancelación QA"));
     assert.ok(!response.html.includes('href="/pago'));
 });
+
+test(
+    "event creation and draft editing show age after description and both image inputs",
+    options,
+    async () => {
+        for (const path of ["/organizador/eventos/nuevo", "/organizador/eventos/1"]) {
+            const { status, html } = await page(path);
+            assert.equal(status, 200, path);
+            const description = html.indexOf('id="description"');
+            const audience = html.indexOf('id="adultsOnly"');
+            assert.ok(description >= 0 && audience > description, path);
+            assert.match(
+                html,
+                /id="adultsOnly"[^>]*role="combobox"|role="combobox"[^>]*id="adultsOnly"/
+            );
+            assert.match(html, /id="eventBanner"/);
+            assert.match(html, /id="eventSquareImage"/);
+        }
+    }
+);

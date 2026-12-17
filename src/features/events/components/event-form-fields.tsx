@@ -1,6 +1,14 @@
 "use client";
 
-import { CalendarDays, FileText, ImageIcon, MapPin } from "lucide-react";
+import {
+    CalendarDays,
+    FileText,
+    ImageIcon,
+    MapPin,
+    ShieldCheck,
+    Square,
+    Users,
+} from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
 import { Controller, type Control, type UseFormReturn } from "react-hook-form";
 
@@ -17,6 +25,13 @@ import {
     AccordionTrigger,
 } from "@/shared/components/ui/accordion";
 import { Input } from "@/shared/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/shared/components/ui/select";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { DatePicker } from "@/shared/components/ui/date-picker";
 import { cn } from "@/shared/lib/utils";
@@ -33,8 +48,13 @@ export const DEFAULT_EVENT_LOCATION: EventLocationValue = {
 interface EventFormFieldsProps {
     form: UseFormReturn<EventFormValues>;
     bannerFile: File | null;
+    squareImageFile: File | null;
+    onSquareImageChange(file: File | null): void;
+    onSquareImageError(message: string | null): void;
+    onRemoveSquareImage?(): void;
     currentBannerUrl?: string | null;
     disabled: boolean;
+    ageRestrictionLocked?: boolean;
     renderSections?(sections: Record<"details" | "schedule" | "location", ReactNode>): ReactNode;
     requireFutureStart?: boolean;
     onBannerChange(file: File | null): void;
@@ -116,8 +136,13 @@ function EventDateField({
 export function EventFormFields({
     form,
     bannerFile,
+    squareImageFile,
+    onSquareImageChange,
+    onSquareImageError,
+    onRemoveSquareImage,
     currentBannerUrl,
     disabled,
+    ageRestrictionLocked = false,
     renderSections,
     requireFutureStart = false,
     onBannerChange,
@@ -169,7 +194,7 @@ export function EventFormFields({
     const salesConfigured = Boolean(salesOpenAt || watch("salesCloseAt"));
 
     const details = (
-        <div className="grid min-w-0 gap-6 @2xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] @2xl:gap-x-5 @4xl:gap-x-8">
+        <div className="grid min-w-0 gap-5 sm:gap-6">
             <section className="flex min-w-0 flex-col gap-4">
                 <SectionHeading
                     title="Información principal"
@@ -192,7 +217,6 @@ export function EventFormFields({
                     label="Descripción"
                     error={errors.description?.message}
                     hint="Máximo 2000 caracteres."
-                    className="@2xl:grid @2xl:flex-1 @2xl:grid-rows-[auto_minmax(9rem,1fr)_auto] @2xl:gap-1.5 @2xl:space-y-0"
                 >
                     <Textarea
                         id="description"
@@ -203,25 +227,110 @@ export function EventFormFields({
                         aria-describedby={
                             errors.description ? "description-error" : "description-hint"
                         }
-                        className="block [field-sizing:fixed] h-36 resize-none overflow-y-auto rounded-sm @2xl:h-full"
+                        className="block [field-sizing:fixed] min-h-24 resize-y overflow-y-auto rounded-sm"
                         {...register("description")}
                     />
                 </FormField>
-            </section>
-            <EventBannerField
-                heading={
-                    <SectionHeading
-                        title="Portada del evento"
-                        icon={<ImageIcon className="size-[18px]" />}
+                <FormField id="adultsOnly" label="Público del evento">
+                    <Controller
+                        control={control}
+                        name="adultsOnly"
+                        render={({ field }) => (
+                            <Select
+                                value={field.value ? "18" : "all"}
+                                onValueChange={(value) => field.onChange(value === "18")}
+                                disabled={disabled || ageRestrictionLocked}
+                            >
+                                <SelectTrigger
+                                    id="adultsOnly"
+                                    ref={field.ref}
+                                    onBlur={field.onBlur}
+                                    aria-describedby="event-age-help"
+                                    className="border-input bg-background focus-visible:ring-meevent-primary/40 h-10 rounded-sm border px-3 text-sm focus-visible:ring-2"
+                                >
+                                    <SelectValue>
+                                        <span className="flex items-center gap-2">
+                                            {field.value ? (
+                                                <ShieldCheck
+                                                    aria-hidden="true"
+                                                    className="text-meevent-ink size-4 shrink-0"
+                                                />
+                                            ) : (
+                                                <Users
+                                                    aria-hidden="true"
+                                                    className="text-meevent-ink size-4 shrink-0"
+                                                />
+                                            )}
+                                            {field.value ? "Solo 18 años o más" : "Todo público"}
+                                        </span>
+                                    </SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all" textValue="Todo público">
+                                        <span className="flex items-center gap-2">
+                                            <Users
+                                                aria-hidden="true"
+                                                className="text-meevent-ink size-4 shrink-0"
+                                            />
+                                            Todo público
+                                        </span>
+                                    </SelectItem>
+                                    <SelectItem value="18" textValue="Solo 18 años o más">
+                                        <span className="flex items-center gap-2">
+                                            <ShieldCheck
+                                                aria-hidden="true"
+                                                className="text-meevent-ink size-4 shrink-0"
+                                            />
+                                            Solo 18 años o más
+                                        </span>
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        )}
                     />
-                }
-                file={bannerFile}
-                currentUrl={currentBannerUrl}
-                error={errors.bannerUrl?.message}
-                disabled={disabled}
-                onChange={onBannerChange}
-                onError={onBannerError}
-            />
+                    <p id="event-age-help" className="text-xs text-neutral-600">
+                        {ageRestrictionLocked
+                            ? "Edad fijada en la primera publicación."
+                            : "La restricción queda fija desde la primera publicación."}
+                    </p>
+                </FormField>
+            </section>
+            <div className="border-t border-neutral-200 pt-4">
+                <div className="grid max-w-[42rem] gap-4 @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @xl:grid-rows-[auto_1fr] @xl:gap-x-5 @xl:gap-y-2">
+                    <EventBannerField
+                        heading={
+                            <SectionHeading
+                                title="Portada panorámica"
+                                detail="Para la ficha del evento"
+                                icon={<ImageIcon className="size-[18px]" />}
+                            />
+                        }
+                        file={bannerFile}
+                        currentUrl={currentBannerUrl}
+                        error={errors.bannerUrl?.message}
+                        disabled={disabled}
+                        onChange={onBannerChange}
+                        onError={onBannerError}
+                    />
+                    <EventBannerField
+                        format="square"
+                        heading={
+                            <SectionHeading
+                                title="Imagen cuadrada"
+                                detail="Opcional · Para el catálogo"
+                                icon={<Square className="size-[18px]" />}
+                            />
+                        }
+                        file={squareImageFile}
+                        currentUrl={watch("squareImageUrl")}
+                        error={errors.squareImageUrl?.message}
+                        disabled={disabled}
+                        onChange={onSquareImageChange}
+                        onError={onSquareImageError}
+                        onRemoveSaved={onRemoveSquareImage}
+                    />
+                </div>
+            </div>
         </div>
     );
     const schedule = (
@@ -328,6 +437,7 @@ export function EventFormFields({
     return (
         <div className="@container grid gap-6 sm:gap-7 [&_label[for]]:block">
             <input type="hidden" {...register("bannerUrl")} />
+            <input type="hidden" {...register("squareImageUrl")} />
             <input type="hidden" {...register("latitude", { valueAsNumber: true })} />
             <input type="hidden" {...register("longitude", { valueAsNumber: true })} />
             <input type="checkbox" hidden {...register("locationConfirmed")} />

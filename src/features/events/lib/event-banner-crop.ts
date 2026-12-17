@@ -1,19 +1,18 @@
 import type { Area } from "react-easy-crop";
 
 import {
-    EVENT_BANNER_ASPECT_RATIO,
     EVENT_BANNER_MAX_BYTES,
-    EVENT_BANNER_MIN_SIZE_LABEL,
-    EVENT_BANNER_MIN_WIDTH,
+    EVENT_IMAGE_FORMATS,
+    type EventImageFormat,
 } from "@/features/events/constants/event-banner.constants";
 import { validateEventBannerFile } from "./event-banner-validation";
 
-export const bannerCropAspect = EVENT_BANNER_ASPECT_RATIO;
 const preferredWidth = 1600;
 
-export function bannerOutputWidth({ width, height }: Area) {
-    const availableWidth = Math.min(width, height * bannerCropAspect, preferredWidth);
-    return Math.floor(availableWidth / bannerCropAspect) * bannerCropAspect;
+export function bannerOutputWidth({ width, height }: Area, format: EventImageFormat = "banner") {
+    const { aspect } = EVENT_IMAGE_FORMATS[format];
+    const availableWidth = Math.min(width, height * aspect, preferredWidth);
+    return Math.floor(availableWidth / aspect) * aspect;
 }
 
 export function drawBannerCrop(
@@ -49,16 +48,18 @@ export async function exportBannerCrop(
     image: HTMLImageElement,
     area: Area,
     rotation: number,
-    sourceName: string
+    sourceName: string,
+    format: EventImageFormat = "banner"
 ) {
-    const width = bannerOutputWidth(area);
-    if (width < EVENT_BANNER_MIN_WIDTH) {
-        throw new Error(`El recorte debe medir al menos ${EVENT_BANNER_MIN_SIZE_LABEL}.`);
+    const { aspect, minWidth, minSize } = EVENT_IMAGE_FORMATS[format];
+    const width = bannerOutputWidth(area, format);
+    if (width < minWidth) {
+        throw new Error(`El recorte debe medir al menos ${minSize}.`);
     }
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
-    canvas.height = width / bannerCropAspect;
+    canvas.height = width / aspect;
     const context = drawBannerCrop(canvas, image, area, rotation);
     if (!context) throw new Error("No se pudo preparar el recorte.");
 
@@ -76,6 +77,6 @@ export async function exportBannerCrop(
     const file = new File([blob], sourceName.replace(/\.[^.]+$/, "") + "-banner." + extension, {
         type: blob.type,
     });
-    await validateEventBannerFile(file);
+    await validateEventBannerFile(file, format);
     return file;
 }

@@ -14,7 +14,7 @@ import type { z } from "zod";
 import { AttendeeHeader } from "@/shared/components/attendee/attendee-header";
 import { EVENT_BANNER_ASPECT_RATIO } from "@/features/events/constants/event-banner.constants";
 import type { publicEventSchema } from "@/features/events/schemas/public-event.schemas";
-import { displayDate, soles } from "@/features/admissions/lib/view";
+import { displayDate } from "@/features/admissions/lib/view";
 import { EventLocationPreview } from "./event-location-preview";
 import { EventTicketCart } from "./event-ticket-cart";
 import { EventShare } from "./event-share";
@@ -61,8 +61,6 @@ export function PublicEventView({
         ? onSale
         : onSale.filter((ticket) => ticket.priceCents === 0);
     const canBook = salesOpen && available.length > 0;
-    const lowest = canBook ? Math.min(...available.map((ticket) => ticket.priceCents)) : null;
-    const price = lowest === null ? null : lowest === 0 ? "Gratis" : "Desde " + soles(lowest);
     const eventHref = "/eventos/" + encodeURIComponent(event.slug);
     const registrationHref = eventHref + "/inscripcion";
     const unavailable =
@@ -159,6 +157,11 @@ export function PublicEventView({
                                     {event.title}
                                 </h1>
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                                    {event.ageDeclaration && (
+                                        <span className="text-meevent-ink w-fit rounded-full bg-rose-100 px-3 py-1 text-sm font-semibold">
+                                            Solo para personas de 18 años o más
+                                        </span>
+                                    )}
                                     {event.organizerDisplayName && (
                                         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm wrap-anywhere text-neutral-600 sm:text-base">
                                             <span>
@@ -357,7 +360,6 @@ export function PublicEventView({
                                 tickets={event.ticketTypes}
                                 enabled={canBook}
                                 paidEnabled={paidCheckoutEnabled}
-                                price={price}
                                 unavailable={unavailable}
                                 registrationHref={registrationHref}
                                 authenticated={Boolean(role)}

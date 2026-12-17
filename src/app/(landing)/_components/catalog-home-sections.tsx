@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import type { UserRole } from "@/features/auth/lib/session-claims";
 import { catalogApi } from "@/features/events/catalog/catalog-api.server";
 import { CatalogCard } from "@/features/events/catalog/catalog-card";
+import { EventAgeBadge } from "@/features/events/components/event-age-badge";
 import type { CatalogCard as EventCard, CatalogFilters } from "@/features/events/catalog/contracts";
 import { catalogHref, type CatalogQuery } from "@/features/events/catalog/query";
 import { createEventHref } from "@/features/organizer/lib/create-event-link";
@@ -56,7 +57,7 @@ export function CatalogHero({ events, children }: { events: EventCard[]; childre
                             <li key={event.slug}>
                                 <Link
                                     href={`/eventos/${event.slug}`}
-                                    aria-label={`Ver evento: ${event.title}`}
+                                    aria-label={`Ver evento: ${event.title}${event.adultsOnly ? ", solo 18 años o más" : ""}`}
                                     className="relative block aspect-[2/1] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
                                 >
                                     <Image
@@ -67,6 +68,9 @@ export function CatalogHero({ events, children }: { events: EventCard[]; childre
                                         sizes="(min-width: 1376px) 1312px, (min-width: 1024px) calc(100vw - 4rem), (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
                                         className="object-contain"
                                     />
+                                    {event.adultsOnly && (
+                                        <EventAgeBadge className="absolute top-3 right-3 sm:top-4 sm:right-4" />
+                                    )}
                                 </Link>
                             </li>
                         ))}

@@ -10,7 +10,12 @@ const citySchema = z.object({ id: z.number().int().positive(), name: z.string() 
 export const catalogCardSchema = z.object({
     slug: eventSlugSchema,
     title: z.string(),
+    adultsOnly: z.boolean().optional(),
     bannerUrl: z.string().nullable().transform(eventDisplayBanner),
+    squareImageUrl: z
+        .string()
+        .nullish()
+        .transform((url) => eventDisplayBanner(url ?? null)),
     startsAt: z.string(),
     endsAt: z.string().nullable(),
     timezone: z.string(),

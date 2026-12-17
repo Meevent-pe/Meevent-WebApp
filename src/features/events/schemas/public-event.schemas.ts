@@ -8,6 +8,9 @@ export const publicEventSchema = z
         title: z.string(),
         description: z.string().nullable(),
         bannerUrl: z.string().nullable().transform(eventDisplayBanner),
+        ageDeclaration: z
+            .object({ version: z.string().min(1).max(32), text: z.string().min(1) })
+            .nullish(),
         startDate: z.string().nullable(),
         endDate: z.string().nullable(),
         location: z.string().nullable(),

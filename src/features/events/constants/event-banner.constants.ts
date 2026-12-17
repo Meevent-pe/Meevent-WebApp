@@ -13,9 +13,26 @@ export const EVENT_BANNER_ALLOWED_FORMATS = ["jpg", "jpeg", "png", "webp"] as co
 export const EVENT_BANNER_CLOUDINARY_FOLDER = "meevent/events/banners";
 export const EVENT_BANNER_CLOUDINARY_TOO_LARGE_ERROR = "4135242880";
 export const EVENT_BANNER_CLOUDINARY_DIMENSIONS_ERROR = "4221200600";
-export const EVENT_BANNER_CLOUDINARY_VALIDATION =
-    `if(resource_info.bytes>${EVENT_BANNER_MAX_BYTES})` +
-    `{throw new Error(${EVENT_BANNER_CLOUDINARY_TOO_LARGE_ERROR});}` +
-    `if(resource_info.width<${EVENT_BANNER_MIN_WIDTH}||resource_info.height<${EVENT_BANNER_MIN_HEIGHT}||` +
-    `resource_info.width>${EVENT_BANNER_MAX_DIMENSION}||resource_info.height>${EVENT_BANNER_MAX_DIMENSION})` +
-    `{throw new Error(${EVENT_BANNER_CLOUDINARY_DIMENSIONS_ERROR});}`;
+export const EVENT_IMAGE_FORMATS = {
+    banner: {
+        aspect: EVENT_BANNER_ASPECT_RATIO,
+        minWidth: EVENT_BANNER_MIN_WIDTH,
+        minHeight: EVENT_BANNER_MIN_HEIGHT,
+        minSize: EVENT_BANNER_MIN_SIZE_LABEL,
+    },
+    square: { aspect: 1, minWidth: 800, minHeight: 800, minSize: "800 × 800 px" },
+} as const;
+
+export type EventImageFormat = keyof typeof EVENT_IMAGE_FORMATS;
+
+export function eventImageCloudinaryValidation(format: EventImageFormat) {
+    const { minWidth, minHeight } = EVENT_IMAGE_FORMATS[format];
+    const square = format === "square" ? "||resource_info.width!==resource_info.height" : "";
+    return (
+        `if(resource_info.bytes>${EVENT_BANNER_MAX_BYTES})` +
+        `{throw new Error(${EVENT_BANNER_CLOUDINARY_TOO_LARGE_ERROR});}` +
+        `if(resource_info.width<${minWidth}||resource_info.height<${minHeight}||` +
+        `resource_info.width>${EVENT_BANNER_MAX_DIMENSION}||resource_info.height>${EVENT_BANNER_MAX_DIMENSION}${square})` +
+        `{throw new Error(${EVENT_BANNER_CLOUDINARY_DIMENSIONS_ERROR});}`
+    );
+}

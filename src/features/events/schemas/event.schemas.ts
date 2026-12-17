@@ -4,6 +4,7 @@ import { trustedCloudinaryImage } from "../../../shared/lib/cloudinary-image.ts"
 const optionalDateTimeSchema = z.string().trim();
 
 const eventFormObjectSchema = z.object({
+    adultsOnly: z.boolean().optional(),
     title: z
         .string()
         .trim()
@@ -19,6 +20,13 @@ const eventFormObjectSchema = z.object({
                 "Usa un banner subido a Meevent"
             ),
     ]),
+    squareImageUrl: z
+        .string()
+        .refine(
+            (value) => value === "" || trustedCloudinaryImage(value) !== null,
+            "Usa una imagen cuadrada subida a Meevent"
+        )
+        .optional(),
     startsAt: z.string().min(1, "Selecciona la fecha y hora de inicio"),
     endsAt: z.string().min(1, "Selecciona la fecha y hora de fin"),
     venueName: z

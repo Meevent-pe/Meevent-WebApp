@@ -4,9 +4,8 @@ import {
     EVENT_BANNER_MAX_BYTES,
     EVENT_BANNER_MAX_DIMENSION,
     EVENT_BANNER_MIN_ASPECT_RATIO,
-    EVENT_BANNER_MIN_HEIGHT,
-    EVENT_BANNER_MIN_SIZE_LABEL,
-    EVENT_BANNER_MIN_WIDTH,
+    EVENT_IMAGE_FORMATS,
+    type EventImageFormat,
 } from "@/features/events/constants/event-banner.constants";
 
 export interface EventBannerMetadata {
@@ -51,24 +50,28 @@ async function readBannerFile(file: File): Promise<EventBannerMetadata> {
     return metadata;
 }
 
-export async function validateEventBannerSource(file: File) {
+export async function validateEventBannerSource(file: File, format: EventImageFormat = "banner") {
+    const { minWidth, minHeight, minSize } = EVENT_IMAGE_FORMATS[format];
     const { width, height } = await readBannerFile(file);
-    if (
-        Math.max(width, height) < EVENT_BANNER_MIN_WIDTH ||
-        Math.min(width, height) < EVENT_BANNER_MIN_HEIGHT
-    ) {
-        throw new Error(
-            `Elige una imagen que permita recortar al menos ${EVENT_BANNER_MIN_SIZE_LABEL}.`
-        );
+    if (Math.max(width, height) < minWidth || Math.min(width, height) < minHeight) {
+        throw new Error(`Elige una imagen que permita recortar al menos ${minSize}.`);
     }
 }
 
-export async function validateEventBannerFile(file: File): Promise<EventBannerMetadata> {
+export async function validateEventBannerFile(
+    file: File,
+    format: EventImageFormat = "banner"
+): Promise<EventBannerMetadata> {
+    const { minWidth, minHeight, minSize } = EVENT_IMAGE_FORMATS[format];
     const metadata = await readBannerFile(file);
-    if (metadata.width < EVENT_BANNER_MIN_WIDTH || metadata.height < EVENT_BANNER_MIN_HEIGHT) {
-        throw new Error(`El banner debe medir al menos ${EVENT_BANNER_MIN_SIZE_LABEL}.`);
+    if (metadata.width < minWidth || metadata.height < minHeight) {
+        throw new Error(`El banner debe medir al menos ${minSize}.`);
     }
 
+    if (format === "square") {
+        if (metadata.width !== metadata.height) throw new Error("Usa una imagen cuadrada (1:1).");
+        return metadata;
+    }
     const aspectRatio = metadata.width / metadata.height;
     if (
         aspectRatio < EVENT_BANNER_MIN_ASPECT_RATIO ||

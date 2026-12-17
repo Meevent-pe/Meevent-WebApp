@@ -4,6 +4,8 @@ import type { ActionResult } from "@/shared/types/action-result.types";
 const API_TO_FORM_FIELD: Record<string, string> = {
     banner_url: "bannerUrl",
     bannerUrl: "bannerUrl",
+    square_image_url: "squareImageUrl",
+    squareImageUrl: "squareImageUrl",
     starts_at: "startsAt",
     startsAt: "startsAt",
     ends_at: "endsAt",
