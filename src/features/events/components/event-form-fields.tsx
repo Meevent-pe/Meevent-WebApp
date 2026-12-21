@@ -46,6 +46,7 @@ export const DEFAULT_EVENT_LOCATION: EventLocationValue = {
 };
 
 interface EventFormFieldsProps {
+    categories: { slug: string; name: string }[];
     form: UseFormReturn<EventFormValues>;
     bannerFile: File | null;
     squareImageFile: File | null;
@@ -134,6 +135,7 @@ function EventDateField({
 }
 
 export function EventFormFields({
+    categories,
     form,
     bannerFile,
     squareImageFile,
@@ -212,6 +214,40 @@ export function EventFormFields({
                         {...register("title")}
                     />
                 </FormField>
+                <FormField id="categorySlug" label="Categoría" error={errors.categorySlug?.message}>
+                    <Controller
+                        name="categorySlug"
+                        control={control}
+                        render={({ field }) => (
+                            <Select
+                                value={field.value || undefined}
+                                onValueChange={field.onChange}
+                                disabled={disabled || !categories.length}
+                            >
+                                <SelectTrigger
+                                    id="categorySlug"
+                                    className="h-10 w-full rounded-sm"
+                                    aria-invalid={!!errors.categorySlug}
+                                >
+                                    <SelectValue
+                                        placeholder={
+                                            categories.length
+                                                ? "Selecciona una categoría"
+                                                : "Categorías no disponibles"
+                                        }
+                                    />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {categories.map((category) => (
+                                        <SelectItem key={category.slug} value={category.slug}>
+                                            {category.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+                </FormField>
                 <FormField
                     id="description"
                     label="Descripción"
@@ -245,7 +281,6 @@ export function EventFormFields({
                                     id="adultsOnly"
                                     ref={field.ref}
                                     onBlur={field.onBlur}
-                                    aria-describedby="event-age-help"
                                     className="border-input bg-background focus-visible:ring-meevent-primary/40 h-10 rounded-sm border px-3 text-sm focus-visible:ring-2"
                                 >
                                     <SelectValue>
@@ -288,15 +323,10 @@ export function EventFormFields({
                             </Select>
                         )}
                     />
-                    <p id="event-age-help" className="text-xs text-neutral-600">
-                        {ageRestrictionLocked
-                            ? "Edad fijada en la primera publicación."
-                            : "La restricción queda fija desde la primera publicación."}
-                    </p>
                 </FormField>
             </section>
             <div className="border-t border-neutral-200 pt-4">
-                <div className="grid max-w-[42rem] gap-4 @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @xl:grid-rows-[auto_1fr] @xl:gap-x-5 @xl:gap-y-2">
+                <div className="grid gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @3xl:grid-rows-[auto_1fr] @3xl:gap-x-5 @3xl:gap-y-2">
                     <EventBannerField
                         heading={
                             <SectionHeading

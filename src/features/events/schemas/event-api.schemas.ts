@@ -5,6 +5,7 @@ export const eventResponseDtoSchema = z.object({
     id: z.number().int().positive(),
     slug: z.string().min(1),
     title: z.string(),
+    categorySlug: z.string().nullish(),
     description: z.string().nullable(),
     bannerUrl: z.string().nullable().transform(trustedCloudinaryImage),
     squareImageUrl: z

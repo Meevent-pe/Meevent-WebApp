@@ -30,7 +30,7 @@ function readImageMetadata(file: File): Promise<EventBannerMetadata> {
     });
 }
 
-async function readBannerFile(file: File): Promise<EventBannerMetadata> {
+async function readBannerFile(file: File, source = false): Promise<EventBannerMetadata> {
     if (!EVENT_BANNER_ALLOWED_MIME_TYPES.includes(file.type as never)) {
         throw new Error("El banner debe estar en formato JPEG, PNG o WebP.");
     }
@@ -40,9 +40,17 @@ async function readBannerFile(file: File): Promise<EventBannerMetadata> {
     }
 
     const metadata = await readImageMetadata(file);
+    if (metadata.width < 1 || metadata.height < 1)
+        throw new Error("La imagen no tiene dimensiones válidas.");
+    if (source && metadata.width * metadata.height > 80_000_000) {
+        throw new Error(
+            "La imagen es demasiado grande para procesarla de forma segura. Reduce su resolución."
+        );
+    }
     if (
-        metadata.width > EVENT_BANNER_MAX_DIMENSION ||
-        metadata.height > EVENT_BANNER_MAX_DIMENSION
+        !source &&
+        (metadata.width > EVENT_BANNER_MAX_DIMENSION ||
+            metadata.height > EVENT_BANNER_MAX_DIMENSION)
     ) {
         throw new Error("El banner no puede superar 6000 píxeles por lado.");
     }
@@ -50,12 +58,8 @@ async function readBannerFile(file: File): Promise<EventBannerMetadata> {
     return metadata;
 }
 
-export async function validateEventBannerSource(file: File, format: EventImageFormat = "banner") {
-    const { minWidth, minHeight, minSize } = EVENT_IMAGE_FORMATS[format];
-    const { width, height } = await readBannerFile(file);
-    if (Math.max(width, height) < minWidth || Math.min(width, height) < minHeight) {
-        throw new Error(`Elige una imagen que permita recortar al menos ${minSize}.`);
-    }
+export async function validateEventBannerSource(file: File) {
+    await readBannerFile(file, true);
 }
 
 export async function validateEventBannerFile(

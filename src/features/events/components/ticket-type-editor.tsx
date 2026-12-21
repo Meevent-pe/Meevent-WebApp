@@ -41,7 +41,7 @@ function ticketValues(mode: TicketEditorMode) {
                 : (ticket?.name ?? ""),
         price: ticket ? (ticket.priceCents / 100).toFixed(2) : "",
         quantityTotal: ticket ? String(ticket.quantityTotal) : "",
-        maxPerOrder: String(ticket?.maxPerOrder ?? 2),
+        maxPerOrder: String(ticket?.maxPerOrder ?? 0),
         salesStartAt: toPeruDateTimeInput(ticket?.salesStartAt ?? null),
         salesEndAt: toPeruDateTimeInput(ticket?.salesEndAt ?? null),
         description: ticket?.description ?? "",
@@ -116,10 +116,10 @@ export function TicketTypeEditor({
             : undefined;
     const changed =
         Number(values.quantityTotal) !== Number(initial.quantityTotal) ||
+        Number(values.maxPerOrder) !== Number(initial.maxPerOrder) ||
         (!lockedDetails &&
             (values.name.trim() !== initial.name.trim() ||
                 priceCents !== ticket?.priceCents ||
-                Number(values.maxPerOrder) !== Number(initial.maxPerOrder) ||
                 values.description !== initial.description ||
                 Boolean(values.salesStartAt && values.salesStartAt !== initial.salesStartAt) ||
                 Boolean(values.salesEndAt && values.salesEndAt !== initial.salesEndAt)));
@@ -143,8 +143,8 @@ export function TicketTypeEditor({
             return;
         }
         const maxPerOrder = Number(values.maxPerOrder);
-        if (!Number.isInteger(maxPerOrder) || maxPerOrder < 1 || maxPerOrder > 10) {
-            toast.error("En Más opciones, el máximo por persona debe estar entre 1 y 10.", {
+        if (!Number.isInteger(maxPerOrder) || maxPerOrder < 0 || maxPerOrder > 10) {
+            toast.error("En Más opciones, escribe 0 para sin límite o un máximo entre 1 y 10.", {
                 id: toastId,
             });
             return;
@@ -272,10 +272,7 @@ export function TicketTypeEditor({
                             Más opciones
                         </AccordionTrigger>
                         <AccordionContent className="pt-2">
-                            <fieldset
-                                disabled={pending || lockedDetails}
-                                className="min-w-0 space-y-4"
-                            >
+                            <fieldset disabled={pending || readOnly} className="min-w-0 space-y-4">
                                 <div className="space-y-1">
                                     <Field label="Máximo por persona">
                                         <Input
@@ -284,7 +281,7 @@ export function TicketTypeEditor({
                                             type="number"
                                             inputMode="numeric"
                                             required
-                                            min={1}
+                                            min={0}
                                             max={10}
                                             step={1}
                                             value={values.maxPerOrder}
@@ -295,42 +292,44 @@ export function TicketTypeEditor({
                                         />
                                     </Field>
                                     <p id={buyerLimitHelpId} className="text-xs text-neutral-600">
-                                        Cuenta las compras y reservas activas de este tipo de
-                                        entrada.
+                                        0 = sin límite acumulado por persona para este tipo. Máximo
+                                        10 por compra.
                                     </p>
                                 </div>
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <TicketSaleDate
-                                        label="Apertura de venta"
-                                        value={values.salesStartAt}
-                                        onChange={(value) => setField("salesStartAt", value)}
-                                        disabled={pending || lockedDetails}
-                                    />
-                                    <TicketSaleDate
-                                        label="Cierre de venta"
-                                        value={values.salesEndAt}
-                                        onChange={(value) => setField("salesEndAt", value)}
-                                        disabled={pending || lockedDetails}
-                                    />
-                                </div>
-                                {mode.kind === "edit" &&
-                                    !lockedDetails &&
-                                    (initial.salesStartAt || initial.salesEndAt) && (
-                                        <p className="text-xs text-neutral-600">
-                                            Dejar una fecha vacía conserva la fecha guardada.
-                                        </p>
-                                    )}
-                                <Field label="Descripción (opcional)">
-                                    <Textarea
-                                        name="description"
-                                        rows={3}
-                                        maxLength={255}
-                                        value={values.description}
-                                        onChange={(event) =>
-                                            setField("description", event.target.value)
-                                        }
-                                    />
-                                </Field>
+                                <fieldset disabled={pending || lockedDetails} className="space-y-4">
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <TicketSaleDate
+                                            label="Apertura de venta"
+                                            value={values.salesStartAt}
+                                            onChange={(value) => setField("salesStartAt", value)}
+                                            disabled={pending || lockedDetails}
+                                        />
+                                        <TicketSaleDate
+                                            label="Cierre de venta"
+                                            value={values.salesEndAt}
+                                            onChange={(value) => setField("salesEndAt", value)}
+                                            disabled={pending || lockedDetails}
+                                        />
+                                    </div>
+                                    {mode.kind === "edit" &&
+                                        !lockedDetails &&
+                                        (initial.salesStartAt || initial.salesEndAt) && (
+                                            <p className="text-xs text-neutral-600">
+                                                Dejar una fecha vacía conserva la fecha guardada.
+                                            </p>
+                                        )}
+                                    <Field label="Descripción (opcional)">
+                                        <Textarea
+                                            name="description"
+                                            rows={3}
+                                            maxLength={255}
+                                            value={values.description}
+                                            onChange={(event) =>
+                                                setField("description", event.target.value)
+                                            }
+                                        />
+                                    </Field>
+                                </fieldset>
                             </fieldset>
                         </AccordionContent>
                     </AccordionItem>

@@ -24,6 +24,14 @@ import {
 } from "@/shared/components/ui/sheet";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { Spinner } from "@/shared/components/ui/spinner";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/shared/components/ui/select";
+import { ConsentCheckbox } from "@/shared/components/forms/consent-checkbox";
 
 const questionTypes = {
     text: "Texto",
@@ -296,24 +304,31 @@ export function EventQuestions({
                                     />
                                 </Field>
                                 <Field label="Tipo de respuesta">
-                                    <select
-                                        className="border-input h-9 w-full max-w-xs rounded-md border bg-white px-2"
+                                    <Select
                                         value={draft.type}
-                                        onChange={(e) =>
+                                        onValueChange={(type) =>
                                             update({
-                                                type: e.target.value as FormField["type"],
+                                                type: type as FormField["type"],
                                                 options: [],
                                                 minValue: null,
                                                 maxValue: null,
                                             })
                                         }
                                     >
-                                        {Object.entries(questionTypes).map(([type, label]) => (
-                                            <option key={type} value={type}>
-                                                {label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        <SelectTrigger
+                                            className="w-full bg-white"
+                                            aria-label="Tipo de respuesta"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {Object.entries(questionTypes).map(([type, label]) => (
+                                                <SelectItem key={type} value={type}>
+                                                    {label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </Field>
                                 {hasOptions && (
                                     <Field label="Opciones (una por línea)">
@@ -356,15 +371,13 @@ export function EventQuestions({
                                         ))}
                                     </div>
                                 )}
-                                <label className="flex items-center gap-2 text-sm">
-                                    <input
-                                        type="checkbox"
-                                        className="accent-meevent-ink size-4"
-                                        checked={draft.required}
-                                        onChange={(e) => update({ required: e.target.checked })}
-                                    />
-                                    Respuesta obligatoria
-                                </label>
+                                <ConsentCheckbox
+                                    id="event-question-required"
+                                    animated
+                                    label="Respuesta obligatoria"
+                                    checked={draft.required}
+                                    onChange={(event) => update({ required: event.target.checked })}
+                                />
                             </fieldset>
                             <footer className="flex flex-wrap justify-end gap-2 border-t border-neutral-200 px-4 py-3 sm:px-6">
                                 <Button

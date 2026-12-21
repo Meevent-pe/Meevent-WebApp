@@ -44,7 +44,7 @@ export const ticketInputSchema = z
         description: z.string().max(255),
         priceCents: z.number().int().min(0).max(MAX_TICKET_PRICE_CENTS),
         quantityTotal: z.number().int().min(1).max(5000),
-        maxPerOrder: z.number().int().min(1).max(10),
+        maxPerOrder: z.number().int().min(0).max(10),
         salesStartAt: z.iso.datetime({ offset: true }).optional(),
         salesEndAt: z.iso.datetime({ offset: true }).optional(),
     })
@@ -109,6 +109,7 @@ export const changeSchema = z.object({
     revision: z.number().int(),
     status: z.enum(["DRAFT", "PENDING", "APPROVED", "REJECTED", "WITHDRAWN"]),
     essential: z.boolean(),
+    previousData: z.record(z.string(), z.unknown()).optional(),
     proposedData: z.record(z.string(), z.unknown()),
     reason: z.string(),
     decisionReason: z.string().nullable(),

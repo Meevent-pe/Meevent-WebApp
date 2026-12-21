@@ -35,7 +35,14 @@ const sections = [
         title: "Datos del evento",
         description: "Título, descripción y portada",
         icon: FileText,
-        fields: ["title", "description", "adultsOnly", "bannerUrl", "squareImageUrl"],
+        fields: [
+            "title",
+            "description",
+            "adultsOnly",
+            "bannerUrl",
+            "squareImageUrl",
+            "categorySlug",
+        ],
     },
     {
         id: "schedule",
@@ -61,7 +68,7 @@ const sections = [
 
 type Intention = "draft" | "continue";
 
-export function EventCreateForm() {
+export function EventCreateForm({ categories }: { categories: { slug: string; name: string }[] }) {
     const router = useRouter();
     const formElement = useRef<HTMLFormElement>(null);
     const inFlight = useRef(false);
@@ -77,6 +84,7 @@ export function EventCreateForm() {
         defaultValues: {
             title: "",
             description: "",
+            categorySlug: "",
             bannerUrl: "",
             squareImageUrl: "",
             adultsOnly: false,
@@ -137,6 +145,8 @@ export function EventCreateForm() {
                 if (!values.bannerUrl && !bannerFile) {
                     fieldErrors.bannerUrl = "Selecciona una portada para el evento";
                 }
+                if (!values.categorySlug)
+                    fieldErrors.categorySlug = "Selecciona una categoría para continuar.";
                 if (Object.keys(fieldErrors).length) {
                     reportFailure({
                         success: false,
@@ -237,6 +247,7 @@ export function EventCreateForm() {
                 <div className="min-w-0 space-y-4">
                     <div className="rounded-xl border border-neutral-200 bg-white px-3 shadow-xs sm:px-5">
                         <EventFormFields
+                            categories={categories}
                             form={form}
                             bannerFile={bannerFile}
                             squareImageFile={squareImageFile}

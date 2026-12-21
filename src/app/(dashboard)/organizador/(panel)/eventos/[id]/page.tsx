@@ -7,7 +7,16 @@ import {
     EventPublicationFooter,
 } from "@/features/organizer/components/event-publication-guide";
 import { notFound, redirect } from "next/navigation";
-import { CalendarDays, ClipboardList, Eye, ImageIcon, Monitor, Ticket } from "lucide-react";
+import {
+    CalendarDays,
+    ClipboardList,
+    Eye,
+    ImageIcon,
+    MapPin,
+    Monitor,
+    Ticket,
+    UsersRound,
+} from "lucide-react";
 import { ConfigurationSection } from "@/features/organizer/components/event-configuration-section";
 import { EventConfigurationAccordion } from "@/features/organizer/components/event-configuration-accordion";
 import { EventConfigurationSave } from "@/features/organizer/components/event-configuration-save";
@@ -34,6 +43,8 @@ import {
 } from "@/features/events/catalog/event-visibility-panel";
 import { visibilityLabels } from "@/features/events/catalog/contracts";
 import { cn } from "@/shared/lib/utils";
+import { catalogApi } from "@/features/events/catalog/catalog-api.server";
+import { EventDescription } from "@/features/events/components/event-description";
 
 export const metadata = {
     title: "Administrar evento | Meevent",
@@ -46,73 +57,140 @@ const eventDate = new Intl.DateTimeFormat("es-PE", {
     timeZone: "America/Lima",
 });
 
-function EventDetailsSummary({ event }: { event: EventResponseDto }) {
+function EventDetailsSummary({
+    event,
+    categoryName,
+}: {
+    event: EventResponseDto;
+    categoryName?: string;
+}) {
     return (
-        <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-5">
-            <h3 className="mb-4 font-semibold">Información actual</h3>
-            <div className="grid min-w-0 gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-6">
-                <dl className="grid min-w-0 content-start gap-x-5 gap-y-4 sm:grid-cols-2">
-                    <div className="sm:col-span-2">
-                        <dt className="text-xs font-medium text-neutral-600">Título</dt>
-                        <dd className="mt-1 text-base font-semibold wrap-anywhere">
-                            {event.title}
-                        </dd>
-                    </div>
-                    <div className="sm:col-span-2">
-                        <dt className="text-xs font-medium text-neutral-600">Descripción</dt>
-                        <dd className="mt-1 wrap-anywhere whitespace-pre-wrap">
-                            {event.description || "Sin descripción"}
-                        </dd>
-                    </div>
-                    {[
-                        { label: "Inicio del evento", value: event.startsAt },
-                        { label: "Fin del evento", value: event.endsAt },
-                    ].map(({ label, value }) => (
-                        <div key={label} className="border-t border-neutral-100 pt-3">
-                            <dt className="text-xs font-medium text-neutral-600">{label} · Lima</dt>
-                            <dd className="mt-1">
-                                {value ? (
-                                    <time dateTime={value}>
-                                        {eventDate.format(new Date(value))}
-                                    </time>
-                                ) : (
-                                    "Por completar"
+        <section className="min-w-0 overflow-hidden rounded-lg border border-neutral-200 bg-white">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3.5 sm:px-5">
+                <h3 className="font-semibold">Información actual</h3>
+                {event.firstPublishedAt && (
+                    <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600">
+                        Versión vigente
+                    </span>
+                )}
+            </header>
+            <div className="grid min-w-0 gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-7">
+                <div className="min-w-0 space-y-4">
+                    <h4 className="text-xl leading-tight font-semibold tracking-tight wrap-anywhere text-neutral-950 sm:text-2xl">
+                        {event.title}
+                    </h4>
+                    {categoryName && (
+                        <span className="text-meevent-ink inline-flex rounded-full bg-rose-50 px-3 py-1 text-xs font-medium">
+                            {categoryName}
+                        </span>
+                    )}
+                    <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
+                        {[
+                            {
+                                label: "Inicio del evento",
+                                value: event.startsAt,
+                                Icon: CalendarDays,
+                            },
+                            { label: "Fin del evento", value: event.endsAt, Icon: CalendarDays },
+                        ].map(({ label, value, Icon }) => (
+                            <div
+                                key={label}
+                                className="relative min-w-0 rounded-md bg-neutral-50 p-3 pl-12"
+                            >
+                                <Icon
+                                    className="text-meevent-ink absolute top-3.5 left-3 size-4"
+                                    aria-hidden="true"
+                                />
+                                <dt className="text-xs font-medium text-neutral-600">
+                                    {label} · Lima
+                                </dt>
+                                <dd className="mt-1 font-medium">
+                                    {value ? (
+                                        <time dateTime={value}>
+                                            {eventDate.format(new Date(value))}
+                                        </time>
+                                    ) : (
+                                        "Por completar"
+                                    )}
+                                </dd>
+                            </div>
+                        ))}
+                        <div className="relative min-w-0 rounded-md bg-neutral-50 p-3 pl-12 sm:col-span-2">
+                            <MapPin
+                                className="text-meevent-ink absolute top-3.5 left-3 size-4"
+                                aria-hidden="true"
+                            />
+                            <dt className="text-xs font-medium text-neutral-600">Ubicación</dt>
+                            <dd className="mt-1 wrap-anywhere">
+                                <span className="block font-medium">
+                                    {event.venueName || event.address || "Por completar"}
+                                </span>
+                                {event.venueName && event.address && (
+                                    <span className="block text-neutral-600">{event.address}</span>
                                 )}
                             </dd>
                         </div>
-                    ))}
-                    <div className="border-t border-neutral-100 pt-3 sm:col-span-2">
-                        <dt className="text-xs font-medium text-neutral-600">Ubicación</dt>
-                        <dd className="mt-1 wrap-anywhere">
-                            <span className="block font-medium">
-                                {event.venueName || event.address || "Por completar"}
-                            </span>
-                            {event.venueName && event.address && (
-                                <span className="block text-neutral-600">{event.address}</span>
+                        <div className="relative min-w-0 rounded-md bg-neutral-50 p-3 pl-12 sm:col-span-2">
+                            <UsersRound
+                                className="text-meevent-ink absolute top-3.5 left-3 size-4"
+                                aria-hidden="true"
+                            />
+                            <dt className="text-xs font-medium text-neutral-600">
+                                Público del evento
+                            </dt>
+                            <dd className="mt-1 font-medium">
+                                {event.adultsOnly ? "Solo para mayores de 18 años" : "Todo público"}
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+                <dl
+                    className={cn(
+                        "grid min-w-0 items-start gap-3",
+                        event.squareImageUrl && "sm:grid-cols-[2fr_1fr]"
+                    )}
+                >
+                    <div>
+                        <dt className="mb-2 text-xs font-medium text-neutral-600">Portada</dt>
+                        <dd className="relative aspect-[2/1] overflow-hidden rounded-md bg-neutral-100">
+                            {event.bannerUrl ? (
+                                <Image
+                                    src={event.bannerUrl}
+                                    alt=""
+                                    fill
+                                    sizes="(min-width: 768px) 40vw, 100vw"
+                                    className="object-contain"
+                                />
+                            ) : (
+                                <span className="flex size-full items-center justify-center gap-2 text-neutral-600">
+                                    <ImageIcon className="size-4" aria-hidden="true" />
+                                    Sin portada
+                                </span>
                             )}
                         </dd>
                     </div>
-                </dl>
-                <dl>
-                    <dt className="mb-2 text-xs font-medium text-neutral-600">Portada</dt>
-                    <dd className="relative aspect-video overflow-hidden rounded-md bg-neutral-50">
-                        {event.bannerUrl ? (
-                            <Image
-                                src={event.bannerUrl}
-                                alt=""
-                                fill
-                                sizes="(min-width: 768px) 40vw, 100vw"
-                                className="object-cover"
-                            />
-                        ) : (
-                            <span className="flex size-full items-center justify-center gap-2 text-neutral-600">
-                                <ImageIcon className="size-4" aria-hidden="true" />
-                                Sin portada
-                            </span>
-                        )}
-                    </dd>
+                    {event.squareImageUrl && (
+                        <div className="min-w-0">
+                            <dt className="mb-2 text-xs font-medium text-neutral-600">
+                                Imagen cuadrada
+                            </dt>
+                            <dd className="relative aspect-square overflow-hidden rounded-md bg-neutral-100">
+                                <Image
+                                    src={event.squareImageUrl}
+                                    alt=""
+                                    fill
+                                    sizes="(min-width: 768px) 20vw, 100vw"
+                                    className="object-contain"
+                                />
+                            </dd>
+                        </div>
+                    )}
                 </dl>
             </div>
+            <section className="space-y-2 border-t border-neutral-100 px-4 py-4 sm:px-5">
+                <h4 className="text-sm font-semibold text-neutral-800">Descripción</h4>
+                <EventDescription description={event.description || "Sin descripción"} />
+            </section>
         </section>
     );
 }
@@ -142,6 +220,7 @@ export default async function OrganizerEventPage({ params }: { params: Promise<{
 
 async function EventConfiguration({ event, token }: { event: EventResponseDto; token: string }) {
     const { id } = event;
+    const categoryFilters = catalogApi.filters().catch(() => null);
     const [publication, [form, changes, discovery]] = await Promise.all([
         readEventPublicationForOrganizerView(token, id),
         Promise.allSettled([
@@ -151,11 +230,17 @@ async function EventConfiguration({ event, token }: { event: EventResponseDto; t
         ]),
     ]);
     const { tickets, readiness, now } = publication;
+    const categories = (await categoryFilters)?.categories ?? [];
     const stage = draftPublicationStage(event);
     const editable = configurationEditable(event);
+    const visibilityLocked =
+        event.salesPaused ||
+        (event.firstPublishedAt !== null &&
+            (changes.status !== "fulfilled" ||
+                changes.value.some((change) => change.status === "PENDING")));
     const canSaveVisibility =
         discovery.status === "fulfilled" &&
-        allowedEventVisibility(event, discovery.value.visibility).length > 0;
+        allowedEventVisibility(event, discovery.value.visibility, visibilityLocked).length > 0;
     const formId = editable ? `event-details-${id}` : undefined;
     const canDelete =
         event.deletedAt === null &&
@@ -166,7 +251,7 @@ async function EventConfiguration({ event, token }: { event: EventResponseDto; t
     const questionCount = form.status === "fulfilled" ? (form.value?.schemaJson.length ?? 0) : null;
     return (
         <EventConfigurationSave
-            key={id}
+            key={`${id}-${visibilityLocked ? "locked" : "available"}`}
             eventId={id}
             serverVisibility={discovery.status === "fulfilled" ? discovery.value.visibility : null}
         >
@@ -195,16 +280,25 @@ async function EventConfiguration({ event, token }: { event: EventResponseDto; t
                     >
                         {editable ? (
                             <EventEditForm
+                                categories={categories}
                                 key={`${event.id}-${event.contentVersion}`}
                                 event={event}
                                 formId={formId}
                             />
                         ) : (
                             <>
-                                <EventDetailsSummary event={event} />
+                                <EventDetailsSummary
+                                    event={event}
+                                    categoryName={
+                                        categories.find(
+                                            (category) => category.slug === event.categorySlug
+                                        )?.name
+                                    }
+                                />
                                 {event.firstPublishedAt &&
                                     (changes.status === "fulfilled" ? (
                                         <EventChanges
+                                            categories={categories}
                                             event={event}
                                             changes={changes.value}
                                             now={now}
@@ -278,7 +372,11 @@ async function EventConfiguration({ event, token }: { event: EventResponseDto; t
                         }
                     >
                         {discovery.status === "fulfilled" ? (
-                            <EventVisibilityPanel event={event} settings={discovery.value} />
+                            <EventVisibilityPanel
+                                event={event}
+                                settings={discovery.value}
+                                visibilityLocked={visibilityLocked}
+                            />
                         ) : (
                             <FormAlert
                                 type="error"

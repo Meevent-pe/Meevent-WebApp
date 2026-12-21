@@ -23,6 +23,7 @@ const labels: Record<string, string> = {
     startsAt: "Inicio",
     endsAt: "Fin",
     bannerUrl: "Banner",
+    categorySlug: "Categoría",
     description: "Descripción",
     venueName: "Recinto",
     address: "Dirección",

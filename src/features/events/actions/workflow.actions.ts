@@ -88,7 +88,12 @@ export async function eventWorkflowAction(
                     eventId,
                     `/ticket-types/${command.id}`,
                     "PATCH",
-                    initial ? command.data : { quantityTotal: command.data.quantityTotal }
+                    initial
+                        ? command.data
+                        : {
+                              quantityTotal: command.data.quantityTotal,
+                              maxPerOrder: command.data.maxPerOrder,
+                          }
                 );
                 break;
             }

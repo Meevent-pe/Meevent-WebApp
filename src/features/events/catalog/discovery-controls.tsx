@@ -40,7 +40,8 @@ export function VisibilityForm({
     const id = useId();
     const configuration = useEventConfigurationSave();
     const saved = configuration?.savedVisibility ?? current;
-    const selection = configuration?.visibility ?? saved;
+    const draft = configuration?.visibility;
+    const selection = draft && allowed.includes(draft) ? draft : saved;
     const pending = configuration?.savingVisibility || configuration?.details.pending;
     const showInvitationHint = awaitingPublication && selection === "INVITE_ONLY";
     const invitationHintId = `${id}-invitation-hint`;
@@ -52,7 +53,7 @@ export function VisibilityForm({
                 {options.map(({ value, description, icon: Icon }) => {
                     const label = visibilityLabels[value];
                     const disabled =
-                        !configuration || (value !== saved && !allowed.includes(value));
+                        !configuration || !allowed.length || (value !== saved && !allowed.includes(value));
                     const selected = selection === value;
                     const labelId = `${id}-${value}-label`;
                     const descriptionId = `${id}-${value}-description`;
@@ -107,7 +108,7 @@ export function VisibilityForm({
                                     >
                                         {description}
                                     </span>
-                                    {disabled && (
+                                    {disabled && !selected && (
                                         <span className="block text-xs text-neutral-500">
                                             No disponible
                                         </span>
