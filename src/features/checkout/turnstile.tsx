@@ -8,6 +8,14 @@ type Turnstile = {
     render: (element: HTMLElement, config: Record<string, unknown>) => string;
     remove: (id: string) => void;
 };
+export type TurnstileAction =
+    | "checkout"
+    | "complaint"
+    | "login"
+    | "signup"
+    | "forgot_password"
+    | "reset_password"
+    | "resend_verification";
 declare global {
     interface Window {
         turnstile?: Turnstile;
@@ -18,7 +26,7 @@ export function TurnstileChallenge({
     action = "checkout",
 }: {
     onToken: (token: string) => void;
-    action?: "checkout" | "complaint";
+    action?: TurnstileAction;
 }) {
     const host = useRef<HTMLDivElement>(null);
     const callback = useRef(onToken);
@@ -33,11 +41,11 @@ export function TurnstileChallenge({
         const id = window.turnstile.render(host.current, {
             sitekey: key,
             action,
-            ...(action === "checkout"
+            ...(action !== "complaint"
                 ? {
                       appearance: "interaction-only",
                       theme: "light",
-                      size: "flexible",
+                      size: host.current.clientWidth < 300 ? "compact" : "flexible",
                       language: "es",
                   }
                 : {}),

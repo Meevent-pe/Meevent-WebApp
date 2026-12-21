@@ -27,14 +27,25 @@ import { eventReturnPath, getAuthenticatedHome } from "@/features/auth/lib/auth-
 import { mapZodValidationError } from "@/shared/lib/map-zod-validation-error";
 import type { ActionResult } from "@/shared/types/action-result.types";
 
-export async function loginAction(input: unknown): Promise<ActionResult> {
+const invalidCaptcha: ActionResult = {
+    success: false,
+    code: "INVALID_CAPTCHA",
+    message: "Completa la verificación de seguridad e intenta nuevamente.",
+};
+
+function validCaptchaToken(token: unknown): token is string {
+    return typeof token === "string" && token.trim().length > 0 && token.length <= 2048;
+}
+
+export async function loginAction(input: unknown, captchaToken: unknown): Promise<ActionResult> {
+    if (!validCaptchaToken(captchaToken)) return invalidCaptcha;
     const parsed = loginSchema.safeParse(input);
     if (!parsed.success) {
         return mapZodValidationError(parsed.error);
     }
 
     try {
-        const response = await authApi.login(toLoginRequestDto(parsed.data));
+        const response = await authApi.login(toLoginRequestDto(parsed.data), captchaToken);
         const session = await createSession(response.accessToken);
 
         return {
@@ -49,7 +60,12 @@ export async function loginAction(input: unknown): Promise<ActionResult> {
 
 const EVENT_RETURN_COOKIE = "meevent_event_after_verification";
 
-export async function registerAction(input: unknown, continuation?: unknown): Promise<ActionResult> {
+export async function registerAction(
+    input: unknown,
+    continuation: unknown,
+    captchaToken: unknown,
+): Promise<ActionResult> {
+    if (!validCaptchaToken(captchaToken)) return invalidCaptcha;
     const parsed = registerSchema.safeParse(input);
     if (!parsed.success) {
         return mapZodValidationError(parsed.error);
@@ -58,6 +74,7 @@ export async function registerAction(input: unknown, continuation?: unknown): Pr
     try {
         const message = await authApi.register(
             toRegisterRequestDto(parsed.data),
+            captchaToken,
             parsed.data.accountType === "ORGANIZER"
                 ? {
                       accepted_organizer_legal: parsed.data.acceptedOrganizerLegal,
@@ -104,21 +121,27 @@ export async function verifyEmailAction(requestId: unknown): Promise<ActionResul
     }
 }
 
-export async function forgotPasswordAction(input: unknown): Promise<ActionResult> {
+export async function forgotPasswordAction(input: unknown, captchaToken: unknown): Promise<ActionResult> {
+    if (!validCaptchaToken(captchaToken)) return invalidCaptcha;
     const parsed = forgotPasswordSchema.safeParse(input);
     if (!parsed.success) {
         return mapZodValidationError(parsed.error);
     }
 
     try {
-        const message = await authApi.forgotPassword(toForgotPasswordRequestDto(parsed.data));
+        const message = await authApi.forgotPassword(toForgotPasswordRequestDto(parsed.data), captchaToken);
         return { success: true, message };
     } catch (error) {
         return mapAuthError(error, "No se pudo procesar la solicitud.");
     }
 }
 
-export async function resetPasswordAction(requestId: unknown, input: unknown): Promise<ActionResult> {
+export async function resetPasswordAction(
+    requestId: unknown,
+    input: unknown,
+    captchaToken: unknown,
+): Promise<ActionResult> {
+    if (!validCaptchaToken(captchaToken)) return invalidCaptcha;
     const form = resetPasswordFormSchema.safeParse(input);
     if (!form.success) return mapZodValidationError(form.error);
     const parsed = resetPasswordSchema.safeParse({
@@ -130,7 +153,7 @@ export async function resetPasswordAction(requestId: unknown, input: unknown): P
     }
 
     try {
-        const message = await authApi.resetPassword(toResetPasswordRequestDto(parsed.data));
+        const message = await authApi.resetPassword(toResetPasswordRequestDto(parsed.data), captchaToken);
         await removeAuthLink("reset");
         return { success: true, message };
     } catch (error) {
@@ -138,14 +161,15 @@ export async function resetPasswordAction(requestId: unknown, input: unknown): P
     }
 }
 
-export async function googleLoginAction(input: unknown): Promise<ActionResult> {
+export async function googleLoginAction(input: unknown, captchaToken: unknown): Promise<ActionResult> {
+    if (!validCaptchaToken(captchaToken)) return invalidCaptcha;
     const parsed = googleLoginSchema.safeParse(input);
     if (!parsed.success) {
         return mapZodValidationError(parsed.error);
     }
 
     try {
-        const response = await authApi.googleLogin(toGoogleLoginRequestDto(parsed.data));
+        const response = await authApi.googleLogin(toGoogleLoginRequestDto(parsed.data), captchaToken);
         const session = await createSession(response.accessToken);
         return {
             success: true,
@@ -157,7 +181,8 @@ export async function googleLoginAction(input: unknown): Promise<ActionResult> {
     }
 }
 
-export async function googleRegisterAction(input: unknown): Promise<ActionResult> {
+export async function googleRegisterAction(input: unknown, captchaToken: unknown): Promise<ActionResult> {
+    if (!validCaptchaToken(captchaToken)) return invalidCaptcha;
     const parsed = googleRegisterSchema.safeParse(input);
     if (!parsed.success) return mapZodValidationError(parsed.error);
     try {
@@ -168,6 +193,7 @@ export async function googleRegisterAction(input: unknown): Promise<ActionResult
                 accepted_legal: data.acceptedLegal,
                 legal_version: data.legalVersion,
             },
+            captchaToken,
             data.accountType === "ORGANIZER"
                 ? {
                       accepted_organizer_legal: data.acceptedOrganizerLegal,
@@ -186,11 +212,12 @@ export async function googleRegisterAction(input: unknown): Promise<ActionResult
     }
 }
 
-export async function resendVerificationAction(input: unknown): Promise<ActionResult> {
+export async function resendVerificationAction(input: unknown, captchaToken: unknown): Promise<ActionResult> {
+    if (!validCaptchaToken(captchaToken)) return invalidCaptcha;
     const parsed = forgotPasswordSchema.safeParse(input);
     if (!parsed.success) return mapZodValidationError(parsed.error);
     try {
-        return { success: true, message: await authApi.resendVerification(parsed.data.email) };
+        return { success: true, message: await authApi.resendVerification(parsed.data.email, captchaToken) };
     } catch (error) {
         return mapAuthError(error, "No se pudo solicitar el reenvío.");
     }

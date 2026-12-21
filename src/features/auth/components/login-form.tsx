@@ -17,6 +17,8 @@ import { registrationHref } from "@/features/auth/lib/auth-navigation";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas/auth.schemas";
 import { Input } from "@/shared/components/ui/input";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
+import { TurnstileChallenge } from "@/features/checkout/turnstile";
+import { useAuthTurnstile } from "@/features/auth/hooks/use-auth-turnstile";
 
 interface LoginFormProps {
     initialMessage?: string;
@@ -28,6 +30,7 @@ const subscribeToHydration = () => () => undefined;
 
 export function LoginForm({ initialMessage, redirectTo, compact = false }: LoginFormProps) {
     const router = useRouter();
+    const captcha = useAuthTurnstile();
     const isHydrated = useSyncExternalStore(
         subscribeToHydration,
         () => true,
@@ -63,11 +66,13 @@ export function LoginForm({ initialMessage, redirectTo, compact = false }: Login
     }, [initialMessage]);
 
     const onSubmit = handleSubmit(async (values) => {
-        const actionResult: ActionResult = await loginAction(values).catch(() => ({
+        const token = captcha.takeToken();
+        if (!token) return;
+        const actionResult: ActionResult = await loginAction(values, token).catch(() => ({
             success: false,
             message: "No se pudo iniciar sesión. Intenta nuevamente.",
             code: "CONNECTION_ERROR",
-        }));
+        })).finally(captcha.resetChallenge);
 
         if (!actionResult.success) {
             applyActionFieldErrors(actionResult.fieldErrors, setError);
@@ -135,9 +140,10 @@ export function LoginForm({ initialMessage, redirectTo, compact = false }: Login
                     </div>
                 </div>
 
+                <TurnstileChallenge key={captcha.challenge} action="login" onToken={captcha.onToken} />
                 <button
                     type="submit"
-                    disabled={isSubmitting || !isHydrated}
+                    disabled={isSubmitting || !isHydrated || !captcha.ready}
                     className="bg-meevent-ink hover:bg-meevent-ink/90 mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:ring-[#f2405c]/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {isSubmitting ? (
@@ -152,7 +158,13 @@ export function LoginForm({ initialMessage, redirectTo, compact = false }: Login
             </form>
 
             <div className="mt-4 space-y-3">
-                <GoogleAuthButton mode="login" redirectTo={redirectTo} designed />
+                <GoogleAuthButton
+                    mode="login"
+                    redirectTo={redirectTo}
+                    designed
+                    disabled={isSubmitting || !captcha.ready}
+                    captcha={captcha}
+                />
             </div>
 
             <p className="mt-5 text-center text-sm leading-relaxed text-[#624954]">

@@ -18,6 +18,8 @@ import {
 } from "@/features/auth/schemas/auth.schemas";
 import { Input } from "@/shared/components/ui/input";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
+import { TurnstileChallenge } from "@/features/checkout/turnstile";
+import { useAuthTurnstile } from "@/features/auth/hooks/use-auth-turnstile";
 
 interface ResendVerificationFormProps {
     initialEmail?: string;
@@ -30,6 +32,7 @@ export function ResendVerificationForm({
     compact = false,
     onConnectionError,
 }: ResendVerificationFormProps) {
+    const captcha = useAuthTurnstile();
     const { isCoolingDown, secondsRemaining, startCooldown } = useAuthEmailCooldown();
     const {
         register,
@@ -42,11 +45,14 @@ export function ResendVerificationForm({
     });
 
     const onSubmit = handleSubmit(async (values) => {
-        const actionResult: ActionResult = await resendVerificationAction(values).catch(() => ({
+        if (isCoolingDown) return;
+        const token = captcha.takeToken();
+        if (!token) return;
+        const actionResult: ActionResult = await resendVerificationAction(values, token).catch(() => ({
             success: false,
             message: "No se pudo solicitar el reenvío. Intenta nuevamente.",
             code: "CONNECTION_ERROR",
-        }));
+        })).finally(captcha.resetChallenge);
 
         if (!actionResult.success && actionResult.code === "CONNECTION_ERROR") {
             onConnectionError?.();
@@ -92,9 +98,10 @@ export function ResendVerificationForm({
                 <input type="hidden" {...register("email")} />
             )}
 
+            <TurnstileChallenge key={captcha.challenge} action="resend_verification" onToken={captcha.onToken} />
             <button
                 type="submit"
-                disabled={isSubmitting || isCoolingDown}
+                disabled={isSubmitting || isCoolingDown || !captcha.ready}
                 className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-linear-[187deg] from-[#ff3e5d] to-[#ff798e] px-4 text-base font-medium text-[#ebf2ff] transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
                 {isSubmitting ? (

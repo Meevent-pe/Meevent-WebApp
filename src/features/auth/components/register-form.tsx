@@ -18,6 +18,8 @@ import { ConsentCheckbox } from "@/shared/components/forms/consent-checkbox";
 import { Input } from "@/shared/components/ui/input";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
 import { cn } from "@/shared/lib/utils";
+import { TurnstileChallenge } from "@/features/checkout/turnstile";
+import { useAuthTurnstile } from "@/features/auth/hooks/use-auth-turnstile";
 
 interface RegisterFormProps {
     versions: { legal_version: string; organizer_legal_version: string };
@@ -37,6 +39,7 @@ export function RegisterForm({
     onRegistered,
     onGoogleRegistered,
 }: RegisterFormProps) {
+    const captcha = useAuthTurnstile();
     const {
         register,
         handleSubmit,
@@ -69,11 +72,13 @@ export function RegisterForm({
     const consentsAccepted = acceptedLegal && (!acceptsOrganizerTerms || acceptedOrganizerLegal);
 
     const onSubmit = handleSubmit(async (values) => {
-        const actionResult: ActionResult = await registerAction(values, next).catch(() => ({
+        const token = captcha.takeToken();
+        if (!token) return;
+        const actionResult: ActionResult = await registerAction(values, next, token).catch(() => ({
             success: false,
             message: "No se pudo crear la cuenta. Intenta nuevamente.",
             code: "CONNECTION_ERROR",
-        }));
+        })).finally(captcha.resetChallenge);
 
         if (!actionResult.success) {
             applyActionFieldErrors(actionResult.fieldErrors, setError);
@@ -229,9 +234,10 @@ export function RegisterForm({
                     )}
                 </div>
 
+                <TurnstileChallenge key={captcha.challenge} action="signup" onToken={captcha.onToken} />
                 <button
                     type="submit"
-                    disabled={isSubmitting || !consentsAccepted}
+                    disabled={isSubmitting || !consentsAccepted || !captcha.ready}
                     className="bg-meevent-ink enabled:hover:bg-meevent-ink/90 flex h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white transition-colors duration-300 disabled:cursor-not-allowed disabled:bg-[#eadde2] disabled:text-[#624954] motion-reduce:transition-none"
                 >
                     {isSubmitting ? (
@@ -252,7 +258,8 @@ export function RegisterForm({
                         legalVersion: versions.legal_version,
                         organizerLegalVersion: versions.organizer_legal_version,
                     }}
-                    disabled={isSubmitting || !consentsAccepted}
+                    disabled={isSubmitting || !consentsAccepted || !captcha.ready}
+                    captcha={captcha}
                     onSuccess={onGoogleRegistered}
                 />
                 <div
