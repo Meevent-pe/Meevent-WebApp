@@ -17,18 +17,21 @@ import {
 
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
+import cardGridStyles from "./catalog-card-grid.module.css";
 
 const desktopQuery = "(min-width: 64rem)";
+const tabletQuery = "(min-width: 48rem)";
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
-function subscribeToDesktop(update: () => void) {
-    const media = matchMedia(desktopQuery);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+function subscribeToColumns(update: () => void) {
+    const media = [matchMedia(tabletQuery), matchMedia(desktopQuery)];
+    media.forEach((query) => query.addEventListener("change", update));
+    return () => media.forEach((query) => query.removeEventListener("change", update));
 }
 
 const isDesktop = () => matchMedia(desktopQuery).matches;
-const mobileOnServer = () => false;
+const getColumns = () => (isDesktop() ? 5 : matchMedia(tabletQuery).matches ? 3 : 2);
+const serverColumns = () => 2;
 
 export function CatalogCardCarousel({
     label,
@@ -41,9 +44,9 @@ export function CatalogCardCarousel({
     rows: 1 | 2;
     interval?: number;
 }) {
-    const desktop = useSyncExternalStore(subscribeToDesktop, isDesktop, mobileOnServer);
+    const columns = useSyncExternalStore(subscribeToColumns, getColumns, serverColumns);
     const cards = Children.toArray(children);
-    const pageSize = (desktop ? 4 : 2) * rows;
+    const pageSize = (rows === 2 ? columns : Math.min(columns, 3)) * rows;
     const pages = Array.from({ length: Math.ceil(cards.length / pageSize) }, (_, index) =>
         cards.slice(index * pageSize, (index + 1) * pageSize)
     );
@@ -53,7 +56,7 @@ export function CatalogCardCarousel({
             {pages.map((page, index) => (
                 <li
                     key={index}
-                    className="grid grid-cols-2 content-start gap-3 sm:gap-4 lg:grid-cols-4"
+                    className={cn(cardGridStyles.grid, rows === 1 && cardGridStyles.category)}
                 >
                     {page}
                 </li>
@@ -78,10 +81,12 @@ export function CatalogCarousel({
     const carousel = useRef<HTMLDivElement>(null);
     const [edges, setEdges] = useState({ start: true, end: true, index: 0 });
     const [paused, setPaused] = useState(false);
-    const count = Children.count(children);
+    const items = Children.toArray(children);
+    const count = items.length;
     const hasOverflow = !edges.start || !edges.end;
     const paged = mode !== "strip";
     const banner = mode === "banner";
+    const loopBanner = banner && count > 1;
 
     useEffect(() => {
         const list = viewport.current;
@@ -89,6 +94,11 @@ export function CatalogCarousel({
         function update() {
             if (!list) return;
             const { scrollLeft, clientWidth, scrollWidth } = list;
+            if (loopBanner && clientWidth && scrollLeft >= count * clientWidth - 1) {
+                list.scrollTo({ left: 0, behavior: "instant" });
+                setEdges({ start: true, end: false, index: 0 });
+                return;
+            }
             const start = scrollLeft <= 2;
             const end = scrollWidth - clientWidth - scrollLeft <= 2;
             const index =
@@ -109,7 +119,7 @@ export function CatalogCarousel({
             observer.disconnect();
             list.removeEventListener("scroll", update);
         };
-    }, [count, paged]);
+    }, [count, paged, loopBanner]);
 
     function goToPage(index: number) {
         const list = viewport.current;
@@ -120,18 +130,22 @@ export function CatalogCarousel({
         });
     }
 
-    const advance = useCallback((direction: number, loop = false) => {
-        const list = viewport.current;
-        const item = list?.firstElementChild;
-        if (!list?.clientWidth || !item) return;
-        const gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
-        const step = item.getBoundingClientRect().width + gap;
-        const itemsPerView = Math.max(1, Math.floor((list.clientWidth + gap + 1) / step));
-        const behavior = matchMedia(reducedMotionQuery).matches ? "instant" : "smooth";
-        const atEnd = list.scrollWidth - list.clientWidth - list.scrollLeft <= 2;
-        if (loop && atEnd) list.scrollTo({ left: 0, behavior });
-        else list.scrollBy({ left: direction * step * itemsPerView, behavior });
-    }, []);
+    const advance = useCallback(
+        (direction: number, loop = false) => {
+            const list = viewport.current;
+            const item = list?.firstElementChild;
+            if (!list?.clientWidth || !item) return;
+            const gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
+            const step = item.getBoundingClientRect().width + gap;
+            const itemsPerView = Math.max(1, Math.floor((list.clientWidth + gap + 1) / step));
+            const behavior = matchMedia(reducedMotionQuery).matches ? "instant" : "smooth";
+            const atEnd = list.scrollWidth - list.clientWidth - list.scrollLeft <= 2;
+            if (loop && atEnd)
+                list.scrollTo({ left: 0, behavior: loopBanner ? "instant" : behavior });
+            else list.scrollBy({ left: direction * step * itemsPerView, behavior });
+        },
+        [loopBanner]
+    );
 
     useEffect(() => {
         if (!interval || !hasOverflow || paused) return;
@@ -154,7 +168,7 @@ export function CatalogCarousel({
     }, [advance, banner, hasOverflow, interval, paused]);
 
     const controlClass = cn(
-        "size-11 shrink-0 p-0",
+        "size-8 shrink-0 p-0",
         banner
             ? "text-white hover:bg-white/20 hover:text-white"
             : paged
@@ -184,19 +198,30 @@ export function CatalogCarousel({
                 )}
             >
                 {paged
-                    ? Children.map(children, (page, index) =>
+                    ? items.map((page, index) =>
                           isValidElement<ComponentProps<"li">>(page)
                               ? cloneElement(page, { inert: edges.index !== index })
                               : page
                       )
-                    : children}
+                    : items}
+                {loopBanner &&
+                    (() => {
+                        const first = items[0];
+                        return isValidElement<ComponentProps<"li">>(first)
+                            ? cloneElement(first, {
+                                  key: "loop-first",
+                                  inert: true,
+                                  "aria-hidden": true,
+                              })
+                            : null;
+                    })()}
             </ul>
             {hasOverflow && (
                 <div
                     className={cn(
                         "z-10 flex items-center justify-center gap-1 rounded-lg",
                         banner
-                            ? "absolute bottom-1.5 left-1/2 -translate-x-1/2 gap-0 rounded-full bg-[#291820]/65 px-1 text-white sm:bottom-4"
+                            ? "absolute bottom-2 left-1/2 -translate-x-1/2 gap-0 rounded-full bg-[#291820]/50 px-1 text-white sm:bottom-4"
                             : paged
                               ? "mt-3"
                               : "absolute right-2 bottom-full mb-2 bg-[#fbf8f9] p-0.5"
@@ -209,7 +234,7 @@ export function CatalogCarousel({
                         aria-controls={listId}
                         disabled={edges.start}
                         onClick={() => advance(-1)}
-                        className={cn(controlClass, paged && "max-lg:hidden!")}
+                        className={cn(controlClass, banner ? "hidden!" : paged && "max-lg:hidden!")}
                     >
                         <ChevronLeft
                             className={paged ? "size-3.5" : undefined}
@@ -233,7 +258,7 @@ export function CatalogCarousel({
                                     aria-controls={listId}
                                     aria-current={index === edges.index ? "page" : undefined}
                                     onClick={() => goToPage(index)}
-                                    className="group grid size-11 place-items-center rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+                                    className="group grid h-7 w-6 place-items-center rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
                                 >
                                     <span
                                         aria-hidden="true"
@@ -255,14 +280,14 @@ export function CatalogCarousel({
                         aria-controls={listId}
                         disabled={edges.end}
                         onClick={() => advance(1)}
-                        className={cn(controlClass, paged && "max-lg:hidden!")}
+                        className={cn(controlClass, banner ? "hidden!" : paged && "max-lg:hidden!")}
                     >
                         <ChevronRight
                             className={paged ? "size-3.5" : undefined}
                             aria-hidden="true"
                         />
                     </Button>
-                    {!banner && interval && (
+                    {interval && (
                         <Button
                             size="sm"
                             variant="ghost"
@@ -271,10 +296,15 @@ export function CatalogCarousel({
                             onClick={() => setPaused(!paused)}
                             className={cn(
                                 controlClass,
-                                "text-meevent-ink ml-0.5 motion-reduce:hidden! max-lg:hidden!"
+                                "ml-0.5 motion-reduce:hidden!",
+                                banner ? "text-white" : "text-meevent-ink max-lg:hidden!"
                             )}
                         >
-                            {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+                            {paused ? (
+                                <Play className="size-3.5" aria-hidden="true" />
+                            ) : (
+                                <Pause className="size-3.5" aria-hidden="true" />
+                            )}
                         </Button>
                     )}
                 </div>

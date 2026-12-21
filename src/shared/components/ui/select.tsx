@@ -8,6 +8,16 @@ import { cn } from "@/shared/lib/utils";
 
 const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
+const SelectGroup = SelectPrimitive.Group;
+
+function SelectLabel({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.Label>) {
+    return (
+        <SelectPrimitive.Label
+            className={cn("px-3 pt-2 pb-1 text-xs font-semibold text-neutral-500", className)}
+            {...props}
+        />
+    );
+}
 
 function SelectTrigger({
     className,
@@ -91,4 +101,4 @@ function SelectItem({
     );
 }
 
-export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue };
+export { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue };
