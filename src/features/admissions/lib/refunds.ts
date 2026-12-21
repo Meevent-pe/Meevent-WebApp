@@ -5,6 +5,9 @@ export function ticketRefundHref(order: string) {
 }
 
 export function refundAvailability(eligibility: RefundEligibility, history: Refund[]) {
+    if (history.some((refund) => refund.kind === "ORDER")) {
+        return { status: "order-refund" } as const;
+    }
     const requested = new Set(history.flatMap((refund) => refund.ticketIds));
     const tickets = eligibility.tickets.filter(
         (ticket) => ticket.status === "VALID" && !requested.has(ticket.id)

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ChevronRight, ClipboardList, Ticket, UserRound } from "lucide-react";
+import { ArrowUpRight, ChevronRight, ClipboardList, Ticket, Undo2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { displayDate, soles } from "@/features/admissions/lib/view";
@@ -31,6 +31,7 @@ import {
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 import { AssistedTicketDelivery } from "./assisted-ticket-delivery";
+import type { OrganizerRefund } from "@/features/admissions/contracts";
 
 type Answers = Awaited<ReturnType<typeof readOrderAnswers>>;
 type Tickets = Awaited<ReturnType<typeof readOrderDetails>>["tickets"];
@@ -66,6 +67,7 @@ export function OrderDetailSheet({
         totalCents: number;
         buyerFullName?: string | null;
         buyerEmail?: string | null;
+        refunds?: OrganizerRefund[];
     };
     status: string;
     initiallyOpen?: boolean;
@@ -88,6 +90,7 @@ export function OrderDetailSheet({
     const doorHref = `/organizador/eventos/${eventId}/ingreso?${new URLSearchParams({ search: number })}#lista-de-puerta`;
 
     const totalCents = order.totalCents;
+    const refunds = order.refunds ?? [];
     const loadDetails = useCallback(() => {
         if (!hasIssuedTickets) return;
         load(async () => {
@@ -146,6 +149,100 @@ export function OrderDetailSheet({
                     </SheetDescription>
                 </SheetHeader>
                 <div className="min-h-0 flex-1 divide-y divide-neutral-200 overflow-y-auto overscroll-y-contain px-4 sm:px-6">
+                    {refunds.length > 0 && (
+                        <section
+                            className="space-y-3 border-b border-neutral-200 py-5 sm:py-6"
+                            aria-label="Devoluciones del pedido"
+                        >
+                            <h3 className="flex items-center gap-2 font-semibold">
+                                <Undo2 className="text-meevent-ink size-4" aria-hidden="true" />
+                                Devoluciones del pedido
+                            </h3>
+                            <dl className="grid grid-cols-2 gap-3 rounded-md bg-neutral-50 p-3">
+                                <div>
+                                    <dt className="text-xs text-neutral-600">Pendiente</dt>
+                                    <dd className="font-semibold tabular-nums">
+                                        {soles(
+                                            refunds
+                                                .filter((refund) => refund.status === "PENDING")
+                                                .reduce(
+                                                    (sum, refund) => sum + refund.amountCents,
+                                                    0
+                                                )
+                                        )}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-neutral-600">Devuelto</dt>
+                                    <dd className="font-semibold tabular-nums">
+                                        {soles(
+                                            refunds
+                                                .filter((refund) => refund.status === "CONFIRMED")
+                                                .reduce(
+                                                    (sum, refund) => sum + refund.amountCents,
+                                                    0
+                                                )
+                                        )}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <ul className="divide-y divide-neutral-100">
+                                {refunds.map((refund) => (
+                                    <li
+                                        key={refund.kind + refund.id}
+                                        className="flex flex-wrap items-start justify-between gap-2 py-2"
+                                    >
+                                        <div className="min-w-0 space-y-1 text-sm">
+                                            <p className="font-medium">
+                                                {refund.kind === "TICKETS"
+                                                    ? `${refund.ticketCount} ${refund.ticketCount === 1 ? "entrada" : "entradas"}`
+                                                    : "Saldo del pedido"}{" "}
+                                                · {soles(refund.amountCents)}
+                                            </p>
+                                            <p className="text-xs text-neutral-600">
+                                                {displayDate(
+                                                    refund.confirmedAt ?? refund.createdAt
+                                                )}
+                                            </p>
+                                            {!!refund.ticketIds?.length && (
+                                                <p className="text-xs wrap-anywhere text-neutral-600">
+                                                    Entradas{" "}
+                                                    {refund.ticketIds
+                                                        .map((id) => "#" + id)
+                                                        .join(", ")}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <JourneyStatus
+                                            tone={
+                                                refund.status === "CONFIRMED"
+                                                    ? "success"
+                                                    : "warning"
+                                            }
+                                        >
+                                            {refund.status === "CONFIRMED"
+                                                ? refund.amountCents > 0
+                                                    ? "Devuelta"
+                                                    : "Confirmada"
+                                                : "Pendiente"}
+                                        </JourneyStatus>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="text-xs leading-relaxed text-neutral-600">
+                                Meevent gestiona el reembolso. Las entradas seleccionadas para
+                                devolución quedan invalidadas.
+                            </p>
+                            {refunds.some((refund) => refund.status === "PENDING") && (
+                                <a
+                                    className="text-meevent-ink inline-flex text-sm font-medium hover:underline"
+                                    href={`mailto:team@meevent.com.pe?subject=${encodeURIComponent("Consulta sobre devolución " + number)}`}
+                                >
+                                    Consultar con Meevent
+                                </a>
+                            )}
+                        </section>
+                    )}
                     <section className="space-y-4 py-5 sm:py-6">
                         <div className="flex items-start gap-3">
                             <span className="text-meevent-ink grid size-9 shrink-0 place-items-center rounded-lg bg-rose-50">

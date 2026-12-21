@@ -13,7 +13,10 @@ declare global {
         turnstile?: Turnstile;
     }
 }
-export function TurnstileChallenge({ onToken, action = "checkout" }: {
+export function TurnstileChallenge({
+    onToken,
+    action = "checkout",
+}: {
     onToken: (token: string) => void;
     action?: "checkout" | "complaint";
 }) {
@@ -30,6 +33,14 @@ export function TurnstileChallenge({ onToken, action = "checkout" }: {
         const id = window.turnstile.render(host.current, {
             sitekey: key,
             action,
+            ...(action === "checkout"
+                ? {
+                      appearance: "interaction-only",
+                      theme: "light",
+                      size: "flexible",
+                      language: "es",
+                  }
+                : {}),
             callback: (token: string) => {
                 setError("");
                 callback.current(token);
