@@ -10,6 +10,19 @@ const categories = [
     { slug: "negocios-y-tecnologia", name: "Negocios y tecnología" },
     { slug: "comunidad", name: "Comunidad" },
     { slug: "otros", name: "Otros" },
+    { slug: "teatro-y-danza", name: "Teatro y danza" },
+    { slug: "cine-y-fotografia", name: "Cine y fotografía" },
+    { slug: "comedia", name: "Comedia" },
+    { slug: "festivales", name: "Festivales" },
+    { slug: "fiestas-y-vida-nocturna", name: "Fiestas y vida nocturna" },
+    { slug: "ferias-y-exposiciones", name: "Ferias y exposiciones" },
+    { slug: "salud-y-bienestar", name: "Salud y bienestar" },
+    { slug: "familia-y-ninos", name: "Familia y niños" },
+    { slug: "viajes-y-aventura", name: "Viajes y aventura" },
+    { slug: "ciencia-y-innovacion", name: "Ciencia e innovación" },
+    { slug: "videojuegos-y-esports", name: "Videojuegos y esports" },
+    { slug: "moda-y-diseno", name: "Moda y diseño" },
+    { slug: "voluntariado-y-causas", name: "Voluntariado y causas" },
 ];
 
 const venues = [

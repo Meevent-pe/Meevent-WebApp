@@ -82,6 +82,25 @@ test(
     }
 );
 
+test("the home promotion links to the appropriate organizer journey", { skip: !base }, async () => {
+    const cases = [
+        [undefined, "/registro?next=%2Forganizador%2Factivacion"],
+        ["ATTENDEE", "/organizador/activacion"],
+        ["ORGANIZER", "/organizador/eventos/nuevo"],
+    ];
+    for (const [role, destination] of cases) {
+        const response = await get("/", role);
+        assert.equal(response.status, 200);
+        const html = await response.text();
+        const promo = html.match(
+            /<a\b[^>]*aria-label="Crea tu propio evento en Meevent[^"]*"[^>]*>/
+        )?.[0];
+        assert.ok(promo, role ?? "guest");
+        assert.ok(promo.includes(`href="${destination}"`), promo);
+        assert.match(html, /organizer-promotion\.png/);
+    }
+});
+
 test(
     "an invitation keeps private details and checkout scoped to the verified session",
     { skip: !base },
