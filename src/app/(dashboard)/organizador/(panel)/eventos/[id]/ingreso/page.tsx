@@ -151,14 +151,6 @@ export default async function DoorPage({
                                             >
                                                 {ticketLabels[ticket.status]}
                                             </JourneyStatus>
-                                            {ticket.refundStatus && (
-                                                <p className="mt-1 text-xs text-neutral-600">
-                                                    Devolución{" "}
-                                                    {ticket.refundStatus === "CONFIRMED"
-                                                        ? "confirmada"
-                                                        : "pendiente"}
-                                                </p>
-                                            )}
                                             {ticket.attended && ticket.status !== "USED" && (
                                                 <p className="text-xs text-neutral-600">
                                                     Asistencia contabilizada

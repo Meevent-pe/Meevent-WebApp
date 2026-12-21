@@ -1,5 +1,8 @@
 import "server-only";
 
+import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
+import { headers as requestHeaders } from "next/headers";
 import { getServerEnv } from "@/shared/config/env.server";
 import type { ApiErrorDto } from "@/shared/types/api-error.types";
 
@@ -53,11 +56,22 @@ function isApiErrorDto(value: unknown): value is ApiErrorDto {
     return typeof candidate.code === "string" && typeof candidate.message === "string";
 }
 
-async function backendFetch(
-    endpoint: string,
-    options: BackendRequestOptions = {}
-) {
+async function backendFetch(endpoint: string, options: BackendRequestOptions = {}) {
     const headers = new Headers(options.headers);
+    const sharedSecret = process.env.MEEVENT_BFF_IP_SECRET;
+    if (sharedSecret && process.env.VERCEL === "1") {
+        // Vercel replaces the incoming forwarding header at its trusted edge.
+        const ip = (await requestHeaders()).get("x-forwarded-for")?.trim();
+        if (ip && isIP(ip)) {
+            const timestamp = String(Math.floor(Date.now() / 1000));
+            const signature = createHmac("sha256", sharedSecret)
+                .update(`${timestamp}\n${ip}`)
+                .digest("hex");
+            headers.set("X-Meevent-Client-IP", ip);
+            headers.set("X-Meevent-IP-Timestamp", timestamp);
+            headers.set("X-Meevent-IP-Signature", signature);
+        }
+    }
 
     if (options.body !== undefined && !headers.has("Content-Type")) {
         headers.set("Content-Type", "application/json");

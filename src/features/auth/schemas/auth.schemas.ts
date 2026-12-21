@@ -47,7 +47,10 @@ const optionalPeruvianPhoneSchema = z
 
 export const loginSchema = z.object({
     email: emailSchema,
-    password: z.string().min(1, "Ingresa tu contraseña"),
+    password: z
+        .string()
+        .min(1, "Ingresa tu contraseña")
+        .refine((value) => new TextEncoder().encode(value).length <= 72, "Máximo 72 bytes UTF-8"),
 });
 
 export const registerSchema = z
@@ -104,7 +107,7 @@ export const verifyEmailSchema = z.object({
 });
 
 export const googleLoginSchema = z.object({
-    credential: z.string().min(1, "Google no devolvió una credencial válida"),
+    credential: z.string().min(1, "Google no devolvió una credencial válida").max(8192),
 });
 
 export const googleRegisterSchema = googleLoginSchema
