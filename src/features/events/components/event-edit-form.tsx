@@ -16,6 +16,7 @@ import {
 } from "@/features/events/components/event-form-fields";
 import { uploadEventBanner } from "@/features/events/lib/cloudinary-upload";
 import { toPeruDateTimeInput } from "@/features/events/lib/event-date-time";
+import { PERU_DEPARTMENTS } from "@/shared/constants/peru-departments";
 import {
     eventDraftUpdateSchema,
     eventUpdateSchema,
@@ -24,6 +25,18 @@ import {
 import type { EventResponseDto } from "@/features/events/types/event-api.types";
 import { FormAlert } from "@/shared/components/forms/form-alert";
 import { SubmitButton } from "@/shared/components/forms/submit-button";
+import { Textarea } from "@/shared/components/ui/textarea";
+import {
+    AlertDialog,
+    AlertDialogContent,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogCancel,
+    AlertDialogAction,
+} from "@/shared/components/ui/alert-dialog";
+import { toEventUpdateRequestDto } from "@/features/events/mappers/event-request.mapper";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
 import type { ActionResult } from "@/shared/types/action-result.types";
 import { useEventConfigurationSave } from "@/features/organizer/components/event-configuration-save";
@@ -33,6 +46,7 @@ function toEventFormValues(event: EventResponseDto): EventFormValues {
 
     return {
         title: event.title,
+        categorySlug: event.categorySlug ?? "",
         description: event.description ?? "",
         bannerUrl: event.bannerUrl ?? "",
         squareImageUrl: event.squareImageUrl ?? "",
@@ -51,10 +65,12 @@ function toEventFormValues(event: EventResponseDto): EventFormValues {
 }
 
 export function EventEditForm({
+    categories,
     event,
     proposal = false,
     formId,
 }: {
+    categories: { slug: string; name: string }[];
     event: EventResponseDto;
     proposal?: boolean;
     formId?: string;
@@ -65,6 +81,7 @@ export function EventEditForm({
     const [squareImageFile, setSquareImageFile] = useState<File | null>(null);
     const [uploadingBanner, setUploadingBanner] = useState(false);
     const [reason, setReason] = useState("");
+    const [reviewValues, setReviewValues] = useState<EventFormValues | null>(null);
     const inFlight = useRef(false);
     const formElement = useRef<HTMLFormElement>(null);
     const configuration = useEventConfigurationSave();
@@ -164,6 +181,61 @@ export function EventEditForm({
             inFlight.current = false;
         }
     }
+    function prepareProposal(values: EventFormValues) {
+        if (!reason.trim()) {
+            toast.error("Indica el motivo de la propuesta.");
+            return;
+        }
+        setReviewValues(values);
+    }
+    const reviewPayload = reviewValues ? toEventUpdateRequestDto(reviewValues, event) : {};
+    const fieldLabels = {
+        title: "Título",
+        description: "Descripción",
+        categorySlug: "Categoría",
+        bannerUrl: "Portada panorámica",
+        squareImageUrl: "Imagen cuadrada",
+        removeSquareImage: "Imagen cuadrada",
+        startsAt: "Inicio",
+        endsAt: "Fin",
+        venueName: "Recinto",
+        address: "Dirección",
+        cityId: "Departamento",
+        location: "Ubicación",
+        salesOpenAt: "Apertura de ventas",
+        salesCloseAt: "Cierre de ventas",
+        adultsOnly: "Público del evento",
+    } as const;
+    const reviewEntries = Object.entries(reviewPayload).filter(
+        ([key]) =>
+            key !== "latitude" &&
+            key !== "longitude" &&
+            key !== "timezone" &&
+            !["venueName", "address", "cityId"].includes(key) &&
+            !(squareImageFile && key === "removeSquareImage")
+    );
+    if (
+        reviewValues &&
+        ["latitude", "longitude", "venueName", "address", "cityId"].some((key) =>
+            Object.hasOwn(reviewPayload, key)
+        )
+    ) {
+        reviewEntries.push([
+            "location",
+            [
+                reviewValues.venueName,
+                reviewValues.address,
+                PERU_DEPARTMENTS.find((department) => department.id === Number(reviewValues.cityId))
+                    ?.name,
+            ]
+                .filter(Boolean)
+                .join("\n"),
+        ]);
+    }
+    if (bannerFile && !reviewPayload.bannerUrl)
+        reviewEntries.push(["bannerUrl", "Nueva portada seleccionada"]);
+    if (squareImageFile && !reviewPayload.squareImageUrl)
+        reviewEntries.push(["squareImageUrl", "Nueva imagen seleccionada"]);
     const pending = isSubmitting || uploadingBanner;
     const dirty = isDirty || Boolean(bannerFile || squareImageFile);
     useEffect(() => {
@@ -184,7 +256,12 @@ export function EventEditForm({
         <form
             id={formId}
             ref={formElement}
-            onSubmit={(event) => void handleSubmit(saveEvent, revealValidationErrors)(event)}
+            onSubmit={(event) =>
+                void handleSubmit(
+                    proposal ? prepareProposal : saveEvent,
+                    revealValidationErrors
+                )(event)
+            }
             className="mx-auto max-w-6xl space-y-6"
             noValidate
         >
@@ -195,6 +272,7 @@ export function EventEditForm({
                 </p>
             )}
             <EventFormFields
+                categories={categories}
                 form={form}
                 bannerFile={bannerFile}
                 squareImageFile={squareImageFile}
@@ -221,19 +299,28 @@ export function EventEditForm({
             />
 
             {proposal ? (
-                <label className="block max-w-2xl space-y-2 text-sm">
-                    Motivo de la propuesta
-                    <textarea
+                <section className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                    <label htmlFor="proposal-reason" className="text-sm font-semibold">
+                        Motivo de la propuesta
+                    </label>
+                    <Textarea
+                        id="proposal-reason"
                         required
                         maxLength={2000}
                         value={reason}
+                        placeholder="Cuéntanos por qué necesitas actualizar el evento."
                         onChange={(e) => setReason(e.target.value)}
-                        className="block w-full rounded-lg border p-3"
+                        className="max-h-48 min-h-24 bg-white"
                     />
-                    <span className="text-neutral-600">
-                        Después de guardar, envía la propuesta a revisión desde esta sección.
-                    </span>
-                </label>
+                    <div className="flex justify-between gap-3 text-xs text-neutral-600">
+                        <p>
+                            Los cambios esenciales requieren al menos 72 horas de anticipación.
+                            Podrían pausar las ventas y habilitar devoluciones cuando se envíen a
+                            revisión.
+                        </p>
+                        <span className="shrink-0 tabular-nums">{reason.length}/2000</span>
+                    </div>
+                </section>
             ) : null}
 
             {result ? (
@@ -256,6 +343,60 @@ export function EventEditForm({
                         {proposal ? "Guardar propuesta privada" : "Guardar cambios"}
                     </SubmitButton>
                 </div>
+            )}
+            {proposal && (
+                <AlertDialog
+                    open={reviewValues !== null}
+                    onOpenChange={(open) => {
+                        if (!open) setReviewValues(null);
+                    }}
+                >
+                    <AlertDialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Revisa los cambios de tu propuesta</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Se guardará como borrador privado. El evento publicado conserva sus
+                                datos hasta que se aprueben los cambios.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <dl className="divide-y rounded-md border px-3 text-sm">
+                            {reviewEntries.map(([key, value]) => (
+                                <div key={key} className="py-3">
+                                    <dt className="font-semibold">
+                                        {fieldLabels[key as keyof typeof fieldLabels] ?? key}
+                                    </dt>
+                                    <dd className="mt-1 max-h-28 overflow-y-auto break-words whitespace-pre-wrap text-neutral-600">
+                                        {key === "categorySlug"
+                                            ? (categories.find(
+                                                  (category) => category.slug === value
+                                              )?.name ?? String(value))
+                                            : key === "removeSquareImage"
+                                              ? "Se quitará la imagen cuadrada"
+                                              : key === "bannerUrl" || key === "squareImageUrl"
+                                                ? "Se reemplazará la imagen"
+                                                : /At$/.test(key)
+                                                  ? toPeruDateTimeInput(String(value)).replace(
+                                                        "T",
+                                                        " "
+                                                    )
+                                                  : String(value)}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Volver a editar</AlertDialogCancel>
+                            <AlertDialogAction
+                                onClick={() => {
+                                    setReviewValues(null);
+                                    void handleSubmit(saveEvent, revealValidationErrors)();
+                                }}
+                            >
+                                Guardar propuesta
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             )}
         </form>
     );

@@ -10,9 +10,7 @@ import { validateEventBannerFile } from "./event-banner-validation";
 const preferredWidth = 1600;
 
 export function bannerOutputWidth({ width, height }: Area, format: EventImageFormat = "banner") {
-    const { aspect } = EVENT_IMAGE_FORMATS[format];
-    const availableWidth = Math.min(width, height * aspect, preferredWidth);
-    return Math.floor(availableWidth / aspect) * aspect;
+    return width > 0 && height > 0 ? (format === "square" ? 1200 : preferredWidth) : 0;
 }
 
 export function drawBannerCrop(
@@ -51,10 +49,10 @@ export async function exportBannerCrop(
     sourceName: string,
     format: EventImageFormat = "banner"
 ) {
-    const { aspect, minWidth, minSize } = EVENT_IMAGE_FORMATS[format];
+    const { aspect } = EVENT_IMAGE_FORMATS[format];
     const width = bannerOutputWidth(area, format);
-    if (width < minWidth) {
-        throw new Error(`El recorte debe medir al menos ${minSize}.`);
+    if (!width) {
+        throw new Error("Selecciona un área válida para recortar.");
     }
 
     const canvas = document.createElement("canvas");

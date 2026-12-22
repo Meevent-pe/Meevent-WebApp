@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { z } from "zod";
 import type { IScannerControls } from "@zxing/browser";
 import {
     ArrowLeft,
@@ -59,20 +60,17 @@ function useTicketScanner(
     const [error, setError] = useState<string>();
     const [result, setResult] = useState<Scan>();
 
-    useEffect(
-        () => {
-            const element = video.current;
-            return () => {
-                // Invalidate any camera request still in flight when the scanner unmounts.
-                // eslint-disable-next-line react-hooks/exhaustive-deps
-                generation.current++;
-                controls.current?.stop();
-                stream.current?.getTracks().forEach((track) => track.stop());
-                if (element) element.srcObject = null;
-            };
-        },
-        [video]
-    );
+    useEffect(() => {
+        const element = video.current;
+        return () => {
+            // Invalidate any camera request still in flight when the scanner unmounts.
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+            generation.current++;
+            controls.current?.stop();
+            stream.current?.getTracks().forEach((track) => track.stop());
+            if (element) element.srcObject = null;
+        };
+    }, [video]);
 
     function stop() {
         generation.current++;
@@ -90,12 +88,10 @@ function useTicketScanner(
     async function scan(value: string) {
         const code = value.trim();
         if (running.current) return;
-        if (!code || code.length > 256) {
+        if (!z.uuid().safeParse(code).success) {
             stop();
             setResult(undefined);
-            setError(
-                code ? "El código supera los 256 caracteres." : "Ingresa el código de la entrada."
-            );
+            setError(code ? "El QR es inválido." : "Ingresa el código de la entrada.");
             return;
         }
         running.current = true;

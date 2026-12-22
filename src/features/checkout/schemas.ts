@@ -40,6 +40,14 @@ export const paymentFormSchema = z.object({
     formToken: z.string().min(1),
     publicKey: z.string().min(1),
 });
+export const pendingReservationSchema = z.object({
+    orderNumber: orderNumberSchema,
+    title: z.string(),
+    slug: z.string(),
+    bannerUrl: z.string().nullable().transform(trustedCloudinaryImage),
+    totalCents: z.number().int().nonnegative().safe(),
+    expiresAt: z.string(),
+});
 export const checkoutStatusSchema = z.object({
     orderNumber: orderNumberSchema,
     status: z.enum([

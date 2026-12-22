@@ -16,9 +16,12 @@ import { FormAlert } from "@/shared/components/forms/form-alert";
 import { FormField } from "@/shared/components/forms/form-field";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
 import type { ActionResult } from "@/shared/types/action-result.types";
+import { TurnstileChallenge } from "@/features/checkout/turnstile";
+import { useAuthTurnstile } from "@/features/auth/hooks/use-auth-turnstile";
 
 export function ResetPasswordForm({ requestId }: { requestId?: string }) {
     const router = useRouter();
+    const captcha = useAuthTurnstile();
     const [result, setResult] = useState<ActionResult | null>(null);
     const {
         register,
@@ -50,16 +53,20 @@ export function ResetPasswordForm({ requestId }: { requestId?: string }) {
     }
 
     const onSubmit = handleSubmit(async (values) => {
+        const token = captcha.takeToken();
+        if (!token) return;
         setResult(null);
         let actionResult: ActionResult;
         try {
-            actionResult = await resetPasswordAction(requestId, values);
+            actionResult = await resetPasswordAction(requestId, values, token);
         } catch {
             setResult({
                 success: false,
                 message: "No se pudo guardar la contraseña. Intenta nuevamente.",
             });
             return;
+        } finally {
+            captcha.resetChallenge();
         }
         setResult(actionResult);
 
@@ -117,9 +124,10 @@ export function ResetPasswordForm({ requestId }: { requestId?: string }) {
                     />
                 ) : null}
 
+                <TurnstileChallenge key={captcha.challenge} action="reset_password" onToken={captcha.onToken} />
                 <button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !captcha.ready}
                     className="h-[52px] w-full rounded-lg bg-linear-[187deg] from-[#ff3e5d] to-[#ff798e] text-[15px] font-medium text-white disabled:opacity-60"
                 >
                     {isSubmitting ? "Guardando..." : "Enviar"}

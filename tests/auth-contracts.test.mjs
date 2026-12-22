@@ -4,9 +4,19 @@ import {
     registerSchema,
     googleRegisterSchema,
     passwordSchema,
+    loginSchema,
+    googleLoginSchema,
     verifyEmailSchema,
     resendVerificationSchema,
 } from "../src/features/auth/schemas/auth.schemas.ts";
+
+test("login rejects credentials outside the backend limits", () => {
+    const email = "buyer@example.test";
+    assert.equal(loginSchema.safeParse({ email, password: "é".repeat(36) }).success, true);
+    assert.equal(loginSchema.safeParse({ email, password: "é".repeat(37) }).success, false);
+    assert.equal(googleLoginSchema.safeParse({ credential: "a".repeat(8192) }).success, true);
+    assert.equal(googleLoginSchema.safeParse({ credential: "a".repeat(8193) }).success, false);
+});
 import {
     organizerOnboardingSchema,
     organizerProfileSchema,

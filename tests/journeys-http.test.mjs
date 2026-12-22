@@ -265,6 +265,8 @@ test(
         assert.match(accountResults, /17\.37/);
         assert.match(orders, /aria-label="Pedidos del evento"/);
         assert.match(orders, /aria-label="Ver detalle del pedido QA-0001"/);
+        assert.match(orders, /Devolución pendiente/);
+        assert.match(orders, /Devolución parcial confirmada/);
         assert.match(orders, /Registrar venta externa/);
         const oldExternal = await request(`${event}/ventas-externas?page=1`, owner);
         assert.equal(oldExternal.status, 307);

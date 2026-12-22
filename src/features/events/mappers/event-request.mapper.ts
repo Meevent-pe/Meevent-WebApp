@@ -27,6 +27,8 @@ export function toEventCreateRequestDto(values: EventFormValues): EventCreateReq
     const address = values.address.trim();
     return {
         title: values.title.trim(),
+        visibility: "PUBLIC",
+        ...(values.categorySlug ? { categorySlug: values.categorySlug } : {}),
         ...(values.adultsOnly ? { adultsOnly: true } : {}),
         ...(description ? { description } : {}),
         ...(values.bannerUrl ? { bannerUrl: values.bannerUrl } : {}),
@@ -63,6 +65,8 @@ export function toEventUpdateRequestDto(
     const longitude = normalizeCoordinate(values.longitude);
 
     if (title !== current.title) payload.title = title;
+    if (values.categorySlug && values.categorySlug !== current.categorySlug)
+        payload.categorySlug = values.categorySlug;
     if (values.adultsOnly !== undefined && values.adultsOnly !== (current.adultsOnly ?? false))
         payload.adultsOnly = values.adultsOnly;
     if (description !== (current.description ?? "")) payload.description = description;

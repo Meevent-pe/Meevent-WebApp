@@ -35,7 +35,7 @@ export const publicEventSchema = z
                 priceCents: z.number().int().nonnegative(),
                 currency: z.string(),
                 salesStatus: z.string(),
-                maxPerOrder: z.number().int().positive().nullable().optional(),
+                maxPerOrder: z.number().int().nonnegative().nullable().optional(),
                 quantityTotal: z.number().int().nonnegative().optional(),
                 quantitySold: z.number().int().nonnegative().optional(),
                 effectiveSalesStartAt: z.string().nullish(),

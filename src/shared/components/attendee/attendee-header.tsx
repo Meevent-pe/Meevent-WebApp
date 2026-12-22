@@ -7,6 +7,11 @@ import { AccountNavigation } from "@/features/auth/components/account-navigation
 import { AttendeeLoginDialog } from "@/features/auth/components/attendee-login-dialog";
 import { registrationHref } from "@/features/auth/lib/auth-navigation";
 import type { UserRole } from "@/features/auth/lib/session-claims";
+import {
+    CategoryIcon,
+    CategoryNavigationLinks,
+    groupCatalogCategories,
+} from "@/features/events/catalog/category-navigation";
 import { createEventHref } from "@/features/organizer/lib/create-event-link";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -47,6 +52,7 @@ export function AttendeeHeader({
 
     const showSearch = !primarySearchId || searchAboveHeader;
     const registerHref = registrationHref(returnTo);
+    const { primary, secondary } = groupCatalogCategories(categories);
     return (
         <>
             <div aria-hidden="true" className={primarySearchId ? "h-16" : "h-29 lg:h-16"} />
@@ -95,20 +101,24 @@ export function AttendeeHeader({
                                 Todos los eventos
                             </Link>
                             {categories.length > 0 && (
-                                <ul className="mt-1 max-h-[50dvh] overflow-y-auto border-t border-neutral-100 pt-1">
-                                    {categories.map(({ slug, name }) => (
-                                        <li key={slug}>
-                                            <Link
-                                                href={
-                                                    "/?" + new URLSearchParams({ category: slug })
-                                                }
-                                                className="block rounded-md px-3 py-2 text-sm hover:bg-rose-50"
-                                            >
-                                                {name}
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
+                                <div className="mt-1 max-h-[min(60dvh,var(--radix-popover-content-available-height))] overflow-y-auto border-t border-neutral-100 pt-1">
+                                    <CategoryNavigationLinks categories={primary} />
+                                    {secondary.length > 0 && (
+                                        <details className="group mt-1 border-t border-neutral-100 pt-1">
+                                            <summary className="focus-visible:outline-meevent-ink flex cursor-pointer list-none items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-rose-50 [&::-webkit-details-marker]:hidden">
+                                                <CategoryIcon slug="otros" />
+                                                <span className="flex-1">Otros</span>
+                                                <ChevronDown
+                                                    className="size-4 text-neutral-500 group-open:rotate-180"
+                                                    aria-hidden="true"
+                                                />
+                                            </summary>
+                                            <div className="ml-3 border-l border-neutral-100 pl-2">
+                                                <CategoryNavigationLinks categories={secondary} />
+                                            </div>
+                                        </details>
+                                    )}
+                                </div>
                             )}
                             <Link
                                 href="/ayuda"

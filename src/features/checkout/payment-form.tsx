@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { analyticsReadyEvent, trackFunnel } from "@/features/analytics/analytics-scripts";
-import { Clock3, CreditCard, LockKeyhole, RefreshCw } from "lucide-react";
+import { Clock3, CreditCard, LockKeyhole } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
     initCheckout,
@@ -31,6 +31,20 @@ import { displayDate } from "@/features/admissions/lib/view";
 import { CheckoutSummary, checkoutColumns, type CheckoutEventDetails } from "./checkout-summary";
 import styles from "./payment-form.module.css";
 
+function paymentError(error: KRError) {
+    const detail = [error.errorCode, error.errorMessage, error.detailedErrorMessage]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+    if (/insufficient|fondos insuficientes|saldo insuficiente/.test(detail))
+        return "Fondos insuficientes. Usa otra tarjeta o consulta con tu banco.";
+    if (/declin|rechaz|refus/.test(detail))
+        return "Tu tarjeta fue rechazada. Verifica los datos o intenta con otro medio de pago.";
+    if (error.field || error.children?.length || /invalid|inválid|formulario/.test(detail))
+        return "Revisa los campos señalados y vuelve a intentarlo.";
+    return "No pudimos completar el pago. Estamos verificando el estado de tu compra.";
+}
+
 function IzipayForm({
     number,
     form,
@@ -43,6 +57,7 @@ function IzipayForm({
     const [message, setMessage] = useState("Cargando formulario seguro de Izipay…");
     const [loadError, setLoadError] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [providerError, setProviderError] = useState(false);
     const host = useRef<HTMLDivElement>(null);
     useEffect(() => {
         let cancelled = false;
@@ -56,10 +71,18 @@ function IzipayForm({
                 );
                 if (cancelled) return;
                 library = KR;
-                await KR.setFormConfig({ formToken: form.formToken, "kr-language": "es-ES" });
+                await KR.setFormConfig({
+                    formToken: form.formToken,
+                    "kr-language": "es-ES",
+                    "kr-label-pan": "Número de tarjeta",
+                    "kr-label-expiry": "Vencimiento",
+                    "kr-label-security-code": "Código de seguridad",
+                    "kr-label-card-holder-name": "Nombre del titular",
+                });
                 if (cancelled) return;
                 await KR.onSubmit((data) => {
                     if (cancelled) return false;
+                    setProviderError(false);
                     setMessage("Verificando el resultado en Meevent…");
                     void verifyCheckoutReturn(number, {
                         "kr-answer": data.rawClientAnswer,
@@ -73,28 +96,31 @@ function IzipayForm({
                                 setMessage("");
                             } else
                                 setMessage(
-                                    "No se pudo verificar el retorno. Consulta el estado; la notificación de Izipay también puede confirmar el pago. No vuelvas a pagar si ya se realizó el cargo."
+                                    "Todavía no pudimos confirmar el pago. Consultaremos su estado automáticamente. Si se realizó el cargo, espera la confirmación antes de intentar pagar otra vez."
                                 );
                         })
                         .catch(() => {
                             if (!cancelled)
                                 setMessage(
-                                    "La verificación se interrumpió. Consulta el estado antes de volver a pagar."
+                                    "La verificación se interrumpió. Estamos consultando el estado de tu compra."
                                 );
                         });
                     return false;
                 });
-                await KR.onError(() => {
-                    if (!cancelled)
-                        setMessage(
-                            "Izipay no pudo completar el intento. Revisa el formulario o consulta el estado de la compra."
-                        );
+                await KR.onError((error) => {
+                    if (!cancelled) {
+                        setProviderError(true);
+                        setMessage(paymentError(error));
+                    }
                 });
                 if (cancelled || !host.current) return;
                 const result = await KR.renderElements(host.current);
                 if (cancelled) return;
                 await KR.showForm(result.result.formId);
-                if (!cancelled) setMessage("");
+                if (!cancelled)
+                    setMessage((previous) =>
+                        previous === "Cargando formulario seguro de Izipay…" ? "" : previous
+                    );
             } catch {
                 if (!cancelled) {
                     setLoadError(true);
@@ -121,22 +147,25 @@ function IzipayForm({
                 precedence="izipay"
             />
             {/* The provider owns all card inputs; Meevent never receives PAN/CVV. */}
-            <div ref={host} className={styles.izipayHost}>
+            <div ref={host} className={styles.izipayHost} data-provider-error={providerError}>
                 <div className="kr-embedded">
                     <div className="kr-pan" />
                     <div className="kr-expiry" />
                     <div className="kr-security-code" />
+                    <div className="kr-card-holder-name" />
                     <button className="kr-payment-button" />
                     <div className="kr-form-error" />
                 </div>
             </div>
             {message && (
-                <JourneyNotice tone={loadError ? "error" : "info"}>
-                    <p className="flex items-center gap-2">
-                        {loading && <Spinner aria-hidden="true" />}
-                        {message}
-                    </p>
-                </JourneyNotice>
+                <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1">
+                    <JourneyNotice tone={loadError || providerError ? "error" : "info"}>
+                        <p className="flex items-center gap-2">
+                            {loading && <Spinner aria-hidden="true" />}
+                            {message}
+                        </p>
+                    </JourneyNotice>
+                </div>
             )}
             {loadError && (
                 <Button variant="outline" onClick={() => window.location.reload()}>
@@ -160,6 +189,7 @@ export function Checkout({
     const [order, setOrder] = useState(initial);
     const [form, setForm] = useState<{ formToken: string; publicKey: string }>();
     const [error, setError] = useState("");
+    const [initError, setInitError] = useState("");
     const [verificationSent, setVerificationSent] = useState(false);
     const [expiryNoticeDismissed, setExpiryNoticeDismissed] = useState(false);
     const { isCoolingDown, secondsRemaining, startCooldown } = useAuthEmailCooldown();
@@ -244,18 +274,38 @@ export function Checkout({
         ? Math.max(0, Math.ceil((Date.parse(order.expiresAt) - now) / 1000))
         : null;
     const expired = remaining === 0;
+    const autoOpened = useRef(false);
+    const openPayment = useCallback(async () => {
+        setInitError("");
+        try {
+            const result = await initCheckout(number);
+            if (result.success) {
+                setForm(result.form);
+                await refresh();
+            } else setInitError(result.message);
+        } catch {
+            setInitError("No se pudo abrir Izipay. Reintenta con esta misma reserva.");
+        }
+    }, [number, refresh]);
+    useEffect(() => {
+        if (!paymentStep || resultView || expired || autoOpened.current) return;
+        autoOpened.current = true;
+        start(openPayment);
+    }, [paymentStep, resultView, expired, openPayment]);
     useEffect(() => {
         if (!shouldCheck) return;
-        let attempts = 0;
         const timer = window.setInterval(() => {
             if (document.hidden) return;
-            if (++attempts > (expired ? 30 : 15)) {
-                window.clearInterval(timer);
-                return;
-            }
             void refresh();
         }, 4000);
-        return () => window.clearInterval(timer);
+        const visibility = () => {
+            if (!document.hidden) void refresh();
+        };
+        document.addEventListener("visibilitychange", visibility);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener("visibilitychange", visibility);
+        };
     }, [expired, shouldCheck, refresh]);
     const blocked =
         order.status !== "REFUNDED" &&
@@ -314,20 +364,6 @@ export function Checkout({
                     {error && <JourneyNotice tone="error">{error}</JourneyNotice>}
                     <AlertDialogFooter>
                         <AlertDialogCancel className="h-11">Cerrar</AlertDialogCancel>
-                        {(!confirmedExpiry || order.totalCents > 0) && (
-                            <Button
-                                variant={confirmedExpiry ? "outline" : "default"}
-                                className={
-                                    confirmedExpiry
-                                        ? "h-11"
-                                        : "bg-meevent-ink hover:bg-meevent-ink/90 h-11"
-                                }
-                                disabled={pending}
-                                onClick={() => start(refresh)}
-                            >
-                                Consultar estado
-                            </Button>
-                        )}
                         {confirmedExpiry && (
                             <Link
                                 href={eventHref}
@@ -435,35 +471,30 @@ export function Checkout({
                         </div>
                     )}
                     <div className="flex flex-wrap items-center gap-2.5">
-                        {paymentStep && !expired && !form && (
-                            <Button
-                                className="bg-meevent-ink hover:bg-meevent-ink/90 h-11 w-full rounded-lg sm:w-auto"
-                                disabled={pending}
-                                onClick={() =>
-                                    start(async () => {
-                                        setError("");
-                                        try {
-                                            const result = await initCheckout(number);
-                                            if (result.success) {
-                                                setForm(result.form);
-                                                await refresh();
-                                            } else setError(result.message);
-                                        } catch {
-                                            setError(
-                                                "No se pudo abrir Izipay. Reintenta con esta misma reserva."
-                                            );
-                                        }
-                                    })
-                                }
-                            >
-                                {pending ? (
-                                    <Spinner aria-hidden="true" />
-                                ) : (
-                                    <LockKeyhole className="size-4" aria-hidden="true" />
-                                )}
-                                {pending ? "Preparando…" : "Abrir pago seguro con Izipay"}
-                            </Button>
-                        )}
+                        {paymentStep &&
+                            !expired &&
+                            !form &&
+                            (pending || !initError ? (
+                                <p
+                                    className="flex items-center gap-2 text-sm text-neutral-600"
+                                    role="status"
+                                >
+                                    <Spinner aria-hidden="true" /> Preparando formulario seguro…
+                                </p>
+                            ) : (
+                                <Button
+                                    className="bg-meevent-ink hover:bg-meevent-ink/90 h-11 w-full rounded-lg sm:w-auto"
+                                    disabled={pending}
+                                    onClick={() => start(openPayment)}
+                                >
+                                    {pending ? (
+                                        <Spinner aria-hidden="true" />
+                                    ) : (
+                                        <LockKeyhole className="size-4" aria-hidden="true" />
+                                    )}
+                                    {pending ? "Preparando…" : "Reintentar carga del pago"}
+                                </Button>
+                            ))}
                         {showExpiry && confirmedExpiry && (
                             <Link
                                 href={eventHref}
@@ -488,16 +519,18 @@ export function Checkout({
                                     Entra con el mismo correo verificado que usaste para reservar.
                                 </p>
                             </div>
-                        ) : (
-                            <Button
-                                variant="outline"
-                                className="h-11 w-full rounded-lg sm:w-auto"
-                                disabled={pending}
-                                onClick={() => start(refresh)}
+                        ) : shouldCheck ? (
+                            <p
+                                role="status"
+                                className="flex items-center gap-2 text-xs text-neutral-600"
                             >
-                                <RefreshCw className="size-4" aria-hidden="true" /> Consultar estado
-                            </Button>
-                        )}
+                                <span
+                                    className="size-2 rounded-full bg-emerald-500 motion-safe:animate-pulse"
+                                    aria-hidden="true"
+                                />
+                                El estado de la compra se actualiza automáticamente.
+                            </p>
+                        ) : null}
                     </div>
                     {order.status === "PENDING_VERIFICATION" && !expired && (
                         <div className="space-y-2">
@@ -542,6 +575,9 @@ export function Checkout({
                     )}
                     {error && (!showExpiry || expiryNoticeDismissed) && (
                         <JourneyNotice tone="error">{error}</JourneyNotice>
+                    )}
+                    {paymentStep && initError && (
+                        <JourneyNotice tone="error">{initError}</JourneyNotice>
                     )}
                 </section>
             </div>

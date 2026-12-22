@@ -17,6 +17,7 @@ interface GoogleAuthButtonProps {
     registration?: GoogleRegistrationOptions;
     onCredential?: (credential: string) => void;
     onSuccess?: (redirectTo?: string) => void;
+    captcha?: { takeToken: () => string; resetChallenge: () => void };
 }
 
 export interface GoogleRegistrationOptions {
@@ -34,18 +35,19 @@ export function GoogleAuthButton({
     registration,
     onCredential,
     onSuccess,
+    captcha,
 }: GoogleAuthButtonProps) {
     const router = useRouter();
     const isGoogleReady = useGoogleOAuthReady();
     const containerRef = useRef<HTMLDivElement>(null);
     const [isLoading, setIsLoading] = useState(false);
     const busyRef = useRef(false);
-    const optionsRef = useRef({ disabled, registration, onCredential, onSuccess, redirectTo });
+    const optionsRef = useRef({ disabled, registration, onCredential, onSuccess, redirectTo, captcha });
 
     // Keep the callback current without rebuilding Google's DOM when consent changes.
     useEffect(() => {
-        optionsRef.current = { disabled, registration, onCredential, onSuccess, redirectTo };
-    }, [disabled, registration, onCredential, onSuccess, redirectTo]);
+        optionsRef.current = { disabled, registration, onCredential, onSuccess, redirectTo, captcha };
+    }, [disabled, registration, onCredential, onSuccess, redirectTo, captcha]);
 
     const googleClientId = publicEnv?.googleClientId;
 
@@ -62,20 +64,26 @@ export function GoogleAuthButton({
         googleIdentity.initialize({
             client_id: googleClientId,
             callback: async ({ credential }) => {
-                const { disabled, registration, onCredential, onSuccess, redirectTo } =
+                const { disabled, registration, onCredential, onSuccess, redirectTo, captcha } =
                     optionsRef.current;
                 if (disabled || busyRef.current) return;
                 busyRef.current = true;
                 setIsLoading(true);
+                let captchaToken = "";
 
                 try {
                     if (onCredential) {
                         onCredential(credential);
                         return;
                     }
+                    captchaToken = captcha?.takeToken() ?? "";
+                    if (!captchaToken) {
+                        toast.error("Completa la verificación de seguridad e intenta nuevamente.");
+                        return;
+                    }
                     const result = registration
-                        ? await googleRegisterAction({ credential, ...registration })
-                        : await googleLoginAction({ credential });
+                        ? await googleRegisterAction({ credential, ...registration }, captchaToken)
+                        : await googleLoginAction({ credential }, captchaToken);
                     if (!result.success) {
                         toast.error(result.message);
                         return;
@@ -92,6 +100,7 @@ export function GoogleAuthButton({
                 } catch {
                     toast.error("No se pudo completar el acceso con Google.");
                 } finally {
+                    if (captchaToken) captcha?.resetChallenge();
                     busyRef.current = false;
                     setIsLoading(false);
                 }

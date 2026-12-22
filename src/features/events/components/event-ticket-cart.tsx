@@ -130,7 +130,7 @@ export function EventTicketCart({
         <>
             <aside
                 aria-labelledby="entradas"
-                className="min-w-0 border-y border-[#e9dce2] lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-11rem)] lg:flex-col"
+                className="min-w-0 rounded-lg border border-[#e9dce2] bg-white px-4 group-data-[section=info]/event-page:hidden lg:sticky lg:top-20 lg:flex! lg:max-h-[calc(100dvh-11rem)] lg:flex-col"
             >
                 <div className="flex shrink-0 items-center gap-3 border-b border-[#e9dce2] py-3">
                     <div className="flex items-center gap-2.5">
@@ -161,8 +161,14 @@ export function EventTicketCart({
                                 enabled && !paused && ticket.salesStatus === "ON_SALE";
                             const status = paused ? "Venta pausada" : states[ticket.salesStatus];
                             const quantity = quantities[ticket.id] ?? 0;
+                            const stock =
+                                ticket.quantityTotal === undefined ||
+                                ticket.quantitySold === undefined
+                                    ? Infinity
+                                    : Math.max(0, ticket.quantityTotal - ticket.quantitySold);
                             const limit = Math.min(
-                                ticket.maxPerOrder ?? orderTicketLimit,
+                                ticket.maxPerOrder || orderTicketLimit,
+                                stock,
                                 orderTicketLimit - count + quantity
                             );
                             return (
@@ -184,6 +190,19 @@ export function EventTicketCart({
                                                 {ticket.description}
                                             </p>
                                         )}
+                                        {selectable &&
+                                            quantity > 0 &&
+                                            quantity >=
+                                                Math.min(stock, ticket.maxPerOrder || Infinity) && (
+                                                <p
+                                                    role="status"
+                                                    className="animate-in fade-in slide-in-from-top-1 text-xs text-amber-800"
+                                                >
+                                                    {stock <= quantity
+                                                        ? "No quedan más entradas de este tipo."
+                                                        : "Alcanzaste el máximo por persona de este tipo."}
+                                                </p>
+                                            )}
                                         {status && (
                                             <p className="text-xs font-medium text-neutral-600">
                                                 {status}
@@ -218,6 +237,14 @@ export function EventTicketCart({
                             );
                         })}
                     </ul>
+                    {count >= orderTicketLimit && (
+                        <p
+                            role="status"
+                            className="animate-in fade-in slide-in-from-top-1 rounded-md bg-amber-50 p-3 text-xs text-amber-900"
+                        >
+                            Alcanzaste el máximo de 10 entradas por compra.
+                        </p>
+                    )}
                 </div>
             </aside>
 

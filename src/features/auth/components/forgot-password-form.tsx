@@ -20,10 +20,13 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { applyActionFieldErrors } from "@/shared/lib/apply-action-field-errors";
 import type { ActionResult } from "@/shared/types/action-result.types";
+import { TurnstileChallenge } from "@/features/checkout/turnstile";
+import { useAuthTurnstile } from "@/features/auth/hooks/use-auth-turnstile";
 
 const headingClass = "text-3xl leading-tight font-bold tracking-[-0.04em] sm:text-4xl";
 
 export function ForgotPasswordForm() {
+    const captcha = useAuthTurnstile();
     const [result, setResult] = useState<ActionResult | null>(null);
     const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
     const confirmationHeading = useRef<HTMLHeadingElement>(null);
@@ -46,12 +49,14 @@ export function ForgotPasswordForm() {
 
     const onSubmit = handleSubmit(async (values) => {
         if (isCoolingDown) return;
+        const token = captcha.takeToken();
+        if (!token) return;
         setResult(null);
-        const actionResult: ActionResult = await forgotPasswordAction(values).catch(() => ({
+        const actionResult: ActionResult = await forgotPasswordAction(values, token).catch(() => ({
             success: false,
             message: "No se pudo procesar la solicitud. Intenta nuevamente.",
             code: "CONNECTION_ERROR",
-        }));
+        })).finally(captcha.resetChallenge);
         setResult(actionResult);
 
         if (!actionResult.success) {
@@ -126,11 +131,12 @@ export function ForgotPasswordForm() {
                     </p>
                 )}
 
+                <TurnstileChallenge key={captcha.challenge} action="forgot_password" onToken={captcha.onToken} />
                 <Button
                     type="submit"
                     size="lg"
                     variant={requestedEmail ? "outline" : "default"}
-                    disabled={isSubmitting || isCoolingDown}
+                    disabled={isSubmitting || isCoolingDown || !captcha.ready}
                     className={
                         requestedEmail
                             ? "w-full rounded-lg"

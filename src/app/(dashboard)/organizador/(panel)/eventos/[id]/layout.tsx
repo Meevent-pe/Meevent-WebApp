@@ -70,9 +70,11 @@ export default async function OrganizerEventLayout({
                     {hasPublicEvent && (
                         <Link
                             href={`/eventos/${encodeURIComponent(slug)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="text-meevent-ink inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm hover:bg-neutral-100"
                         >
-                            <span className="sr-only sm:not-sr-only">Ver ficha del evento</span>
+                            <span className="sr-only sm:not-sr-only">Ver evento</span>
                             <ArrowUpRight className="size-4" aria-hidden="true" />
                         </Link>
                     )}

@@ -104,6 +104,17 @@ export const organizerOrderStatus = z.enum([
     "PAID_OVERSOLD",
     "ASSISTED",
 ]);
+export const organizerRefund = z.object({
+    id: z.number().int().positive(),
+    kind: z.enum(["TICKETS", "ORDER"]),
+    amountCents: z.number().int().safe().nonnegative(),
+    status: z.enum(["PENDING", "CONFIRMED"]),
+    ticketCount: z.number().int().nonnegative(),
+    ticketIds: z.array(z.number().int().positive()).optional(),
+    createdAt: z.string(),
+    confirmedAt: z.string().nullish(),
+});
+export type OrganizerRefund = z.infer<typeof organizerRefund>;
 export const organizerOrderPage = z.object({
     content: z.array(
         z
@@ -115,6 +126,7 @@ export const organizerOrderPage = z.object({
                 totalCents: z.number().int().safe().nonnegative(),
                 createdAt: z.string(),
                 expiresAt: z.string().nullish(),
+                refunds: z.array(organizerRefund).optional(),
             })
             .transform((order) => {
                 const knownBuyer = ["PAID", "ASSISTED", "REFUNDED", "PAID_OVERSOLD"].includes(
@@ -145,7 +157,8 @@ export interface RefundEligibility {
 
 export interface Refund {
     id: number;
-    changeId: number;
+    changeId: number | null;
+    kind?: "TICKETS" | "ORDER";
     amountCents: number;
     status: string;
     ticketIds: number[];

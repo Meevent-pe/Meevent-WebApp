@@ -29,6 +29,10 @@ const card = "rounded-lg border border-[#ebdfe3] bg-white p-4 sm:p-5";
 const supportEmail = "team@meevent.com.pe";
 
 const responses = {
+    "order-refund": {
+        title: "Tu pedido tiene una devolución registrada",
+        text: "Consulta el historial para conocer el estado y el importe de la devolución.",
+    },
     "no-change": {
         title: "Por ahora no puedes pedir una devolución por cambio",
         text: "Si el evento cambia de fecha, hora o lugar y el cambio afecta a tu compra, aquí podrás ver si puedes pedir una devolución.",
@@ -66,7 +70,7 @@ const questions = [
     {
         id: "estado",
         question: "¿Qué significa que mi devolución esté pendiente?",
-        answer: "Ya recibimos tu solicitud. Puedes volver a tu historial para ver cuándo se confirma la devolución.",
+        answer: "Ya recibimos tu solicitud. Te enviaremos un correo cuando la devolución se confirme. El tiempo en que verás el dinero reflejado depende de tu medio de pago. Si tienes dudas, escríbenos con tu número de pedido.",
     },
 ];
 
@@ -169,7 +173,7 @@ export default async function RefundPage({ params }: { params: Promise<{ orderNu
                                     const date = refund.confirmedAt ?? refund.createdAt;
                                     return (
                                         <li
-                                            key={refund.id}
+                                            key={(refund.kind ?? "TICKETS") + refund.id}
                                             className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 last:pb-0"
                                         >
                                             <div className="min-w-0 space-y-1">
@@ -179,9 +183,11 @@ export default async function RefundPage({ params }: { params: Promise<{ orderNu
                                                         : "Sin importe a devolver"}
                                                 </p>
                                                 <p className="text-xs text-neutral-600">
-                                                    {refund.ticketIds.length === 1
-                                                        ? "1 entrada"
-                                                        : refund.ticketIds.length + " entradas"}
+                                                    {refund.kind === "ORDER"
+                                                        ? "Saldo del pedido"
+                                                        : refund.ticketIds.length === 1
+                                                          ? "1 entrada"
+                                                          : refund.ticketIds.length + " entradas"}
                                                 </p>
                                                 {date && (
                                                     <p className="text-xs text-neutral-600">
@@ -204,7 +210,9 @@ export default async function RefundPage({ params }: { params: Promise<{ orderNu
                                                 }
                                             >
                                                 {confirmed
-                                                    ? "Confirmada"
+                                                    ? refund.amountCents > 0
+                                                        ? "Devuelta"
+                                                        : "Confirmada"
                                                     : refund.status === "PENDING"
                                                       ? "Pendiente"
                                                       : "Registrada"}
@@ -213,6 +221,17 @@ export default async function RefundPage({ params }: { params: Promise<{ orderNu
                                     );
                                 })}
                             </ul>
+                        )}
+                        {history.some(
+                            (refund) => refund.status === "CONFIRMED" && refund.amountCents > 0
+                        ) && (
+                            <p className="mt-3 text-xs leading-relaxed text-neutral-600">
+                                Si tu devolución confirmada aún no se refleja en tu medio de pago,{" "}
+                                <a href={supportHref} className="text-meevent-ink underline">
+                                    contacta a soporte
+                                </a>{" "}
+                                con tu número de pedido.
+                            </p>
                         )}
                     </section>
                 </div>

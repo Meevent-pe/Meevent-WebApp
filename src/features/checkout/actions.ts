@@ -101,8 +101,10 @@ export async function verifyCheckoutReturn(number: string, input: unknown) {
         // Check the guest capability first. Never trust an unverified browser status.
         await readCheckout(number);
         const body = signedReturnSchema.parse(input);
-        const payload = JSON.parse(body["kr-answer"]);
-        if (payload?.orderDetails?.orderId !== number) throw new Error("Wrong order");
+        const payload = z
+            .object({ orderDetails: z.object({ orderId: orderNumberSchema }) })
+            .parse(JSON.parse(body["kr-answer"]));
+        if (payload.orderDetails.orderId !== number) throw new Error("Wrong order");
         await backendRequest("/public/payments/izipay/return", { method: "POST", body });
         return { success: true as const, order: await readCheckout(number) };
     } catch (error) {

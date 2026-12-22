@@ -9,6 +9,8 @@ export type ReviewStatus =
 
 export interface EventCreateRequestDto {
     title: string;
+    categorySlug?: string;
+    visibility?: "PUBLIC" | "UNLISTED" | "INVITE_ONLY";
     adultsOnly?: boolean;
     description?: string | null;
     bannerUrl?: string;
@@ -26,6 +28,7 @@ export interface EventCreateRequestDto {
 }
 
 export interface EventUpdateRequestDto {
+    categorySlug?: string;
     removeSquareImage?: boolean;
     title?: string;
     adultsOnly?: boolean;
@@ -46,6 +49,7 @@ export interface EventUpdateRequestDto {
 
 export interface EventResponseDto {
     id: number;
+    categorySlug?: string | null;
     adultsOnly?: boolean;
     slug: string;
     title: string;

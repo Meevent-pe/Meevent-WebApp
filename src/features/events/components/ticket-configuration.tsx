@@ -252,7 +252,8 @@ export function TicketConfiguration({
                     )}
                     {canEdit && !canCreate && (
                         <p className="text-sm text-neutral-600">
-                            Después de publicar, solo puedes ajustar el cupo o desactivar entradas.
+                            Después de publicar, puedes ajustar el cupo, el máximo por persona o
+                            desactivar entradas.
                         </p>
                     )}
                 </div>

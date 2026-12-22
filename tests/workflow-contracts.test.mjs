@@ -102,12 +102,14 @@ test("draft creation saves partial data without inserting default location or bl
     };
     assert.deepEqual(toEventCreateRequestDto(eventDraftCreateSchema.parse(values)), {
         title: "Mi evento",
+        visibility: "PUBLIC",
     });
     assert.deepEqual(
         toEventCreateRequestDto(
             eventDraftCreateSchema.parse({
                 ...values,
                 description: "En preparación",
+                categorySlug: "festivales",
                 startsAt: "2099-12-15T21:00",
                 venueName: "Patio",
                 cityId: 2,
@@ -115,6 +117,8 @@ test("draft creation saves partial data without inserting default location or bl
         ),
         {
             title: "Mi evento",
+            visibility: "PUBLIC",
+            categorySlug: "festivales",
             description: "En preparación",
             startsAt: "2099-12-15T21:00:00-05:00",
             timezone: "America/Lima",

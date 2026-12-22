@@ -14,7 +14,8 @@ import { TicketPurchaseHelp } from "@/features/admissions/components/ticket-purc
 import { ticketRefundHref } from "@/features/admissions/lib/refunds";
 import { TicketQRDialog } from "@/features/admissions/components/ticket-qr-dialog";
 import { ticketLabels, type AccountTicket } from "@/features/admissions/contracts";
-import { displayDate, pageNumber } from "@/features/admissions/lib/view";
+import { displayDate, pageNumber, soles } from "@/features/admissions/lib/view";
+import { readPendingReservations } from "@/features/checkout/server";
 import { admissionsApi } from "@/features/admissions/server/admissions-api.server";
 import { loadJourney, requireJourneySession } from "@/features/admissions/server/access.server";
 import { EVENT_BANNER_ASPECT_RATIO } from "@/features/events/constants/event-banner.constants";
@@ -74,18 +75,27 @@ export default async function TicketsPage({
 }
 
 async function TicketList({ token, page }: { token: string; page: number }) {
-    const tickets = await loadJourney(path, () => admissionsApi.tickets(token, page));
+    const [tickets, reservations] = await Promise.all([
+        loadJourney(path, () => admissionsApi.tickets(token, page)),
+        page === 0 ? readPendingReservations(token).catch(() => null) : Promise.resolve([]),
+    ]);
 
     return (
         <>
             <div className="space-y-5 sm:space-y-6">
+                {page === 0 && <PendingReservations reservations={reservations} />}
                 {!tickets.content.length && (
                     <JourneyEmpty
                         title={
-                            page === 0 ? "Aún no tienes entradas" : "No hay entradas en esta página"
+                            page === 0
+                                ? reservations?.length
+                                    ? "Tus entradas estarán disponibles al confirmar el pago"
+                                    : "Aún no tienes entradas"
+                                : "No hay entradas en esta página"
                         }
                         action={
-                            page === 0 && (
+                            page === 0 &&
+                            !reservations?.length && (
                                 <Link
                                     href="/"
                                     className={buttonVariants({
@@ -97,7 +107,7 @@ async function TicketList({ token, page }: { token: string; page: number }) {
                             )
                         }
                     >
-                        {page === 0 && (
+                        {page === 0 && !reservations?.length && (
                             <p>
                                 Si compraste como invitado, inicia sesión con el mismo correo
                                 verificado que usaste para comprar.
@@ -116,6 +126,58 @@ async function TicketList({ token, page }: { token: string; page: number }) {
                 />
             </div>
         </>
+    );
+}
+
+function PendingReservations({
+    reservations,
+}: {
+    reservations: Awaited<ReturnType<typeof readPendingReservations>> | null;
+}) {
+    if (!reservations)
+        return (
+            <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
+                No pudimos consultar tus reservas pendientes. Vuelve a cargar la página.
+            </p>
+        );
+    if (!reservations.length) return null;
+    return (
+        <section
+            id="reservas-pendientes"
+            className="space-y-3 rounded-lg border border-[#ebdfe3] bg-white p-4 sm:p-5"
+            aria-labelledby="reservas-pendientes-titulo"
+        >
+            <h2 id="reservas-pendientes-titulo" className="text-lg font-semibold">
+                Reservas pendientes de pago
+            </h2>
+            <div className="divide-y">
+                {reservations.map((reservation) => (
+                    <div
+                        key={reservation.orderNumber}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                    >
+                        <div className="min-w-0 flex-1">
+                            <p className="font-semibold wrap-anywhere">{reservation.title}</p>
+                            <p className="text-xs text-neutral-600">
+                                {reservation.orderNumber} · Hasta{" "}
+                                {displayDate(reservation.expiresAt)}
+                            </p>
+                        </div>
+                        <span className="text-meevent-ink font-semibold">
+                            {soles(reservation.totalCents)}
+                        </span>
+                        <Link
+                            href={`/pago/${reservation.orderNumber}`}
+                            className={buttonVariants({
+                                className: "bg-meevent-ink hover:bg-meevent-ink/90",
+                            })}
+                        >
+                            Continuar compra <ArrowUpRight className="size-4" />
+                        </Link>
+                    </div>
+                ))}
+            </div>
+        </section>
     );
 }
 

@@ -50,8 +50,8 @@ export function EventBannerEditor({
     const outputWidth = selection ? bannerOutputWidth(selection.pixels, format) : 0;
 
     const cropWarning =
-        selection && outputWidth < minWidth
-            ? "Reduce el zoom o gira la imagen para ampliar el recorte."
+        selection && selection.pixels.width < minWidth
+            ? "La imagen se ampliará. Puede perder algo de nitidez."
             : undefined;
 
     function reset() {
@@ -70,7 +70,7 @@ export function EventBannerEditor({
 
     async function apply() {
         const image = imageRef.current?.current;
-        if (!selection || !image || pending || outputWidth < minWidth) return;
+        if (!selection || !image || pending || !outputWidth) return;
         setPending(true);
         setError(undefined);
         try {
@@ -206,7 +206,12 @@ export function EventBannerEditor({
 
                     <footer className="grid gap-2 border-t border-neutral-200 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6">
                         {(error || cropWarning) && (
-                            <p role="status" className="text-xs text-red-700">
+                            <p
+                                role="status"
+                                className={
+                                    error ? "text-xs text-red-700" : "text-xs text-neutral-600"
+                                }
+                            >
                                 {error ?? cropWarning}
                             </p>
                         )}
@@ -218,7 +223,7 @@ export function EventBannerEditor({
                             </Dialog.Close>
                             <Button
                                 className="bg-meevent-ink hover:bg-meevent-ink/90"
-                                disabled={pending || outputWidth < minWidth}
+                                disabled={pending || !outputWidth}
                                 onClick={() => void apply()}
                             >
                                 {pending && <Spinner aria-hidden="true" />}

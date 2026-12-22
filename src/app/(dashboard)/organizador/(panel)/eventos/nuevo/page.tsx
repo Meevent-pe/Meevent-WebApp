@@ -5,6 +5,7 @@ import { OrganizerEventHeading } from "@/features/organizer/components/organizer
 
 import { EventCreateForm } from "@/features/events/components/event-create-form";
 import { requireOrganizerProfile } from "@/features/organizer/server/current-profile.server";
+import { catalogApi } from "@/features/events/catalog/catalog-api.server";
 
 export const metadata: Metadata = {
     title: "Crear evento | Meevent",
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 
 export default async function CreateEventPage() {
     await requireOrganizerProfile();
+    const filters = await catalogApi.filters().catch(() => null);
     return (
         <div className="mx-auto max-w-7xl space-y-6">
             <JourneyBack href="/organizador/eventos">Mis eventos</JourneyBack>
@@ -22,7 +24,7 @@ export default async function CreateEventPage() {
                 description="Empieza con un título. Guarda un borrador o completa los datos para configurar las entradas."
             />
 
-            <EventCreateForm />
+            <EventCreateForm categories={filters?.categories ?? []} />
         </div>
     );
 }

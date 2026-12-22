@@ -221,11 +221,32 @@ test(
     async () => {
         const response = await page("/eventos/qa-paused", false);
         assert.equal(response.status, 200);
+        assert.match(response.html, /Este evento se está actualizando/);
+        assert.match(response.html, /Explorar otros eventos/);
+        assert.match(response.html, /Otros eventos que puedes explorar/);
         assert.ok(!response.html.includes("Información aprobada del evento"));
         assert.ok(!response.html.includes("Dirección anterior que debe ocultarse"));
         assert.ok(!response.html.includes("General QA"));
     }
 );
+test("a pending proposal shows readable changes and locks visibility", options, async () => {
+    const { status, html } = await page("/organizador/eventos/3");
+    assert.equal(status, 200);
+    assert.match(html, /Contenido propuesto/);
+    assert.match(html, /Inicio del evento · Lima/);
+    assert.match(html, /Nuevo recinto QA/);
+    assert.match(html, /2 cambios/);
+    assert.match(html, /La visibilidad está bloqueada durante la actualización/);
+    assert.match(html, /<button\b(?=[^>]*disabled="")(?=[^>]*aria-labelledby="[^"]*PUBLIC-label")/);
+    assert.match(
+        html,
+        /<button\b(?=[^>]*disabled="")(?=[^>]*aria-labelledby="[^"]*UNLISTED-label")/
+    );
+    assert.match(
+        html,
+        /<button\b(?=[^>]*disabled="")(?=[^>]*aria-labelledby="[^"]*INVITE_ONLY-label")/
+    );
+});
 test("public cancellation explains the reason without checkout", options, async () => {
     const response = await page("/eventos/qa-cancelled", false);
     assert.equal(response.status, 200);

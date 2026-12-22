@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
     ArrowRight,
     ClipboardList,
@@ -113,18 +113,8 @@ export function RegistrationForm({
     const [limitNotice, setLimitNotice] = useState({ open: false, reason: "" });
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [traceId, setTraceId] = useState<string>();
-    const [review, setReview] = useState<{
-        name: string;
-        email: string;
-        dni: string;
-        phone: string;
-    } | null>(null);
     const formRef = useRef<HTMLFormElement>(null);
-    const reviewHeading = useRef<HTMLHeadingElement>(null);
     const ticketsHeading = useRef<HTMLHeadingElement>(null);
-    useEffect(() => {
-        if (review) reviewHeading.current?.focus();
-    }, [review]);
     const inFlight = useRef(false);
     const [submitted, setSubmitted] = useState(false);
     const [ageDeclared, setAgeDeclared] = useState(false);
@@ -161,33 +151,24 @@ export function RegistrationForm({
                     submitted ||
                     count < 1 ||
                     count > 10 ||
-                    (review && (!token || (ageDeclaration && !ageDeclared)))
+                    !token ||
+                    (ageDeclaration && !ageDeclared)
                 )
                     return;
                 const data = new FormData(e.currentTarget);
-                if (!review) {
-                    const missing = questions.find(
-                        (q) => q.required && q.type === "multiselect" && !data.getAll(q.key).length
-                    );
-                    if (missing) {
-                        setFieldErrors({ [missing.key]: "Elige al menos una opción." });
-                        formRef.current
-                            ?.querySelector<HTMLInputElement>(`[name="${missing.key}"]`)
-                            ?.focus();
-                        return;
-                    }
-                    setMessage("");
-                    setFieldErrors({});
-                    setTraceId(undefined);
-                    setReview({
-                        name: String(data.get("buyerFullName") ?? ""),
-                        email: accountEmail ?? String(data.get("buyerEmail") ?? ""),
-                        dni: String(data.get("buyerDni") ?? ""),
-                        phone: String(data.get("buyerPhone") ?? ""),
-                    });
-                    trackFunnel("checkout_review");
+
+                const missing = questions.find(
+                    (q) => q.required && q.type === "multiselect" && !data.getAll(q.key).length
+                );
+                if (missing) {
+                    setFieldErrors({ [missing.key]: "Elige al menos una opción." });
+                    formRef.current
+                        ?.querySelector<HTMLInputElement>(`[name="${missing.key}"]`)
+                        ?.focus();
                     return;
                 }
+                setFieldErrors({});
+                setTraceId(undefined);
                 const answers: Record<string, unknown> = {};
                 for (const q of questions) {
                     const value = data.get(q.key);
@@ -227,7 +208,6 @@ export function RegistrationForm({
                             "code" in result &&
                             result.code === "BUYER_TICKET_LIMIT_EXCEEDED"
                         ) {
-                            setReview(null);
                             setFieldErrors({});
                             setTraceId(undefined);
                             setLimitNotice({ open: true, reason: result.message });
@@ -239,7 +219,6 @@ export function RegistrationForm({
                                     ? result.traceId
                                     : undefined
                             );
-                            setReview(null);
                             const field = Object.keys(result.fieldErrors)[0];
                             if (field)
                                 requestAnimationFrame(() => {
@@ -295,11 +274,7 @@ export function RegistrationForm({
                 </AlertDialogContent>
             </AlertDialog>
             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-                <fieldset
-                    hidden={review !== null}
-                    disabled={pending || submitted}
-                    className="space-y-4"
-                >
+                <fieldset disabled={pending || submitted} className="space-y-4">
                     <section className="space-y-4 rounded-xl border border-[#ebdfe3] bg-white p-4 shadow-xs sm:p-6">
                         <h2 className={headingClass} tabIndex={-1} ref={ticketsHeading}>
                             <Ticket className={sectionIcon} aria-hidden="true" /> Selecciona
@@ -323,7 +298,7 @@ export function RegistrationForm({
                                 <TicketQuantity
                                     name={t.name}
                                     limit={Math.min(
-                                        t.maxPerOrder ?? 10,
+                                        t.maxPerOrder || 10,
                                         Math.max(
                                             0,
                                             (t.quantityTotal ?? 10) - (t.quantitySold ?? 0)
@@ -339,6 +314,17 @@ export function RegistrationForm({
                                         }))
                                     }
                                 />
+                                {t.salesStatus === "ON_SALE" &&
+                                    Boolean(t.maxPerOrder) &&
+                                    (quantities[t.id] ?? 0) >= (t.maxPerOrder ?? 0) && (
+                                        <p
+                                            role="status"
+                                            className="animate-in fade-in slide-in-from-top-1 text-meevent-ink w-full text-xs"
+                                        >
+                                            El organizador permite hasta {t.maxPerOrder} entradas de
+                                            este tipo por persona.
+                                        </p>
+                                    )}
                                 {t.salesStatus !== "ON_SALE" && (
                                     <span className="w-full text-neutral-600">
                                         No disponible para reservar ahora.
@@ -346,10 +332,14 @@ export function RegistrationForm({
                                 )}
                             </div>
                         ))}
-                        <p className="text-xs leading-relaxed text-neutral-600">
-                            El precio y el cupo se confirman al reservar. Los máximos por tipo y el
-                            tope de diez entradas por evento incluyen compras y reservas activas.
-                        </p>
+                        {count >= 10 && (
+                            <p
+                                role="status"
+                                className="animate-in fade-in slide-in-from-top-1 text-meevent-ink text-xs"
+                            >
+                                Alcanzaste el máximo de 10 entradas por compra.
+                            </p>
+                        )}
                     </section>
                     <section
                         className="space-y-4 rounded-xl border border-[#ebdfe3] bg-white p-4 shadow-xs sm:p-6"
@@ -564,77 +554,33 @@ export function RegistrationForm({
                         </section>
                     )}
                 </fieldset>
-                {review && (
-                    <section
-                        aria-label="Revisión de la reserva"
-                        className="space-y-5 rounded-xl border border-[#ebdfe3] bg-white p-4 shadow-xs sm:p-6"
-                    >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h2 className={headingClass} tabIndex={-1} ref={reviewHeading}>
-                                <ClipboardList className={sectionIcon} aria-hidden="true" /> Revisa
-                                tu reserva
-                            </h2>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={pending || submitted}
-                                onClick={() => {
-                                    setReview(null);
-                                    setToken("");
-                                    requestAnimationFrame(() => ticketsHeading.current?.focus());
-                                }}
-                            >
-                                Corregir datos o entradas
-                            </Button>
-                        </div>
-                        <p className="text-sm text-neutral-600">
-                            Los cupos se reservarán al confirmar este paso.
-                        </p>
-                        <dl className="grid gap-x-4 gap-y-3 rounded-lg border border-[#f1e6ea] bg-[#fcf9fa] p-3.5 text-sm sm:grid-cols-2 sm:p-4">
-                            <div>
-                                <dt className="text-neutral-600">Nombre</dt>
-                                <dd>{review.name}</dd>
-                            </div>
-                            <div>
-                                <dt className="text-neutral-600">Correo de entrega</dt>
-                                <dd className="break-all">{review.email}</dd>
-                            </div>
-                            <div>
-                                <dt className="text-neutral-600">DNI</dt>
-                                <dd>{review.dni}</dd>
-                            </div>
-                            {review.phone && (
-                                <div>
-                                    <dt className="text-neutral-600">Teléfono</dt>
-                                    <dd>{review.phone}</dd>
-                                </div>
-                            )}
-                        </dl>
-                        <p className="flex items-start gap-2 text-sm text-neutral-700">
-                            <LockKeyhole
-                                className="text-meevent-ink mt-0.5 size-4 shrink-0"
-                                aria-hidden="true"
+                <section
+                    aria-label="Confirmación"
+                    className="mt-4 space-y-4 rounded-xl border border-[#ebdfe3] bg-white p-4 sm:p-6"
+                >
+                    <p className="flex items-start gap-2 text-sm text-neutral-700">
+                        <LockKeyhole
+                            className="text-meevent-ink mt-0.5 size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        {total === 0
+                            ? "Recibirás un correo para confirmar tu inscripción gratuita."
+                            : "Después de reservar continuarás al formulario seguro de Izipay."}
+                    </p>
+                    {ageDeclaration && (
+                        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm leading-relaxed">
+                            <input
+                                type="checkbox"
+                                className="accent-meevent-ink mt-1 size-4 shrink-0"
+                                checked={ageDeclared}
+                                onChange={(event) => setAgeDeclared(event.target.checked)}
+                                required
                             />
-                            {total === 0
-                                ? "Recibirás un correo para confirmar tu inscripción gratuita."
-                                : "Después de reservar continuarás al formulario seguro de Izipay."}
-                        </p>
-                        {ageDeclaration && (
-                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm leading-relaxed">
-                                <input
-                                    type="checkbox"
-                                    className="accent-meevent-ink mt-1 size-4 shrink-0"
-                                    checked={ageDeclared}
-                                    onChange={(event) => setAgeDeclared(event.target.checked)}
-                                    required
-                                />
-                                <span>{ageDeclaration.text}</span>
-                            </label>
-                        )}
-                        <TurnstileChallenge key={challenge} onToken={setToken} />
-                    </section>
-                )}
+                            <span>{ageDeclaration.text}</span>
+                        </label>
+                    )}
+                    <TurnstileChallenge key={challenge} onToken={setToken} />
+                </section>
             </div>
             <CheckoutSummary
                 event={{
@@ -677,7 +623,8 @@ export function RegistrationForm({
                         needsAccount ||
                         pending ||
                         submitted ||
-                        (review !== null && (!token || Boolean(ageDeclaration && !ageDeclared))) ||
+                        !token ||
+                        Boolean(ageDeclaration && !ageDeclared) ||
                         count < 1 ||
                         count > 10
                     }
@@ -685,11 +632,9 @@ export function RegistrationForm({
                     {pending && <Spinner aria-hidden="true" />}
                     {pending
                         ? "Reservando…"
-                        : !review
-                          ? "Revisar reserva"
-                          : total === 0
-                            ? "Reservar inscripción gratuita"
-                            : "Reservar y continuar al pago"}
+                        : total === 0
+                          ? "Reservar inscripción gratuita"
+                          : "Reservar y continuar al pago"}
                     {!pending && <ArrowRight className="size-4" aria-hidden="true" />}
                 </Button>
                 {message && (

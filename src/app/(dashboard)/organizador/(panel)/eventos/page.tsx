@@ -180,7 +180,19 @@ function EventListRow({ event }: { event: EventResponseDto }) {
                     <Badge variant="outline" className={badgeColors[event.status]}>
                         {workflowLabel(event.status)}
                     </Badge>
-                    {statusDetail && <p className="text-xs text-neutral-600">{statusDetail}</p>}
+                    {statusDetail && (
+                        <Badge
+                            variant="outline"
+                            className={cn(
+                                "ml-1 whitespace-normal",
+                                reviewVisible && event.reviewStatus !== "REJECTED"
+                                    ? "border-amber-200 bg-amber-50 text-amber-900"
+                                    : "text-meevent-ink border-rose-200 bg-rose-50"
+                            )}
+                        >
+                            {statusDetail}
+                        </Badge>
+                    )}
                 </div>
                 <Link
                     href={href}
@@ -383,9 +395,6 @@ async function OrganizerEventList({
 
     return (
         <section aria-label="Listado de eventos" className="min-w-0 space-y-2.5">
-            <p className="px-0.5 text-sm font-medium text-neutral-600">
-                {eventCount.format(totalElements)} {totalElements === 1 ? "evento" : "eventos"}
-            </p>
             <div className="@4xl/events:overflow-hidden @4xl/events:rounded-lg @4xl/events:border @4xl/events:border-neutral-200 @4xl/events:bg-white">
                 <div
                     aria-hidden="true"
@@ -394,7 +403,12 @@ async function OrganizerEventList({
                         layoutColumns
                     )}
                 >
-                    <span>Evento</span>
+                    <span className="flex items-center gap-2">
+                        Evento{" "}
+                        <Badge variant="outline" className="bg-white font-normal">
+                            {eventCount.format(totalElements)}
+                        </Badge>
+                    </span>
                     <span>Fecha y ubicación</span>
                     <span>Estado</span>
                     <span className="text-right">Acciones</span>

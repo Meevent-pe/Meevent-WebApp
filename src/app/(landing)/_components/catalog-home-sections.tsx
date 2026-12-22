@@ -1,87 +1,92 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-    ArrowRight,
-    ArrowUpRight,
-    BriefcaseBusiness,
-    Compass,
-    Dumbbell,
-    GraduationCap,
-    LayoutGrid,
-    MicVocal,
-    Theater,
-    Ticket,
-    UsersRound,
-    Utensils,
-    type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Ticket } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { UserRole } from "@/features/auth/lib/session-claims";
 import { catalogApi } from "@/features/events/catalog/catalog-api.server";
 import { CatalogCard } from "@/features/events/catalog/catalog-card";
+import {
+    CategoryIcon,
+    CategoryNavigationLinks,
+    categoryPresentation,
+    groupCatalogCategories,
+} from "@/features/events/catalog/category-navigation";
 import { EventAgeBadge } from "@/features/events/components/event-age-badge";
 import type { CatalogCard as EventCard, CatalogFilters } from "@/features/events/catalog/contracts";
 import { catalogHref, type CatalogQuery } from "@/features/events/catalog/query";
 import { createEventHref } from "@/features/organizer/lib/create-event-link";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { cn } from "@/shared/lib/utils";
+import organizerPromotion from "../../../../public/banners/organizer-promotion.png";
 import { CatalogCardCarousel, CatalogCarousel } from "./catalog-carousel";
 
-const categoryStyles: Record<string, { icon: LucideIcon; colors: string }> = {
-    musica: { icon: MicVocal, colors: "bg-[#fce5eb] text-[#a52549]" },
-    "arte-y-cultura": { icon: Theater, colors: "bg-[#f1e8fd] text-[#694098]" },
-    deportes: { icon: Dumbbell, colors: "bg-[#e8f3e9] text-[#326048]" },
-    gastronomia: { icon: Utensils, colors: "bg-[#fbecdb] text-[#935017]" },
-    "talleres-y-educacion": { icon: GraduationCap, colors: "bg-[#e8effb] text-[#375a8e]" },
-    "negocios-y-tecnologia": { icon: BriefcaseBusiness, colors: "bg-[#eae9fb] text-[#534a94]" },
-    comunidad: { icon: UsersRound, colors: "bg-[#fbe6df] text-[#984831]" },
-};
-
-export function CatalogHero({ events, children }: { events: EventCard[]; children: ReactNode }) {
+export function CatalogHero({
+    events,
+    role,
+    children,
+}: {
+    events: EventCard[];
+    role?: UserRole;
+    children: ReactNode;
+}) {
     const banners = events
         .flatMap((event) =>
             event.bannerUrl && event.availability === "ON_SALE"
                 ? [{ event, image: event.bannerUrl }]
                 : []
         )
-        .slice(0, 6);
+        .slice(0, 5);
+    const showPromotion = banners.length < 5;
     return (
         <div className="mx-auto max-w-[86rem] px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
-            {banners.length > 0 && (
-                <section
-                    aria-label="Eventos con entradas disponibles"
-                    className="motion-safe:animate-in motion-safe:fade-in overflow-hidden rounded-lg bg-[#291820] duration-300 sm:rounded-xl"
-                >
-                    <CatalogCarousel label="Evento destacado" mode="banner" interval={4000}>
-                        {banners.map(({ event, image }, index) => (
-                            <li key={event.slug}>
-                                <Link
-                                    href={`/eventos/${event.slug}`}
-                                    aria-label={`Ver evento: ${event.title}${event.adultsOnly ? ", solo 18 años o más" : ""}`}
-                                    className="relative block aspect-[2/1] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
-                                >
-                                    <Image
-                                        src={image}
-                                        alt=""
-                                        fill
-                                        preload={index === 0}
-                                        sizes="(min-width: 1376px) 1312px, (min-width: 1024px) calc(100vw - 4rem), (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
-                                        className="object-contain"
-                                    />
-                                    {event.adultsOnly && (
-                                        <EventAgeBadge className="absolute top-3 right-3 sm:top-4 sm:right-4" />
-                                    )}
-                                </Link>
-                            </li>
-                        ))}
-                    </CatalogCarousel>
-                </section>
-            )}
-            <div
-                className={cn(banners.length > 0 && "relative mt-2 px-2 sm:-mt-4 sm:px-5 lg:px-8")}
+            <section
+                aria-label="Eventos destacados y novedades de Meevent"
+                className="motion-safe:animate-in motion-safe:fade-in overflow-hidden rounded-lg bg-[#291820] shadow-[0_8px_24px_#29182018] duration-300 sm:rounded-xl"
             >
-                {children}
-            </div>
+                <CatalogCarousel label="Evento destacado" mode="banner" interval={4000}>
+                    {banners.map(({ event, image }, index) => (
+                        <li key={event.slug}>
+                            <Link
+                                href={`/eventos/${event.slug}`}
+                                aria-label={`Ver evento: ${event.title}${event.adultsOnly ? ", solo 18 años o más" : ""}`}
+                                className="relative block aspect-[2/1] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+                            >
+                                <Image
+                                    src={image}
+                                    alt=""
+                                    fill
+                                    preload={index === 0}
+                                    sizes="(min-width: 1376px) 1312px, (min-width: 1024px) calc(100vw - 4rem), (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
+                                    className="object-contain"
+                                />
+                                {event.adultsOnly && (
+                                    <EventAgeBadge className="absolute top-3 right-3 sm:top-4 sm:right-4" />
+                                )}
+                            </Link>
+                        </li>
+                    ))}
+                    {showPromotion && (
+                        <li key="meevent-create-event">
+                            <Link
+                                href={createEventHref(role)}
+                                aria-label="Crea tu propio evento en Meevent. Publica, gestiona y vende tus entradas."
+                                className="relative block aspect-[2/1] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+                            >
+                                <Image
+                                    src={organizerPromotion}
+                                    alt=""
+                                    fill
+                                    preload={banners.length === 0}
+                                    sizes="(min-width: 1376px) 1312px, (min-width: 1024px) calc(100vw - 4rem), (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
+                                    className="object-cover"
+                                />
+                            </Link>
+                        </li>
+                    )}
+                </CatalogCarousel>
+            </section>
+            <div className="relative mt-2 px-2 sm:-mt-4 sm:px-5 lg:px-8">{children}</div>
         </div>
     );
 }
@@ -94,7 +99,12 @@ export function CatalogCategories({
     query: CatalogQuery;
 }) {
     if (!categories.length) return null;
-    const entries = [{ slug: "", name: "Todas" }, ...categories];
+    const { primary, secondary } = groupCatalogCategories(categories);
+    const entries = [{ slug: "", name: "Todas" }, ...primary];
+    const itemClass = "flex min-w-25 flex-[1_0_6.5rem] sm:max-w-40 sm:min-w-28";
+    const cardClass =
+        "hover:border-meevent-ink/50 focus-visible:border-meevent-ink flex min-h-21 w-full flex-col items-center justify-center gap-2 rounded-lg border px-2.5 py-2 text-center text-xs font-semibold text-[#3a2230] transition-colors outline-none focus-visible:border-2 sm:min-h-22";
+    const inactiveClass = "border-[#ece0e4] bg-white hover:bg-[#fff7f9]";
     return (
         <section aria-labelledby="categorias-titulo" className="mt-7 sm:mt-9">
             <h2
@@ -105,18 +115,9 @@ export function CatalogCategories({
             </h2>
             <CatalogCarousel label="Categoría">
                 {entries.map(({ slug, name }) => {
-                    const { icon: Icon, colors } = slug
-                        ? (categoryStyles[slug] ?? {
-                              icon: LayoutGrid,
-                              colors: "bg-[#f3edf0] text-[#64515a]",
-                          })
-                        : { icon: Compass, colors: "bg-[#fbe2e8] text-meevent-ink" };
                     const active = (query.category ?? "") === slug;
                     return (
-                        <li
-                            key={slug}
-                            className="flex min-w-25 flex-[1_0_6.5rem] sm:max-w-40 sm:min-w-28"
-                        >
+                        <li key={slug} className={itemClass}>
                             <Link
                                 href={
                                     catalogHref({ ...query, category: slug || undefined }) +
@@ -125,31 +126,45 @@ export function CatalogCategories({
                                 prefetch={false}
                                 aria-current={active ? "page" : undefined}
                                 className={cn(
-                                    "hover:border-meevent-ink/50 focus-visible:border-meevent-ink flex min-h-21 w-full flex-col items-center justify-center gap-2 rounded-lg border px-2.5 py-2 text-center text-xs font-semibold text-[#3a2230] transition-colors outline-none focus-visible:border-2 sm:min-h-22",
+                                    cardClass,
                                     active
                                         ? "text-meevent-ink border-[#d97e93] bg-[#fff2f5]"
-                                        : "border-[#ece0e4] bg-white hover:bg-[#fff7f9]"
+                                        : inactiveClass
                                 )}
                             >
-                                <span
-                                    className={cn(
-                                        "grid size-9 shrink-0 place-items-center rounded-lg",
-                                        colors
-                                    )}
-                                >
-                                    <Icon className="size-5" aria-hidden="true" />
-                                </span>
+                                <CategoryIcon slug={slug} className="size-9 [&>svg]:size-5" />
                                 <span>{name}</span>
                             </Link>
                         </li>
                     );
                 })}
+                {secondary.length > 0 && (
+                    <li className={itemClass}>
+                        <Popover>
+                            <PopoverTrigger
+                                className={cn(cardClass, inactiveClass, "cursor-pointer")}
+                            >
+                                <CategoryIcon slug="otros" className="size-9 [&>svg]:size-5" />
+                                <span className="flex items-center gap-1">
+                                    Otros <ChevronDown className="size-3" aria-hidden="true" />
+                                </span>
+                            </PopoverTrigger>
+                            <PopoverContent
+                                align="end"
+                                aria-label="Otras categorías"
+                                className="max-h-[min(24rem,var(--radix-popover-content-available-height))] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto p-2"
+                            >
+                                <CategoryNavigationLinks categories={secondary} />
+                            </PopoverContent>
+                        </Popover>
+                    </li>
+                )}
             </CatalogCarousel>
         </section>
     );
 }
 
-export const galleryPageSize = 8;
+export const galleryPageSize = 10;
 
 export function CatalogEventSections({ events }: { events: EventCard[] }) {
     return (
@@ -188,7 +203,7 @@ export async function CatalogDiscoverySections({
     );
 
     function renderCategory({ slug, name, events, href }: (typeof sections)[number]) {
-        const { icon: Icon, colors } = categoryStyles[slug];
+        const { icon: Icon, colors } = categoryPresentation(slug);
         return (
             <section
                 key={slug}

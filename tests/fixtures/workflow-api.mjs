@@ -2,7 +2,12 @@
 import { createServer } from "node:http";
 import { createHmac } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { createCatalogDemo, demoCategories, demoLimaDate, demoOrganizerName } from "./catalog-demo.mjs";
+import {
+    createCatalogDemo,
+    demoCategories,
+    demoLimaDate,
+    demoOrganizerName,
+} from "./catalog-demo.mjs";
 
 export function fixtureToken(role = "ORGANIZER", email = "qa@example.test") {
     const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -12,6 +17,7 @@ export function fixtureToken(role = "ORGANIZER", email = "qa@example.test") {
 export function createWorkflowFixture({ catalogDemo = false } = {}) {
     const requests = [];
     const checkoutOrders = new Map();
+    const checkoutOwners = new Map();
     const scans = new Set();
     const refundHistory = [];
     let doorTicketUsed = true;
@@ -158,6 +164,7 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
     });
     const visibility = new Map([
         [2, { visibility: "PUBLIC", categorySlug: "musica" }],
+        [3, { visibility: "PUBLIC", categorySlug: "musica" }],
         [6, { visibility: "INVITE_ONLY", categorySlug: null }],
         [7, { visibility: "PUBLIC", categorySlug: "musica" }],
     ]);
@@ -166,7 +173,10 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
         visibility.clear();
         for (const example of createCatalogDemo()) {
             events.set(example.id, { ...published, ...example });
-            visibility.set(example.id, { visibility: "PUBLIC", categorySlug: example.category.slug });
+            visibility.set(example.id, {
+                visibility: "PUBLIC",
+                categorySlug: example.category.slug,
+            });
         }
     }
     const invited = new Map([
@@ -242,6 +252,42 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
         }
         forms.set(id, { id, version: 1, schemaJson: questions });
         changes.set(id, []);
+        if (!catalogDemo && id === 3) {
+            changes.set(id, [
+                {
+                    id: 1,
+                    eventId: id,
+                    sourceVersion: published.contentVersion,
+                    revision: 0,
+                    status: "PENDING",
+                    essential: true,
+                    previousData: {
+                        title: "Pausado QA",
+                        starts_at: published.startsAt,
+                        venue_name: published.venueName,
+                        address: published.address,
+                        city_id: published.cityId,
+                        latitude: -12,
+                        longitude: -77,
+                        timezone: "America/Lima",
+                    },
+                    proposedData: {
+                        title: "Pausado QA",
+                        starts_at: future(800),
+                        venue_name: "Nuevo recinto QA",
+                        address: published.address,
+                        city_id: published.cityId,
+                        latitude: -12.1,
+                        longitude: -77.1,
+                        timezone: "America/Lima",
+                    },
+                    reason: "Cambio de fecha y ubicación",
+                    decisionReason: null,
+                    submittedAt: new Date().toISOString(),
+                    decidedAt: null,
+                },
+            ]);
+        }
     }
     const server = createServer(async (request, response) => {
         const url = new URL(request.url, "http://127.0.0.1");
@@ -342,7 +388,30 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
             response.writeHead(200, { "Content-Type": mime });
             return response.end(value);
         };
-        const refundTicket = refundHistory.length ? { ...ticket, status: "CANCELLED", qrCode: null } : ticket;
+        const refundTicket = refundHistory.length
+            ? { ...ticket, status: "CANCELLED", qrCode: null }
+            : ticket;
+        if (path === "/account/orders/pending") {
+            if (!claims.sub) return error(401, "Requiere sesión");
+            return send(
+                200,
+                [...checkoutOrders.values()]
+                    .filter(
+                        (order) =>
+                            checkoutOwners.get(order.orderNumber) === claims.sub &&
+                            order.status === "PENDING" &&
+                            order.totalCents > 0
+                    )
+                    .map((order) => ({
+                        orderNumber: order.orderNumber,
+                        title: order.summary.event.title,
+                        slug: order.summary.event.slug,
+                        bannerUrl: order.summary.event.bannerUrl,
+                        totalCents: order.totalCents,
+                        expiresAt: order.expiresAt,
+                    }))
+            );
+        }
         if (path === "/account/tickets") {
             if (!claims.sub) return error(401, "Requiere sesión");
             const orders = catalogDemo
@@ -378,18 +447,31 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                 ],
             });
         if (path === "/account/orders/QA-0003/refunds/eligibility") {
-            return send(200, { tickets: [{ id: 91, name: "General QA", status: "VALID" }], changes: [] });
+            return send(200, {
+                tickets: [{ id: 91, name: "General QA", status: "VALID" }],
+                changes: [],
+            });
         }
-        if (path === "/account/orders/QA-0003/refunds" && request.method === "GET") return send(200, []);
+        if (path === "/account/orders/QA-0003/refunds" && request.method === "GET")
+            return send(200, []);
         if (path === "/account/orders/QA-0001/refunds") {
             if (request.method === "GET") return send(200, refundHistory);
             if (request.method === "POST") {
-                if (body?.changeId !== 7 || body?.ticketIds?.length !== 1 || body.ticketIds[0] !== 90)
+                if (
+                    body?.changeId !== 7 ||
+                    body?.ticketIds?.length !== 1 ||
+                    body.ticketIds[0] !== 90
+                )
                     return error(400, "Selecciona una entrada de prueba válida.");
                 if (!refundHistory.length) {
                     refundHistory.push({
-                        id: 1, changeId: 7, amountCents: 2550, status: "PENDING",
-                        createdAt: future(0), confirmedAt: null, ticketIds: [90],
+                        id: 1,
+                        changeId: 7,
+                        amountCents: 2550,
+                        status: "PENDING",
+                        createdAt: future(0),
+                        confirmedAt: null,
+                        ticketIds: [90],
                     });
                 }
                 return send(202, refundHistory[0]);
@@ -632,6 +714,26 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                         status: "PAID",
                         totalCents: 2000,
                         createdAt: future(-1),
+                        refunds: [
+                            {
+                                id: 31,
+                                kind: "TICKETS",
+                                amountCents: 500,
+                                status: "PENDING",
+                                ticketCount: 1,
+                                createdAt: future(-0.5),
+                                confirmedAt: null,
+                            },
+                            {
+                                id: 32,
+                                kind: "TICKETS",
+                                amountCents: 300,
+                                status: "CONFIRMED",
+                                ticketCount: 1,
+                                createdAt: future(-1),
+                                confirmedAt: future(-0.5),
+                            },
+                        ],
                     },
                     {
                         orderNumber: "QA-0002",
@@ -657,6 +759,17 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                         status: "REFUNDED",
                         totalCents: 500,
                         createdAt: future(-2),
+                        refunds: [
+                            {
+                                id: 33,
+                                kind: "ORDER",
+                                amountCents: 500,
+                                status: "CONFIRMED",
+                                ticketCount: 0,
+                                createdAt: future(-1),
+                                confirmedAt: future(-0.5),
+                            },
+                        ],
                     },
                     ...[...assistedReceipts.values()].map((sale) => ({
                         orderNumber: sale.orderNumber,
@@ -690,7 +803,11 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
         if (path === "/organizer/events/2/orders/activity") {
             return send(200, { reservations: 0, purchases: 1, externalTickets: 2 });
         }
-        if (path === "/organizer/events/2/door-sales" || path === "/organizer/events/2/door-sales/quick") {
+        if (
+            path === "/organizer/events/2/door-sales" ||
+            path === "/organizer/events/2/door-sales/quick" ||
+            path === "/organizer/events/2/door-sales/revenue"
+        ) {
             if (request.method === "POST") {
                 if (claims.role !== "ORGANIZER") return error(403, "Requiere organizador");
                 const receipt = doorReceipts.get(body.requestId) ?? {
@@ -703,32 +820,62 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                 return send(201, receipt);
             }
             const sales = [
-                    {
-                        id: 4,
-                        ticketTypeId: 20,
-                        quantity: 1,
-                        amountCents: 1400,
-                        recordedAt: "2026-11-27T21:00:00-05:00",
-                        assisted: true,
-                    },
-                    {
-                        id: 5,
-                        ticketTypeId: 21,
-                        quantity: 1,
-                        amountCents: 600,
-                        recordedAt: "2026-11-26T20:00:00-05:00",
-                        assisted: false,
-                    },
-                    ...doorReceipts.values(),
-                    ...assistedReceipts.values(),
+                {
+                    id: 4,
+                    ticketTypeId: 20,
+                    quantity: 1,
+                    amountCents: 1400,
+                    recordedAt: "2026-11-27T21:00:00-05:00",
+                    assisted: true,
+                },
+                {
+                    id: 5,
+                    ticketTypeId: 21,
+                    quantity: 1,
+                    amountCents: 600,
+                    recordedAt: "2026-11-26T20:00:00-05:00",
+                    assisted: false,
+                },
+                ...doorReceipts.values(),
+                ...assistedReceipts.values(),
             ];
+            if (path.endsWith("/revenue")) {
+                if (claims.role !== "ORGANIZER") return error(403, "Requiere organizador");
+                const byType = new Map();
+                const byDay = new Map();
+                const formatter = new Intl.DateTimeFormat("sv-SE", {
+                    timeZone: "America/Lima",
+                    dateStyle: "short",
+                });
+                for (const sale of sales) {
+                    const day = formatter.format(new Date(sale.recordedAt));
+                    byType.set(
+                        sale.ticketTypeId,
+                        (byType.get(sale.ticketTypeId) ?? 0) + sale.amountCents
+                    );
+                    byDay.set(day, (byDay.get(day) ?? 0) + sale.amountCents);
+                }
+                return send(200, {
+                    byType: [...byType]
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([ticketTypeId, amountCents]) => ({ ticketTypeId, amountCents })),
+                    byDay: [...byDay]
+                        .sort((a, b) => b[0].localeCompare(a[0]))
+                        .map(([day, amountCents]) => ({ day, amountCents })),
+                });
+            }
             if (!path.endsWith("/quick")) return send(200, pageOf(sales));
             const quick = sales.filter((sale) => !sale.assisted);
             const number = Number(url.searchParams.get("page") ?? 0);
             const size = Number(url.searchParams.get("size") ?? 10);
             return send(200, {
                 content: quick.slice(number * size, (number + 1) * size),
-                page: { number, size, totalElements: quick.length, totalPages: Math.ceil(quick.length / size) },
+                page: {
+                    number,
+                    size,
+                    totalElements: quick.length,
+                    totalPages: Math.ceil(quick.length / size),
+                },
             });
         }
         if (path === "/organizer/events/2/assisted-sales" && request.method === "POST") {
@@ -747,8 +894,10 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
             assistedReceipts.set(body.requestId, sale);
             return send(201, sale);
         }
-        if (path === "/organizer/events/2/assisted-sales/4" ||
-            path === "/organizer/events/2/assisted-sales/by-order/QA-0002")
+        if (
+            path === "/organizer/events/2/assisted-sales/4" ||
+            path === "/organizer/events/2/assisted-sales/by-order/QA-0002"
+        )
             return send(200, {
                 id: 4,
                 orderNumber: "QA-0002",
@@ -815,7 +964,15 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
         const checkoutStatus = path.match(/^\/public\/payments\/(MEV-2026-\d+)\/status$/);
         if (checkoutStatus) {
             const order = checkoutOrders.get(checkoutStatus[1]);
-            if (!order || request.headers["x-order-access"] !== "a".repeat(43))
+            if (
+                !order ||
+                (request.headers["x-order-access"] !== "a".repeat(43) &&
+                    !(
+                        claims.sub &&
+                        checkoutOwners.get(checkoutStatus[1]) === claims.sub &&
+                        order.totalCents > 0
+                    ))
+            )
                 return error(403, "Acceso de fixture requerido");
             return send(200, {
                 ...order,
@@ -881,8 +1038,11 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                         (price !== "PAID" || event.priceFromCents > 0) &&
                         (!from || eventDate >= from) &&
                         (!to || eventDate <= to) &&
-                        (min === null || (event.priceFromCents !== null && event.priceFromCents >= Number(min))) &&
-                        (max === null || (event.priceFromCents !== null && event.priceFromCents <= Number(max)))
+                        (min === null ||
+                            (event.priceFromCents !== null &&
+                                event.priceFromCents >= Number(min))) &&
+                        (max === null ||
+                            (event.priceFromCents !== null && event.priceFromCents <= Number(max)))
                     );
                 });
             const page = Number(url.searchParams.get("page") ?? 0);
@@ -940,6 +1100,7 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                     items,
                 },
             });
+            if (claims.sub) checkoutOwners.set(orderNumber, claims.sub);
             return send(200, { ...order, checkoutAccessToken: "a".repeat(43) });
         }
         if (path === "/public/legal/versions")
@@ -960,7 +1121,9 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
             return send(201, "Cuenta de prueba pendiente de verificación.");
         }
         if (path === "/auth/verify-email" && pendingAccount)
-            return send(200, { accessToken: fixtureToken(pendingAccount.role, pendingAccount.email) });
+            return send(200, {
+                accessToken: fixtureToken(pendingAccount.role, pendingAccount.email),
+            });
         if (path === "/auth/logout" && request.method === "POST") return send(204);
         if (path === "/organizer/me/payout-account") {
             if (claims.role !== "ORGANIZER") return error(403, "Requiere organizador");
@@ -1061,7 +1224,9 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
         }
         if (path.startsWith("/public/events/")) {
             const unlisted = path === "/public/events/qa-unlisted";
-            const event = unlisted ? published : [...events.values()].find((e) => e.slug === path.split("/").at(-1));
+            const event = unlisted
+                ? published
+                : [...events.values()].find((e) => e.slug === path.split("/").at(-1));
             if (!event || event.deletedAt || !event.firstPublishedAt || !canSee(event, claims))
                 return error(404, "No público");
             return send(200, {
@@ -1071,7 +1236,9 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
                 publicationStatus: event.status,
                 startDate: event.startsAt,
                 endDate: event.endsAt,
-                location: catalogDemo ? event.venueName + ", Lima" : "Dirección anterior que debe ocultarse durante pausa",
+                location: catalogDemo
+                    ? event.venueName + ", Lima"
+                    : "Dirección anterior que debe ocultarse durante pausa",
                 ticketTypes: tickets.get(event.id) ?? [],
                 ...(event.id === 6
                     ? {
@@ -1263,7 +1430,9 @@ export function createWorkflowFixture({ catalogDemo = false } = {}) {
     return { server, requests };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const { server } = createWorkflowFixture({ catalogDemo: process.env.MEEVENT_CATALOG_DEMO === "1" });
+    const { server } = createWorkflowFixture({
+        catalogDemo: process.env.MEEVENT_CATALOG_DEMO === "1",
+    });
     server.listen(38431, "127.0.0.1", () =>
         console.log("Test-only API fixture: http://127.0.0.1:38431/api/v1")
     );

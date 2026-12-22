@@ -16,6 +16,7 @@ import {
 import { buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { CatalogFilterForm } from "./_components/catalog-filter-form";
+import cardGridStyles from "./_components/catalog-card-grid.module.css";
 import {
     CatalogCategories,
     CatalogDiscoverySections,
@@ -139,7 +140,9 @@ async function EventCatalog({
             >
                 <h1 className="sr-only">Eventos en Meevent</h1>
                 {showHome && (
-                    <CatalogHero events={results?.content ?? []}>{filterForm}</CatalogHero>
+                    <CatalogHero events={results?.content ?? []} role={session?.role}>
+                        {filterForm}
+                    </CatalogHero>
                 )}
                 <div
                     className={cn(
@@ -190,7 +193,7 @@ async function EventCatalog({
                         showHome ? (
                             <CatalogEventSections events={results.content} />
                         ) : (
-                            <div className="grid gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            <div className={cardGridStyles.grid}>
                                 {results.content.map((event) => (
                                     <CatalogCard key={event.slug} event={event} storefront />
                                 ))}

@@ -7,6 +7,24 @@
     box-sizing: border-box;
     width: 100% !important;
     max-width: 100% !important;
+    font-family: inherit;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+}
+
+.izipayHost :global(.kr-embedded) > * {
+    grid-column: 1 / -1;
+}
+
+.izipayHost :global(.kr-embedded) > :is(:global(.kr-expiry), :global(.kr-security-code)) {
+    grid-column: auto;
+}
+
+.izipayHost
+    :global(.kr-embedded)
+    :is(:global(.kr-installment-number), :global(.kr-first-installment-delay)) {
+    display: none !important;
 }
 
 .izipayHost
@@ -15,14 +33,37 @@
         :global(.kr-pan),
         :global(.kr-expiry),
         :global(.kr-security-code),
-        :global(.kr-installment-number),
-        :global(.kr-first-installment-delay)
+        :global(.kr-card-holder-name)
     ) {
     box-sizing: border-box;
     width: 100% !important;
     max-width: 100% !important;
     height: 2.875rem !important;
     border-radius: 0.5rem !important;
+    border-color: #e8dce1 !important;
+    background-color: white !important;
+}
+
+.izipayHost
+    :global(.kr-embedded)
+    :is(
+        :global(.kr-pan),
+        :global(.kr-expiry),
+        :global(.kr-security-code),
+        :global(.kr-card-holder-name)
+    ):focus-within {
+    border-color: var(--color-meevent-ink) !important;
+    box-shadow: 0 0 0 2px #e8b6c340;
+}
+
+.izipayHost :global(.kr-embedded) :global(.kr-form-error) {
+    color: #9f1239 !important;
+    background: #fff1f2 !important;
+    border-radius: 0.5rem;
+}
+
+.izipayHost[data-provider-error="true"] :global(.kr-form-error) {
+    display: none !important;
 }
 
 .izipayHost :global(.kr-embedded) :global(.kr-payment-button) {

@@ -20,6 +20,11 @@ const eventFormObjectSchema = z.object({
                 "Usa un banner subido a Meevent"
             ),
     ]),
+    categorySlug: z
+        .string()
+        .max(100)
+        .regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+        .optional(),
     squareImageUrl: z
         .string()
         .refine(

@@ -48,16 +48,22 @@ const sensitiveHeaders = [
 const documentPolicy = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
 const production = process.env.NODE_ENV === "production";
 const enforceContentPolicy = production && process.env.MEEVENT_CSP_ENFORCE === "true";
+const analyticsEnabled = process.env.NEXT_PUBLIC_ANALYTICS_ENABLED === "true";
 const contentPolicyReport = [
     "default-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "script-src 'self' 'unsafe-inline' https://accounts.google.com https://*.googleapis.com https://challenges.cloudflare.com https://static.micuentaweb.pe https://www.googletagmanager.com https://*.clarity.ms",
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com https://*.googleapis.com https://challenges.cloudflare.com https://static.micuentaweb.pe" +
+        (analyticsEnabled ? " https://www.googletagmanager.com https://*.clarity.ms" : ""),
     "style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com https://static.micuentaweb.pe",
-    "img-src 'self' data: blob: https://res.cloudinary.com https://*.googleapis.com https://*.gstatic.com https://*.googleusercontent.com https://*.clarity.ms https://static.micuentaweb.pe",
+    "img-src 'self' data: blob: https://res.cloudinary.com https://*.googleapis.com https://*.gstatic.com https://*.googleusercontent.com https://static.micuentaweb.pe" +
+        (analyticsEnabled ? " https://*.clarity.ms https://*.google-analytics.com" : ""),
     "font-src 'self' data: https://fonts.gstatic.com https://static.micuentaweb.pe",
     "frame-src 'self' https://accounts.google.com https://www.google.com https://challenges.cloudflare.com https://*.micuentaweb.pe",
-    "connect-src 'self' https://accounts.google.com https://*.googleapis.com https://api.cloudinary.com https://challenges.cloudflare.com https://*.micuentaweb.pe https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms",
+    "connect-src 'self' https://accounts.google.com https://*.googleapis.com https://api.cloudinary.com https://challenges.cloudflare.com https://*.micuentaweb.pe" +
+        (analyticsEnabled
+            ? " https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms"
+            : ""),
     "worker-src 'self' blob:",
     "form-action 'self'",
 ].join("; ");
@@ -66,9 +72,12 @@ function contentHeaders(ancestors = "'none'", restrictForm = false) {
     const base = documentPolicy.replace("frame-ancestors 'none'", `frame-ancestors ${ancestors}`);
     const full = `${contentPolicyReport}; frame-ancestors ${ancestors}`;
     return [
-        { key: "Content-Security-Policy", value: enforceContentPolicy
-            ? full + "; upgrade-insecure-requests"
-            : base + (restrictForm ? "; form-action 'self'" : "") },
+        {
+            key: "Content-Security-Policy",
+            value: enforceContentPolicy
+                ? full + "; upgrade-insecure-requests"
+                : base + (restrictForm ? "; form-action 'self'" : ""),
+        },
         ...(production && !enforceContentPolicy
             ? [{ key: "Content-Security-Policy-Report-Only", value: full }]
             : []),
@@ -78,12 +87,16 @@ function contentHeaders(ancestors = "'none'", restrictForm = false) {
 const nextConfig: NextConfig = {
     poweredByHeader: false,
     async redirects() {
-        return [{ source: "/sobre", destination: "/", permanent: true }, ...legacyPages.map(([source, destination]) => ({
-            source,
-            destination,
-            permanent: source === "/events/:slug([a-z0-9-]+)" ||
-                source === "/events/:slug([a-z0-9-]+)/register",
-        }))];
+        return [
+            { source: "/sobre", destination: "/", permanent: true },
+            ...legacyPages.map(([source, destination]) => ({
+                source,
+                destination,
+                permanent:
+                    source === "/events/:slug([a-z0-9-]+)" ||
+                    source === "/events/:slug([a-z0-9-]+)/register",
+            })),
+        ];
     },
     async headers() {
         return [
@@ -104,9 +117,15 @@ const nextConfig: NextConfig = {
                         : []),
                     ...(production
                         ? [
-                            { key: "Strict-Transport-Security", value: "max-age=63072000" +
-                                (process.env.MEEVENT_HSTS_INCLUDE_SUBDOMAINS === "true" ? "; includeSubDomains" : "") },
-                        ]
+                              {
+                                  key: "Strict-Transport-Security",
+                                  value:
+                                      "max-age=63072000" +
+                                      (process.env.MEEVENT_HSTS_INCLUDE_SUBDOMAINS === "true"
+                                          ? "; includeSubDomains"
+                                          : ""),
+                              },
+                          ]
                         : []),
                 ],
             },

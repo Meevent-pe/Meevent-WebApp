@@ -242,6 +242,21 @@ export default async function OrdersPage({
                                             >
                                                 {orderStatus}
                                             </JourneyStatus>
+                                            {order.refunds?.some(
+                                                (refund) => refund.status === "PENDING"
+                                            ) && (
+                                                <p className="mt-1 text-xs font-medium text-amber-800">
+                                                    Devolución pendiente
+                                                </p>
+                                            )}
+                                            {order.status !== "REFUNDED" &&
+                                                order.refunds?.some(
+                                                    (refund) => refund.status === "CONFIRMED"
+                                                ) && (
+                                                    <p className="mt-1 text-xs font-medium text-emerald-700">
+                                                        Devolución parcial confirmada
+                                                    </p>
+                                                )}
                                         </EventRecordCell>
                                         <EventRecordCell action align="center">
                                             <OrderDetailSheet

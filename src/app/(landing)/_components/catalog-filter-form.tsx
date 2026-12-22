@@ -5,6 +5,7 @@ import { ChevronDown, LayoutGrid, MapPin, Search, SlidersHorizontal, Ticket } fr
 import { useState } from "react";
 
 import type { CatalogFilters } from "@/features/events/catalog/contracts";
+import { groupCatalogCategories } from "@/features/events/catalog/category-navigation";
 import type { CatalogQuery } from "@/features/events/catalog/query";
 import {
     Accordion,
@@ -18,7 +19,9 @@ import { Input } from "@/shared/components/ui/input";
 import {
     Select,
     SelectContent,
+    SelectGroup,
     SelectItem,
+    SelectLabel,
     SelectTrigger,
     SelectValue,
 } from "@/shared/components/ui/select";
@@ -49,7 +52,7 @@ export function CatalogFilterForm({
             : "max-sm:hidden"
         : undefined;
     const cities = filters.cities.map(({ id, name }) => ({ value: String(id), name }));
-    const categories = filters.categories.map(({ slug, name }) => ({ value: slug, name }));
+    const categories = groupCatalogCategories(filters.categories);
 
     return (
         <form
@@ -139,7 +142,11 @@ export function CatalogFilterForm({
                     title="Categoría"
                     all="Todas las categorías"
                     value={query.category}
-                    options={categories}
+                    options={categories.primary.map(({ slug, name }) => ({ value: slug, name }))}
+                    secondaryOptions={categories.secondary.map(({ slug, name }) => ({
+                        value: slug,
+                        name: slug === "otros" ? "Otros eventos" : name,
+                    }))}
                     icon={<LayoutGrid className={icon} aria-hidden="true" />}
                 />
                 <Button
@@ -279,6 +286,7 @@ function CatalogSelect({
     all,
     value,
     options,
+    secondaryOptions = [],
     icon: graphic,
     className,
 }: {
@@ -287,6 +295,7 @@ function CatalogSelect({
     all: string;
     value?: string;
     options: { value: string; name: string }[];
+    secondaryOptions?: { value: string; name: string }[];
     icon: React.ReactNode;
     className?: string;
 }) {
@@ -308,14 +317,25 @@ function CatalogSelect({
                 </SelectTrigger>
                 <SelectContent position="popper">
                     <SelectItem value="all">{all}</SelectItem>
-                    {value && !options.some((option) => option.value === value) && (
-                        <SelectItem value={value}>Selección actual</SelectItem>
-                    )}
+                    {value &&
+                        ![...options, ...secondaryOptions].some(
+                            (option) => option.value === value
+                        ) && <SelectItem value={value}>Selección actual</SelectItem>}
                     {options.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                             {option.name}
                         </SelectItem>
                     ))}
+                    {secondaryOptions.length > 0 && (
+                        <SelectGroup>
+                            <SelectLabel>Otros</SelectLabel>
+                            {secondaryOptions.map((option) => (
+                                <SelectItem key={option.value} value={option.value}>
+                                    {option.name}
+                                </SelectItem>
+                            ))}
+                        </SelectGroup>
+                    )}
                 </SelectContent>
             </Select>
         </div>

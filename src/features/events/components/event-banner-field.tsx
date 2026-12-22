@@ -79,7 +79,7 @@ export function EventBannerField({
     const unavailable = disabled || checking || loadingSavedImage || Boolean(editor);
     const savedImageUrl = trustedCloudinaryImage(currentUrl ?? null);
     const removalHint = "Para cambiar una portada guardada, reemplázala con otra imagen.";
-    const requirements = `JPEG, PNG o WebP, hasta 5 MB. El recorte ${square ? "1:1" : "2:1"} debe medir al menos ${minSize}.`;
+    const requirements = `JPEG, PNG o WebP, hasta 5 MB. Ajustaremos tu recorte a ${square ? "1:1" : "2:1"}. Recomendamos ${minSize} para una buena nitidez.`;
 
     useEffect(() => {
         const url = editor?.url;
@@ -109,7 +109,7 @@ export function EventBannerField({
         setSelectionError(undefined);
         setChecking(true);
         try {
-            await validateEventBannerSource(candidate, format);
+            await validateEventBannerSource(candidate);
             openEditor(candidate, false);
         } catch (reason) {
             setSelectionError(
@@ -135,7 +135,7 @@ export function EventBannerField({
             if (!response.ok) throw new Error();
             const image = await response.blob();
             const source = new File([image], "portada", { type: image.type });
-            await validateEventBannerSource(source, format);
+            await validateEventBannerSource(source);
             openEditor(source, true);
         } catch {
             setSelectionError(
@@ -156,12 +156,7 @@ export function EventBannerField({
     }
 
     return (
-        <section
-            className={cn(
-                "grid w-full min-w-0 gap-2 @xl:row-span-2 @xl:grid-rows-subgrid",
-                square ? "max-w-56 @xl:max-w-none" : "max-w-md @xl:max-w-none"
-            )}
-        >
+        <section className={cn("grid w-full min-w-0 gap-2 @3xl:row-span-2 @3xl:grid-rows-subgrid")}>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
                 {heading}
                 <TooltipProvider>
@@ -301,7 +296,7 @@ export function EventBannerField({
                     </div>
                     {hasPreview && (
                         <div
-                            className="flex flex-wrap items-center gap-1 border-t border-neutral-200 bg-white px-1.5 py-1"
+                            className="grid grid-cols-3 items-center gap-0 border-t border-neutral-200 bg-white px-1 py-1"
                             role="group"
                             aria-label={`Acciones de ${imageLabel.toLowerCase()}`}
                         >
@@ -309,7 +304,7 @@ export function EventBannerField({
                                 ref={editTrigger}
                                 size="sm"
                                 variant="ghost"
-                                className="h-8 gap-1.5 rounded-sm px-2 text-xs text-neutral-700"
+                                className="h-9 min-w-0 gap-1 rounded-sm px-1 text-xs text-neutral-700"
                                 aria-busy={loadingSavedImage}
                                 disabled={unavailable || (!file && !savedImageUrl)}
                                 onClick={() => void editImage()}
@@ -325,20 +320,20 @@ export function EventBannerField({
                                 ref={selectTrigger}
                                 size="sm"
                                 variant="ghost"
-                                className="h-8 gap-1.5 rounded-sm px-2 text-xs text-neutral-700"
+                                className="h-9 min-w-0 gap-1 rounded-sm px-1 text-xs text-neutral-700"
                                 disabled={unavailable}
                                 onClick={() => inputRef.current?.click()}
                             >
                                 <ImagePlus className="size-3.5" aria-hidden="true" /> Cambiar
                             </Button>
                             <span
-                                className="ml-auto"
+                                className="min-w-0"
                                 title={!file && !onRemoveSaved ? removalHint : undefined}
                             >
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    className="h-8 gap-1.5 rounded-sm px-2 text-xs text-neutral-600 hover:bg-red-50 hover:text-red-800"
+                                    className="h-9 w-full min-w-0 gap-1 rounded-sm px-1 text-xs text-neutral-600 hover:bg-red-50 hover:text-red-800"
                                     aria-label={
                                         file
                                             ? "Quitar imagen sin guardar"

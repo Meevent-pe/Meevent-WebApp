@@ -21,7 +21,7 @@ El layout raíz instala las fuentes y las preferencias de cookies. Los layouts d
 | `/reenviar-verificacion` | Pública | Reenvía el correo de verificación con control de espera. | `(auth)/reenviar-verificacion/page.tsx` |
 | `/vista-previa-acceso` | Solo desarrollo | Vista de comprobación funcional de autenticación y sesión. | `vista-previa-acceso/page.tsx` |
 | `/cuenta/ajustes` | Sesión | Configuración de acceso y perfil. Los organizadores van a `/organizador/ajustes`. | `cuenta/ajustes/page.tsx` |
-| `/cuenta/entradas` | Sesión | Entradas agrupadas por evento y pedido, código QR y acceso a ayuda. | `cuenta/entradas/page.tsx` |
+| `/cuenta/entradas` | Sesión | Entradas agrupadas por evento y pedido, reservas pendientes de pago, código QR y acceso a ayuda. | `cuenta/entradas/page.tsx` |
 | `/cuenta/entradas/[orderNumber]/reembolsos` | Titular de la orden | Elegibilidad, selección de entradas, historial, preguntas frecuentes y contacto. | `cuenta/entradas/[orderNumber]/reembolsos/page.tsx` |
 | `/cuenta/ingreso` | Sesión | Eventos asignados al personal de ingreso. | `cuenta/ingreso/page.tsx` |
 | `/cuenta/ingreso/[id]` | Personal asignado | Escáner del evento asignado. | `cuenta/ingreso/[id]/page.tsx` |

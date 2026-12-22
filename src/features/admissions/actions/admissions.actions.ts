@@ -22,7 +22,7 @@ type Result<T> =
     | { data?: never; error: string; retryAfterSeconds?: number };
 const idSchema = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const orderSchema = z.string().regex(/^[a-zA-Z0-9-]{1,80}$/);
-const qrSchema = z.string().trim().min(1).max(256);
+const qrSchema = z.string().trim().pipe(z.uuid("El QR es inválido."));
 
 async function run<T>(
     ownerOnly: boolean,

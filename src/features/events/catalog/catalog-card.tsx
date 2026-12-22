@@ -61,7 +61,7 @@ export function CatalogCard({
                             fill
                             sizes={
                                 storefront
-                                    ? "(min-width: 1376px) 316px, (min-width: 1024px) 33vw, (min-width: 480px) 50vw, 100vw"
+                                    ? "(min-width: 1376px) 255px, (min-width: 1024px) 22vw, 50vw"
                                     : "(min-width: 1280px) 390px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                             }
                             alt=""
@@ -92,8 +92,10 @@ export function CatalogCard({
                 </div>
                 <div
                     className={cn(
-                        "flex flex-1 flex-col",
-                        storefront ? "gap-2 px-3.5 py-3" : "gap-3 px-0.5 pt-3.5 pb-2"
+                        "flex flex-col",
+                        storefront
+                            ? "h-[9.5rem] shrink-0 gap-2 px-2.5 py-2.5 sm:px-3"
+                            : "flex-1 gap-3 px-0.5 pt-3.5 pb-2"
                     )}
                 >
                     <div className="space-y-1">
@@ -105,7 +107,7 @@ export function CatalogCard({
                         <h3
                             className={cn(
                                 "group-hover/link:text-meevent-ink line-clamp-2 leading-tight font-bold tracking-tight wrap-anywhere text-[#291820] transition-colors",
-                                storefront ? "text-base sm:text-lg" : "text-xl"
+                                storefront ? "min-h-9 text-sm sm:min-h-10 sm:text-base" : "text-xl"
                             )}
                         >
                             {event.title}
@@ -128,7 +130,7 @@ export function CatalogCard({
                                 />
                                 <span className="sr-only">Fecha</span>
                             </dt>
-                            <dd>
+                            <dd className={cn(storefront && "line-clamp-2")}>
                                 <time dateTime={event.startsAt}>{catalogEventDate(event)}</time>
                             </dd>
                         </div>
@@ -144,7 +146,14 @@ export function CatalogCard({
                                     />
                                     <span className="sr-only">Ubicación</span>
                                 </dt>
-                                <dd className="line-clamp-2 wrap-anywhere">{location}</dd>
+                                <dd
+                                    className={cn(
+                                        "wrap-anywhere",
+                                        storefront ? "line-clamp-1" : "line-clamp-2"
+                                    )}
+                                >
+                                    {location}
+                                </dd>
                             </div>
                         )}
                     </dl>

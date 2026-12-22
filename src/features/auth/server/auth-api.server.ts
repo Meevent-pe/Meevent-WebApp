@@ -16,9 +16,10 @@ import type {
 } from "@/features/auth/types/auth-api.types";
 
 export const authApi = {
-    async login(payload: LoginRequestDto) {
+    async login(payload: LoginRequestDto, captchaToken: string) {
         const response = await backendRequest<unknown>("/auth/login", {
             method: "POST",
+            headers: { "X-Turnstile-Token": captchaToken },
             body: payload,
         });
         return authResponseDtoSchema.parse(response) satisfies AuthResponseDto;
@@ -26,12 +27,14 @@ export const authApi = {
 
     async register(
         payload: RegisterRequestDto,
+        captchaToken: string,
         organizer?: { accepted_organizer_legal: boolean; organizer_legal_version: string }
     ) {
         const response = await backendRequest<unknown>(
             organizer ? "/auth/organizer/register" : "/auth/register",
             {
                 method: "POST",
+                headers: { "X-Turnstile-Token": captchaToken },
                 body: organizer ? { account: payload, ...organizer } : payload,
             }
         );
@@ -46,25 +49,28 @@ export const authApi = {
         return authResponseDtoSchema.parse(response) satisfies AuthResponseDto;
     },
 
-    async forgotPassword(payload: ForgotPasswordRequestDto) {
+    async forgotPassword(payload: ForgotPasswordRequestDto, captchaToken: string) {
         const response = await backendRequest<unknown>("/auth/forgot-password", {
             method: "POST",
+            headers: { "X-Turnstile-Token": captchaToken },
             body: payload,
         });
         return authMessageResponseSchema.parse(response);
     },
 
-    async resetPassword(payload: ResetPasswordRequestDto) {
+    async resetPassword(payload: ResetPasswordRequestDto, captchaToken: string) {
         const response = await backendRequest<unknown>("/auth/reset-password", {
             method: "POST",
+            headers: { "X-Turnstile-Token": captchaToken },
             body: payload,
         });
         return authMessageResponseSchema.parse(response);
     },
 
-    async googleLogin(payload: GoogleLoginRequestDto) {
+    async googleLogin(payload: GoogleLoginRequestDto, captchaToken: string) {
         const response = await backendRequest<unknown>("/auth/google/login", {
             method: "POST",
+            headers: { "X-Turnstile-Token": captchaToken },
             body: payload,
         });
         return authResponseDtoSchema.parse(response) satisfies AuthResponseDto;
@@ -81,6 +87,7 @@ export const authApi = {
 
     async googleRegister(
         payload: GoogleLoginRequestDto & { accepted_legal: boolean; legal_version: string },
+        captchaToken: string,
         organizer?: { accepted_organizer_legal: boolean; organizer_legal_version: string }
     ) {
         return authResponseDtoSchema.parse(
@@ -88,16 +95,18 @@ export const authApi = {
                 organizer ? "/auth/organizer/google/register" : "/auth/google/register",
                 {
                     method: "POST",
+                    headers: { "X-Turnstile-Token": captchaToken },
                     body: organizer ? { account: payload, ...organizer } : payload,
                 }
             )
         );
     },
 
-    async resendVerification(email: string) {
+    async resendVerification(email: string, captchaToken: string) {
         return authMessageResponseSchema.parse(
             await backendRequest<unknown>("/auth/resend-verification", {
                 method: "POST",
+                headers: { "X-Turnstile-Token": captchaToken },
                 body: { email },
             })
         );
