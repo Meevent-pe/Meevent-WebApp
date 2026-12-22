@@ -18,6 +18,7 @@ import { catalogHref, type CatalogQuery } from "@/features/events/catalog/query"
 import { createEventHref } from "@/features/organizer/lib/create-event-link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { cn } from "@/shared/lib/utils";
+import organizerPromotion from "../../../../public/banners/organizer-promotion.png";
 import { CatalogCardCarousel, CatalogCarousel } from "./catalog-carousel";
 
 export function CatalogHero({
@@ -73,7 +74,7 @@ export function CatalogHero({
                                 className="relative block aspect-[2/1] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
                             >
                                 <Image
-                                    src="/banners/organizer-promotion.png"
+                                    src={organizerPromotion}
                                     alt=""
                                     fill
                                     preload={banners.length === 0}

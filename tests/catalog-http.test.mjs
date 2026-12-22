@@ -97,7 +97,7 @@ test("the home promotion links to the appropriate organizer journey", { skip: !b
         )?.[0];
         assert.ok(promo, role ?? "guest");
         assert.ok(promo.includes(`href="${destination}"`), promo);
-        assert.match(html, /organizer-promotion\.png/);
+        assert.match(html, /organizer-promotion\.[a-z0-9]+\.png/);
     }
 });
 
