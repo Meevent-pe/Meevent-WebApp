@@ -3,6 +3,7 @@ import type { z } from "zod";
 import type { publicEventSchema } from "@/features/events/schemas/public-event.schemas";
 import { trustedCloudinaryImage } from "@/shared/lib/cloudinary-image";
 import { siteUrl } from "@/shared/lib/site-url";
+import { catalogSocialImage } from "@/shared/lib/social-image";
 
 type PublicEvent = z.infer<typeof publicEventSchema>;
 
@@ -31,7 +32,7 @@ export function eventMetadata(event: PublicEvent | null): Metadata {
     const path = `/eventos/${event.slug}`;
     const title = `${event.title} | Meevent`;
     const description = descriptionFor(event);
-    const image = trustedCloudinaryImage(event.bannerUrl) ?? siteUrl("/og/og-image.png");
+    const image = trustedCloudinaryImage(event.bannerUrl) ?? siteUrl(catalogSocialImage.url);
     return {
         ...(event.visibility === "PUBLIC" ? { alternates: { canonical: path } } : hiddenMetadata),
         title,

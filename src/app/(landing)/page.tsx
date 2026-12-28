@@ -14,6 +14,7 @@ import {
     catalogQuerySchema,
 } from "@/features/events/catalog/query";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { catalogSocialImage } from "@/shared/lib/social-image";
 import { cn } from "@/shared/lib/utils";
 import { CatalogFilterForm } from "./_components/catalog-filter-form";
 import cardGridStyles from "./_components/catalog-card-grid.module.css";
@@ -38,13 +39,13 @@ export const metadata: Metadata = {
         title: "Explora eventos en Perú | Meevent",
         description: "Encuentra eventos por ciudad, categoría y fecha.",
         url: "/",
-        images: ["/og/og-image.png"],
+        images: [catalogSocialImage],
     },
     twitter: {
         card: "summary_large_image",
         title: "Explora eventos en Perú | Meevent",
         description: "Encuentra eventos por ciudad, categoría y fecha.",
-        images: ["/og/og-image.png"],
+        images: [catalogSocialImage],
     },
 };
 export const dynamic = "force-dynamic";
